@@ -306,6 +306,12 @@ describe('checkGrading', () => {
     }
   });
 
+  it('reads “Exemplar fully achieved” and “Your exemplar is complete” as saying it’s done', () => {
+    assert.equal(claimsCompletion('Exemplar fully achieved: generated 3 distinct AI idea sets, selected one with rationale.'), true);
+    assert.equal(claimsCompletion('Your exemplar is complete: you’ve shown ideation, selection, and iteration.'), true);
+    assert.equal(claimsCompletion('This is your last piece before the exemplar.'), false);
+  });
+
   it('knows when an exemplar asks for an image', () => {
     assert.equal(exemplarAsksForImage('A screenshot of their LinkedIn Featured section with one item.'), true);
     assert.equal(exemplarAsksForImage('Shares a photo of the finished poster and explains one choice.'), true);

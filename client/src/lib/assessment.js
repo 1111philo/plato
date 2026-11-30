@@ -508,6 +508,8 @@ COMPLETION_CLAIM.push(
   /\bbefore we wrap\b/i,
   /\bthat(?:'|’)s (?:the|your) exemplar\b/i,
   /\b(?:exactly|fully) the exemplar\b/i,
+  // "Exemplar fully achieved", "Your exemplar is complete" (AI Leadership 5, playground, 2026-11-30).
+  /\bexemplar (?:is |was )?(?:now )?(?:fully |officially )?(?:achieved|met|complete|completed|done|finished|demonstrated)\b/i,
 );
 
 /** Plain text for matching: no markdown emphasis or blockquote markers, one space. */
