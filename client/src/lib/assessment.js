@@ -731,15 +731,60 @@ const SAMPLE = new RegExp(String.raw`\s*\(\s*${LEAD}[,:]?\s*${QUOTE}(?:\s*(?:or|
  * question and the rest of the reply stay. Pure.
  */
 export function withoutVoiceSamples(text, learnerTexts = []) {
+  return punctuate(tidyCuts(cutVoiceSamples(String(text || ''), learnerTexts)));
+}
+
+// Where a passage was cut, until tidyCuts has cleaned up around it.
+const CUT = '\u0000';
+const CUTS = /\u0000/g;
+// A lead-in that only introduces what follows it: "Here’s a different example (not yours):".
+const INTRO = String.raw`\b(?:examples?|for instance|e\.g\.|sample|something like|try(?: this| saying)?|you could (?:say|write)|here(?:'|’)s (?:a|an|one|another|my|your) (?:draft|version|revision))\b[^.!?:\n]{0,60}:`;
+const INTRO_BEFORE_CUT = new RegExp(String.raw`[^.!?\n]*${INTRO}\s*(?=\u0000)`, 'gi');
+const INTRO_LINE = new RegExp(String.raw`${INTRO}\s*$`, 'i');
+
+function cutVoiceSamples(text, learnerTexts) {
   const said = normalizeForMatch(learnerTexts.join('\n'));
   const saidWords = new Set(said.split(' '));
-  const out = String(text || '').replace(SAMPLE, (m) => {
+  const out = text.replace(SAMPLE, (m) => {
     // Every quoted passage in the example: cut it when any is an answer in the learner's voice.
     const spans = [...m.matchAll(/["“]([^"”\n]{1,400})["”]/g)].map((x) => x[1].trim());
-    return spans.some((span) => voiceSample(span, said, saidWords)) ? '' : m;
+    return spans.some((span) => voiceSample(span, said, saidWords)) ? CUT : m;
   });
-  return out.replace(/[ \t]+([.,;:!?])/g, '$1').replace(/([?!])\./g, '$1').replace(/\(\s*\)/g, '').replace(/[ \t]{2,}/g, ' ');
+  // An example set as a block quote, quote marks or not: "Here’s a different
+  // example (not yours):\n> I noticed…" (Blake on #591, 2026-11-27).
+  const lines = out.split('\n'); const kept = [];
+  for (let i = 0; i < lines.length;) {
+    if (!/^\s*>/.test(lines[i])) { kept.push(lines[i++]); continue; }
+    let j = i; while (j < lines.length && /^\s*>/.test(lines[j])) j++;
+    const span = lines.slice(i, j).map((l) => l.replace(/^\s*>\s?/, '')).join(' ').replace(/[*_]/g, '').trim().replace(/^["“]|["”]$/g, '').trim();
+    if (span && !span.includes(CUT) && voiceSample(span, said, saidWords)) kept.push(CUT); else kept.push(...lines.slice(i, j));
+    i = j;
+  }
+  return kept.join('\n');
 }
+
+/**
+ * What's left where passages were cut, cleaned up: a line the cut emptied
+ * ("> ", "- ") goes, and so does the lead-in that introduced it, on its line
+ * or the one before. Cutting an example used to leave "Here’s a different
+ * example (not yours):\n>" (Blake on #591, 2026-11-27).
+ */
+function tidyCuts(s) {
+  if (!s.includes(CUT)) return s;
+  const out = [];
+  for (const line of s.replace(INTRO_BEFORE_CUT, '').split('\n')) {
+    const rest = line.replace(CUTS, '').replace(/^\s*(?:>|[-•*–]|\d+[.)])?\s*/, '').replace(/[*_"“”()\s]/g, '');
+    if (line.includes(CUT) && !rest) {
+      let k = out.length - 1; while (k >= 0 && !out[k].trim()) k--;
+      if (k >= 0 && INTRO_LINE.test(out[k])) out.splice(k, 1);
+      continue;
+    }
+    out.push(line.replace(CUTS, ''));
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+const punctuate = (t) => t.replace(/[ \t]+([.,;:!?])/g, '$1').replace(/([?!])\./g, '$1').replace(/\(\s*\)/g, '').replace(/[ \t]{2,}/g, ' ');
 
 /** plato's reply when taking the drafted passages out of a reply leaves nothing to say. */
 export const NO_DRAFT_REPLY = FIXED_REPLIES.English.noDraft;
@@ -756,23 +801,23 @@ export function withoutDrafts(text, learnerTexts = [], languageName = null) {
   const said = normalizeForMatch(learnerTexts.join('\n'));
   const saidWords = new Set(said.split(' '));
   const wordsIn = (t) => t.trim().split(/\s+/).filter(Boolean).length;
-  let out = withoutVoiceSamples(text, learnerTexts);
+  let out = cutVoiceSamples(String(text || ''), learnerTexts);
   // Long quoted or italic passages, with a lead before them ("For example:", "Try this:").
   out = out.replace(new RegExp(String.raw`(?:${LEAD}|hint|here(?:'|’)s (?:a|an|one|your) (?:draft|version|revision|example)[^:\n]{0,40})?[,:]?\s*(?:["“]([^"”\n]{0,600})["”]|(?<![*\w])\*([^*\n]{0,600})\*(?!\*))`, 'gi'), (m, a, b) => {
     const span = (a ?? b ?? '').trim();
     const content = normalizeForMatch(span).split(' ').filter((w) => w.length > 3);
     const theirs = content.length && content.filter((w) => saidWords.has(w)).length / content.length >= OWN_SHARE;
-    return wordsIn(span) >= DRAFT_WORDS && !said.includes(normalizeForMatch(span)) && !theirs ? '' : m;
+    return wordsIn(span) >= DRAFT_WORDS && !said.includes(normalizeForMatch(span)) && !theirs ? CUT : m;
   });
   // Any other quote that's an answer in the learner's voice, wherever it is
   // ("tie it to your value (“because I believe…”)"), with its brackets.
-  out = out.replace(/\s*\(\s*["“]([^"”\n]{1,400})["”]\s*\)|["“]([^"”\n]{1,400})["”]/g, (m, a, b) => (voiceSample((a ?? b).trim(), said, saidWords) ? '' : m));
+  out = out.replace(/\s*\(\s*["“]([^"”\n]{1,400})["”]\s*\)|["“]([^"”\n]{1,400})["”]/g, (m, a, b) => (voiceSample((a ?? b).trim(), said, saidWords) ? CUT : m));
   // What follows a drafting lead on its line.
   out = out.split('\n').map((line) => {
     const lead = line.match(DRAFT_LEAD);
-    return lead && wordsIn(line.slice(lead.index + lead[0].length)) >= DRAFT_WORDS ? line.slice(0, lead.index).trimEnd() : line;
+    return lead && wordsIn(line.slice(lead.index + lead[0].length)) >= DRAFT_WORDS ? `${line.slice(0, lead.index).trimEnd()}${CUT}` : line;
   }).join('\n');
-  out = out.replace(/[ \t]+([.,;:!?])/g, '$1').replace(/([?!])\./g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+  out = punctuate(tidyCuts(out)).replace(/\n{3,}/g, '\n\n').trim();
   return wordsIn(out) >= 6 && !draftsForLearner(out, learnerTexts) ? out : copyReply('noDraft', languageName);
 }
 

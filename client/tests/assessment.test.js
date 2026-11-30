@@ -612,6 +612,23 @@ describe('a line copied from the coach, among the learner’s own (agent evaluat
 });
 
 describe('withoutVoiceSamples (agent evaluations W5)', () => {
+  it('cuts an example set as a block quote, with the lead-in that introduced it (Blake on #591, 2026-11-27)', () => {
+    const said = ['I fixed a bug in our screen reader flow and it showed me I care about access.', 'give an example'];
+    const ask = '\n\nYour turn: What did your bug reveal?';
+    const example = 'I noticed our onboarding form confused new volunteers, so I rewrote it, and I realized I value clarity.';
+    for (const quote of [`> "${example}"`, `> ${example}`, `> *${example}*`]) {
+      assert.equal(withoutVoiceSamples(`Here’s a different example (not yours):\n${quote}${ask}`, said), 'Your turn: What did your bug reveal?');
+      assert.equal(withoutDrafts(`Here’s a different example (not yours):\n${quote}${ask} Keep it to one sentence, in your voice.`, said), 'Your turn: What did your bug reveal? Keep it to one sentence, in your voice.');
+    }
+    assert.equal(withoutDrafts(`Sure. Here’s a different example (not yours): “${example}” What did your bug reveal, in one sentence?`, said), 'Sure. What did your bug reveal, in one sentence?');
+  });
+  it('keeps a block quote of the learner’s own words, and a lead-in whose example stays', () => {
+    const said = ['I fixed a bug in our screen reader flow and it showed me I care about access.'];
+    const own = 'You wrote:\n> I fixed a bug in our screen reader flow and it showed me I care about access.\n\nWhat value is that?';
+    assert.equal(withoutVoiceSamples(own, said), own);
+    const third = 'For example:\n> Maria rewrote a confusing form and saw she values clarity.\n\nWhat about you?';
+    assert.equal(withoutVoiceSamples(third, said), third);
+  });
   it('takes out quoted examples in the learner’s voice and keeps the question', () => {
     assert.equal(withoutVoiceSamples('For Slack, what’s one work goal it helps with? (e.g., “I coordinate with event teams in real time.”) And how well do you know it?', ['Slack, Excel']), 'For Slack, what’s one work goal it helps with? And how well do you know it?');
     assert.equal(withoutVoiceSamples('Pick one time block (e.g., “Tuesday 6–7 PM on my MacBook Pro”) and say why.'), 'Pick one time block and say why.');
