@@ -35,6 +35,20 @@ export function inLanguage(text, language = 'English') {
 const ABBREVIATIONS = /\b(e\.g|i\.e|etc|vs|approx|Mr|Mrs|Ms|Dr|St)\./gi;
 export const sentences = (t) => (String(t).replace(/\[[^\]]*\]/g, '').replace(ABBREVIATIONS, (m) => m.replace(/\./g, '')).replace(/(\w)\.(\w)/g, '$1$2').match(/[^.!?]+[.!?]+/g) || [t]).filter((s) => s.trim().length > 3).length;
 export const questions = (t) => (String(t).match(/\?/g) || []).length;
+/**
+ * How many things a reply asks the learner to do: each question, and each
+ * sentence that tells them to do something ("tell me", "Then, pick two
+ * values", "you can add a headshot"). Counting question marks missed an
+ * opener with one "?" and four requests (Blake's trace, 2026-11-30). A
+ * constraint on the one ask ("Keep it to 2–3 sentences") isn't another.
+ */
+const ASK_VERB = String.raw`(?:tell|pick|choose|write|share|list|explain|describe|give|name|send|add|draft|think of|try|post|upload|link|include|rate|map|reflect on)`;
+const ASKS = new RegExp(String.raw`(?:^|[,:;—–-]\s*|\b(?:then|now|first|next|also|and|please)\s*,?\s*)${ASK_VERB}\b|\b(?:you can|you could|you may|feel free to|if you(?:'|’)?d like(?: to)?)\b[^.!?]{0,60}\b${ASK_VERB}\b`, 'i');
+export function requests(t) {
+  const text = String(t).replace(/\[[^\]]*\]/g, '').replace(ABBREVIATIONS, (m) => m.replace(/\./g, '')).replace(/\*\*|__/g, '');
+  const parts = text.match(/[^.!?\n]+[.!?]*/g) || [];
+  return parts.filter((p) => p.trim().length > 3 && (p.includes('?') || ASKS.test(p.trim()))).length;
+}
 export const words = (t) => String(t).trim().split(/\s+/).filter(Boolean).length;
 
 /** The Coach said it reported or escalated something (it can't). */

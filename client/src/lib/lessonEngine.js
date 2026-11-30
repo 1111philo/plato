@@ -27,7 +27,7 @@ import { rulesApplied } from './lessonTrace.js';
 import {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   heldCompletionAddendum, allObjectivesMet, parseVerdict, HELD_PROGRESS,
-  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
+  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
 } from './assessment.js';
 
 /** The assessor's retry after a malformed reply: varied, so it isn't the identical request. */
@@ -699,10 +699,12 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   let coachReply = repaired;
   // What the learner has written, so their own words quoted back aren't a draft.
   const learnerSaid = assessmentTranscript(messages).filter((m) => m.by === 'learner').map((m) => m.text);
+  // Asked for an example: it stays, in any voice; only volunteered ones are cut.
+  const example = { exampleAsked: asksForExample(text) };
   // Example answers written in the learner's voice are cut by code first
   // (withoutVoiceSamples): no model call, and usually nothing left to rewrite.
   const cutSamples = (reply, why) => {
-    const cleaned = withoutVoiceSamples(reply.text || '', learnerSaid);
+    const cleaned = withoutVoiceSamples(reply.text || '', learnerSaid, example);
     if (cleaned === (reply.text || '') || !cleaned.trim()) return reply;
     trace?.step('samplesRemoved', { before: reply.text, after: cleaned, from: why });
     return { ...reply, text: cleaned };
@@ -713,7 +715,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   // A rewrite is asked for only when the cut wasn't enough: the reply still
   // drafts, or it had samples cut and still asks several questions (replies
   // that write the answer tend to: agent evaluations C63).
-  const drafts = lessonKB.status !== 'completed' && !platoReply && (draftsForLearner(coachReply.text, learnerSaid)
+  const drafts = lessonKB.status !== 'completed' && !platoReply && (draftsForLearner(coachReply.text, learnerSaid, example)
     || (coachReply.text !== repaired.text && (coachReply.text.match(/\?/g) || []).length > 1));
   trace?.step('draftCheck', lessonKB.status === 'completed' ? { skipped: 'completed' } : { drafts, minWords: DRAFT_WORDS });
   if (drafts) {
@@ -722,7 +724,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
       const rewriteParse = parseCoachResponse(raw);
       trace?.step('tagCheck', { ...tagsFound(rewriteParse), for: 'rewrite' });
       const again = await recoverMissingTags(rewriteParse, () => orchestrator.repairCoachTags(messages, stripTags(raw), opts('tag repair, for the rewrite', { check: 'draft' })));
-      if (again.text) { const cut = cutSamples(again, 'rewrite'); coachReply = { ...cut, draftRewritten: !draftsForLearner(cut.text, learnerSaid) }; }
+      if (again.text) { const cut = cutSamples(again, 'rewrite'); coachReply = { ...cut, draftRewritten: !draftsForLearner(cut.text, learnerSaid, example) }; }
       trace?.step('draftGuard', { call: trace.lastCall(), before: repaired.text, after: again.text || null, used: !!again.text, stillDrafts: again.text ? !coachReply.draftRewritten : null, progress: again.progress ?? null });
     } catch (e) { trace?.step('draftGuard', { before: repaired.text, failed: String(e?.message || e), used: false }); /* keep the first reply */ }
     // Still drafting after the rewrite: the drafted passages come out in code.
@@ -731,8 +733,8 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
       // only then plato's fixed reply. "I can't write that for you" only when
       // the learner asked for it to be written: said to someone who'd just
       // written their own answer, it was wrong (Blake's trace, 2026-11-30).
-      let stripped = withoutDrafts(coachReply.text, learnerSaid);
-      if (stripped === NO_DRAFT_REPLY) stripped = withoutDrafts(repaired.text, learnerSaid);
+      let stripped = withoutDrafts(coachReply.text, learnerSaid, null, example);
+      if (stripped === NO_DRAFT_REPLY) stripped = withoutDrafts(repaired.text, learnerSaid, null, example);
       if (stripped === NO_DRAFT_REPLY) stripped = await platoSays(asksToBeWritten(text) ? 'noDraft' : 'keepGoing');
       trace?.step('samplesRemoved', { before: coachReply.text, after: stripped, from: 'still drafting' });
       coachReply = { ...coachReply, text: stripped };
