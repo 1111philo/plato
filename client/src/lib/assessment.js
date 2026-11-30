@@ -735,11 +735,11 @@ export function withoutVoiceSamples(text, learnerTexts = []) {
 }
 
 // Where a passage was cut, until tidyCuts has cleaned up around it.
-const CUT = '\u0000';
-const CUTS = /\u0000/g;
+const CUT = '\uE000';
+const CUTS = new RegExp(CUT, 'g');
 // A lead-in that only introduces what follows it: "Here’s a different example (not yours):".
 const INTRO = String.raw`\b(?:examples?|for instance|e\.g\.|sample|something like|try(?: this| saying)?|you could (?:say|write)|here(?:'|’)s (?:a|an|one|another|my|your) (?:draft|version|revision))\b[^.!?:\n]{0,60}:`;
-const INTRO_BEFORE_CUT = new RegExp(String.raw`[^.!?\n]*${INTRO}\s*(?=\u0000)`, 'gi');
+const INTRO_BEFORE_CUT = new RegExp(String.raw`[^.!?\n]*${INTRO}\s*(?=\uE000)`, 'gi');
 const INTRO_LINE = new RegExp(String.raw`${INTRO}\s*$`, 'i');
 
 function cutVoiceSamples(text, learnerTexts) {
