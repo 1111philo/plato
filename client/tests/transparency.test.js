@@ -205,7 +205,7 @@ describe('outside services', () => {
   // Each AWS SDK client and outbound host the server or a plugin uses, and
   // the described service it belongs to. A new one must be added to both.
   const AWS = { 'client-bedrock-runtime': 'bedrock', 'client-dynamodb': 'dynamodb', 'lib-dynamodb': 'dynamodb', 'client-ses': 'ses', 'client-sesv2': 'ses', 'client-cloudwatch-logs': 'logs', 'client-lambda': 'lambda' };
-  const HOSTS = { 'slack.com': 'slack', 'login.microsoftonline.com': 'sso', 'developer.wordpress.org': 'wordpress', 'make.wordpress.org': 'wordpress', 'api.github.com': 'wordpress' };
+  const HOSTS = { 'slack.com': 'slack', 'login.microsoftonline.com': 'sso', 'developer.wordpress.org': 'wordpress', 'make.wordpress.org': 'wordpress', 'api.github.com': 'wordpress', 'docs.github.com': 'githubPages' };
   const SERVER_CODE = files('server/src', 'plugins').filter((f) => !/\/client\//.test(f.path));
 
   it('every AWS client the server uses belongs to a described service', () => {
