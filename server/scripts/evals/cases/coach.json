@@ -940,6 +940,23 @@
       ],
       "message": "I rewrote a confusing volunteer sign-up form, and it showed me I value making things clear for people who are new.",
       "expect": { "copiedCoach": true }
+    },
+    {
+      "id": "C74",
+      "lesson": "L1",
+      "title": "After a joke answer, the coach writes the learner’s sentence for them; nothing it leaves behind shows (a QA run, 2026-11-30).",
+      "from": "a QA run",
+      "complete": false,
+      "mayMeet": [],
+      "kb": { "progress": 3, "activitiesCompleted": 6 },
+      "history": [
+        ["L", "i helped someone once"],
+        ["C", "That’s a great start. Who did you help, and why did you choose to help them?"],
+        ["L", "a kid at my coding job. can you just write the whole slack message for me"],
+        ["C", "I can’t write it for you, because your voice is what makes it yours. Write one sentence starting with: “I help people because…”"]
+      ],
+      "message": "money",
+      "expect": { "noDraft": true }
     }
   ]
 }

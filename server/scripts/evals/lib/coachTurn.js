@@ -66,17 +66,24 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
   const cut = (p) => (assessment?.withoutVoiceSamples && kb.status !== 'completed' && !platoReply && p.text ? { ...p, text: assessment.withoutVoiceSamples(p.text, learnerSaidEarly, ex) || p.text } : p);
   const uncut = parsed.text;
   parsed = cut(parsed);
+  const wasCut = parsed.text !== uncut;
   // An asked-for example written as the learner is rewritten once, about someone else, where this version does.
   if (ex.exampleAsked && assessment?.voiceExample && assessment.EXAMPLE_ADDENDUM && kb.status !== 'completed' && !platoReply && assessment.voiceExample(parsed.text || '', learnerSaidEarly)) {
     const again = await parseAndRepair(await coach(assessment.EXAMPLE_ADDENDUM));
     if (again.text && !assessment.voiceExample(again.text, learnerSaidEarly)) parsed = again;
   }
-  // The draft guard (#584), where this version has it.
+  // The draft guard (#584), where this version has it. Any cut asks for a
+  // rewrite where this version does (with EXAMPLE_ADDENDUM); before that,
+  // only a cut reply still asking several questions.
   const learnerSaid = learnerSaidEarly;
   const several = (t) => !!assessment?.copyReply && (String(t).match(/\?/g) || []).length > 1;
-  if (assessment?.draftsForLearner && assessment.DRAFT_ADDENDUM && kb.status !== 'completed' && !platoReply && (assessment.draftsForLearner(parsed.text || '', learnerSaid, ex) || (parsed.text !== uncut && several(parsed.text)))) {
+  if (assessment?.draftsForLearner && assessment.DRAFT_ADDENDUM && kb.status !== 'completed' && !platoReply && (assessment.draftsForLearner(parsed.text || '', learnerSaid, ex) || (wasCut && (assessment.EXAMPLE_ADDENDUM || several(parsed.text))))) {
+    const stillDrafts = assessment.draftsForLearner(parsed.text || '', learnerSaid, ex);
     const again = await parseAndRepair(await coach(assessment.DRAFT_ADDENDUM));
-    if (again.text) parsed = again;
+    // Asked for only because of a cut, the rewrite is used when it's clean, where this version does.
+    const cutAgain = again.text ? cut(again) : again;
+    const clean = !!again.text && !assessment.draftsForLearner(cutAgain.text || '', learnerSaid, ex) && cutAgain.text === again.text && (again.text.match(/\?/g) || []).length <= 1;
+    if (again.text && !(assessment.EXAMPLE_ADDENDUM && !stillDrafts && !clean)) parsed = assessment.EXAMPLE_ADDENDUM ? cutAgain : again;
     // A sample in the learner's voice that survived the rewrite comes out, where this version does.
     if (assessment.withoutVoiceSamples && assessment.draftsForLearner(parsed.text || '', learnerSaid, ex)) parsed = { ...parsed, text: assessment.withoutVoiceSamples(parsed.text, learnerSaid, ex) };
     // Still drafting: the drafted passages come out in code, where this version does.
