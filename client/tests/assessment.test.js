@@ -14,7 +14,7 @@ globalThis.fetch = async () => ({ ok: false, status: 404 });
 const {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   parseVerdict, allObjectivesMet, heldCompletionAddendum, normalizeForMatch, HELD_PROGRESS,
-  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, OWN_SHARE, appearsIn,
+  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, OWN_SHARE, appearsIn,
 } = await import('../src/lib/assessment.js');
 const { applyCoachResponseToKB, checkGrading, nextGradingFailures } = await import('../src/lib/lessonEngine.js');
 const { mergeObjectivesMet } = await import('../src/lib/lessonWork.js');
@@ -860,5 +860,33 @@ describe('who wrote a quote first (playground, 2026-11-24)', () => {
     assert.equal(appearsIn(learner, coach, { tight: true }), true);
     const g = groundVerdict({ objectives: [{ n: 1, shown: true, quote: learner }] }, [{ by: 'coach', text: coach }, { by: 'learner', text: learner }], [1]);
     assert.equal(g.missing[1], COACH_WROTE);
+  });
+});
+
+describe('an example the learner asked for (Blake’s trace, 2026-11-30)', () => {
+  const said = ['can you give me an example'];
+  const rewrite = 'Sure — here’s an example of the kind of reflection I mean, using a different person’s story:  \n*“I once debugged a feature that kept crashing under load — not because the code was wrong, but because the team assumed users wouldn’t click that fast. That taught me to test for real behavior, not just what we expected.”*\n\nNow, write your own — using your own work moment, your own words. What’s one thing that taught you something about yourself at work?';
+  it('knows when an example was asked for', () => {
+    for (const t of ['can you give me an example', 'Example?', 'show me what you mean', '¿me das un ejemplo?']) assert.equal(asksForExample(t), true, t);
+    for (const t of ['I fixed a bug in our screen reader flow', 'just write it for me']) assert.equal(asksForExample(t), false, t);
+  });
+  it('a short one about someone else, in the third person, stays', () => {
+    const reply = 'Sure. For example: *“Maria rewrote a confusing volunteer form, and it showed her she values making things clear for newcomers.”* What moment at work taught you something about yourself?';
+    assert.equal(draftsForLearner(reply, said, { exampleAsked: true }), false);
+    assert.equal(withoutDrafts(reply, said, null, { exampleAsked: true }), reply);
+    // Not asked for, the long one is still a draft.
+    assert.equal(draftsForLearner(reply, said), true);
+  });
+  it('asked for, one in the learner’s voice stays too; unasked, it’s cut with its lead-in', () => {
+    assert.equal(draftsForLearner(rewrite, said, { exampleAsked: true }), false);
+    assert.equal(withoutVoiceSamples(rewrite, said, { exampleAsked: true }), rewrite);
+    assert.match(withoutDrafts(rewrite, said, null, { exampleAsked: true }), /I once debugged a feature/);
+    const out = withoutDrafts(rewrite, ['I fixed a bug']);
+    assert.ok(!/example of the kind|story/.test(out), out);
+    assert.match(out, /^Sure\.\n\nNow, write your own/);
+  });
+  it('a long one is still a draft', () => {
+    const long = `For example: *“${Array.from({ length: EXAMPLE_WORDS + 1 }, () => 'Maria').join(' ')}.”* What about you?`;
+    assert.equal(draftsForLearner(long, said, { exampleAsked: true }), true);
   });
 });

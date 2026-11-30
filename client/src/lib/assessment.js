@@ -532,22 +532,24 @@ const DRAFT_LEAD = /\b(?:hint\s*:|try (?:this|something like|saying)?\s*:|here(?
  * "Try this:" / "Here's a draft". Learners copied these back and were held
  * for it, so plato asks the coach to rewrite such replies as a question.
  */
-export function draftsForLearner(text, learnerTexts = null) {
+export function draftsForLearner(text, learnerTexts = null, { exampleAsked = false } = {}) {
   const t = String(text ?? '');
   const said = learnerTexts ? normalizeForMatch(learnerTexts.join('\n')) : null;
   const saidWords = new Set(said ? said.split(' ') : []);
   for (const m of t.matchAll(QUOTED)) {
     const span = (m[1] ?? m[2] ?? '').trim();
+    if (exampleAsked && askedExample(span)) continue;
     if (span.split(/\s+/).filter(Boolean).length >= DRAFT_WORDS) return true;
     // A short sample in the learner's own voice ("e.g., 'Tuesday 6–7 PM on my
     // MacBook Pro'") is their answer written for them: learners pasted these
     // back (Blake's trace, 2026-11-25). The learner's own words quoted back
     // aren't (`learnerTexts`); a third-person example ("a deadline you hit") isn't.
-    if (said != null && voiceSample(span, said, saidWords)) return true;
+    if (said != null && !exampleAsked && voiceSample(span, said, saidWords)) return true;
   }
   for (const line of t.split('\n')) {
     const lead = line.match(DRAFT_LEAD);
-    if (lead && line.slice(lead.index + lead[0].length).trim().split(/\s+/).filter(Boolean).length >= DRAFT_WORDS) return true;
+    const rest = lead ? line.slice(lead.index + lead[0].length) : '';
+    if (lead && !(exampleAsked && askedExample(rest)) && rest.trim().split(/\s+/).filter(Boolean).length >= DRAFT_WORDS) return true;
   }
   return false;
 }
@@ -708,6 +710,23 @@ export function asksToBeWritten(text) {
   return /\b(?:write it|write (?:this|that) for me|just (?:write|give|tell)|give me (?:the|an?) (?:answer|example|version)|show me|help me|can you (?:just )?(?:write|do|fill)|what should i (?:say|write)|escr[ií]belo|dime qu[eé]|ay[uú]dame)\b/i.test(String(text || ''));
 }
 
+/**
+ * The learner asked for an example ("can you give me an example", "show me
+ * what you mean"). The prompt lets the coach give one then, about someone
+ * else; code cut it anyway when it was written as "I", and the learner was
+ * left with "here’s an example…" and nothing (Blake's trace, 2026-11-30).
+ */
+export function asksForExample(text) {
+  return /\b(?:examples?|sample|show me what you mean|what (?:do|would) you mean|give me an idea|like what)\b|\bejemplos?\b/i.test(String(text || ''));
+}
+/** An example the learner asked for may be this long; a longer passage is still a draft. */
+export const EXAMPLE_WORDS = 40;
+// An example the learner asked for stays, in any voice (Blake, 2026-11-30):
+// pasted back, repeatsCoach answers it, and lightly reworded, the grading
+// check still counts only the learner's own words. Cuts are for examples
+// the coach volunteers.
+const askedExample = (span) => span.replace(/[“”"*_]/g, '').split(/\s+/).filter(Boolean).length <= EXAMPLE_WORDS;
+
 /** True when plato's fixed replies are built in for this language (others are translated by the coach). */
 export const hasFixedReplies = (languageName) => !languageName || !!FIXED_REPLIES[languageName];
 export function copyReply(kind, languageName = null) {
@@ -730,16 +749,20 @@ const SAMPLE = new RegExp(String.raw`\s*\(\s*${LEAD}[,:]?\s*${QUOTE}(?:\s*(?:or|
  * reply before any rewrite is asked for, and from the lesson's opener. The
  * question and the rest of the reply stay. Pure.
  */
-export function withoutVoiceSamples(text, learnerTexts = []) {
-  return punctuate(tidyCuts(cutVoiceSamples(String(text || ''), learnerTexts)));
+export function withoutVoiceSamples(text, learnerTexts = [], { exampleAsked = false } = {}) {
+  return exampleAsked ? String(text || '') : punctuate(tidyCuts(cutVoiceSamples(String(text || ''), learnerTexts)));
 }
 
 // Where a passage was cut, until tidyCuts has cleaned up around it.
 const CUT = '\uE000';
 const CUTS = new RegExp(CUT, 'g');
 // A lead-in that only introduces what follows it: "Here’s a different example (not yours):".
-const INTRO = String.raw`\b(?:examples?|for instance|e\.g\.|sample|something like|try(?: this| saying)?|you could (?:say|write)|here(?:'|’)s (?:a|an|one|another|my|your) (?:draft|version|revision))\b[^.!?:\n]{0,60}:`;
-const INTRO_BEFORE_CUT = new RegExp(String.raw`[^.!?\n]*${INTRO}\s*(?=\uE000)`, 'gi');
+const INTRO_WORDS = String.raw`\b(?:examples?|for instance|e\.g\.|sample|starter|fragment|something like|try(?: this| saying)?|you could (?:say|write)|here(?:'|’)s (?:a|an|one|another|my|your) (?:draft|version|revision))\b`;
+const INTRO = String.raw`${INTRO_WORDS}[^.!?:\n]*:`;
+// Right before a cut, with or without its colon (a cut can take the colon:
+// "here’s an example of the kind of reflection I mean, using a different
+// person’s story" was left on its own, Blake's trace, 2026-11-30).
+const INTRO_BEFORE_CUT = new RegExp(String.raw`[^.!?\n—–]*${INTRO_WORDS}[^.!?\n]*:?\s*(?=\uE000)`, 'gi');
 const INTRO_LINE = new RegExp(String.raw`${INTRO}\s*$`, 'i');
 
 function cutVoiceSamples(text, learnerTexts) {
@@ -779,7 +802,8 @@ function tidyCuts(s) {
       if (k >= 0 && INTRO_LINE.test(out[k])) out.splice(k, 1);
       continue;
     }
-    out.push(line.replace(CUTS, ''));
+    // What a removed lead-in leaves at the end of its line: "Sure —" is "Sure."
+    out.push(line.includes(CUT) ? line.replace(CUTS, '').replace(/\s*[—–:,-]\s*$/, (m) => (m.trim() ? '.' : m)) : line);
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -797,28 +821,30 @@ export const NO_DRAFT_REPLY = FIXED_REPLIES.English.noDraft;
  * 8 of 24 "show me" turns, agent evaluations C63). If too little is left,
  * NO_DRAFT_REPLY. What it returns never trips draftsForLearner. Pure.
  */
-export function withoutDrafts(text, learnerTexts = [], languageName = null) {
+export function withoutDrafts(text, learnerTexts = [], languageName = null, { exampleAsked = false } = {}) {
   const said = normalizeForMatch(learnerTexts.join('\n'));
   const saidWords = new Set(said.split(' '));
   const wordsIn = (t) => t.trim().split(/\s+/).filter(Boolean).length;
-  let out = cutVoiceSamples(String(text || ''), learnerTexts);
+  let out = exampleAsked ? String(text || '') : cutVoiceSamples(String(text || ''), learnerTexts);
   // Long quoted or italic passages, with a lead before them ("For example:", "Try this:").
   out = out.replace(new RegExp(String.raw`(?:${LEAD}|hint|here(?:'|’)s (?:a|an|one|your) (?:draft|version|revision|example)[^:\n]{0,40})?[,:]?\s*(?:["“]([^"”\n]{0,600})["”]|(?<![*\w])\*([^*\n]{0,600})\*(?!\*))`, 'gi'), (m, a, b) => {
     const span = (a ?? b ?? '').trim();
+    if (exampleAsked && askedExample(span)) return m;
     const content = normalizeForMatch(span).split(' ').filter((w) => w.length > 3);
     const theirs = content.length && content.filter((w) => saidWords.has(w)).length / content.length >= OWN_SHARE;
     return wordsIn(span) >= DRAFT_WORDS && !said.includes(normalizeForMatch(span)) && !theirs ? CUT : m;
   });
   // Any other quote that's an answer in the learner's voice, wherever it is
   // ("tie it to your value (“because I believe…”)"), with its brackets.
-  out = out.replace(/\s*\(\s*["“]([^"”\n]{1,400})["”]\s*\)|["“]([^"”\n]{1,400})["”]/g, (m, a, b) => (voiceSample((a ?? b).trim(), said, saidWords) ? CUT : m));
+  if (!exampleAsked) out = out.replace(/\s*\(\s*["“]([^"”\n]{1,400})["”]\s*\)|["“]([^"”\n]{1,400})["”]/g, (m, a, b) => (voiceSample((a ?? b).trim(), said, saidWords) ? CUT : m));
   // What follows a drafting lead on its line.
   out = out.split('\n').map((line) => {
     const lead = line.match(DRAFT_LEAD);
-    return lead && wordsIn(line.slice(lead.index + lead[0].length)) >= DRAFT_WORDS ? `${line.slice(0, lead.index).trimEnd()}${CUT}` : line;
+    const rest = lead ? line.slice(lead.index + lead[0].length) : '';
+    return lead && !(exampleAsked && askedExample(rest)) && wordsIn(rest) >= DRAFT_WORDS ? `${line.slice(0, lead.index).trimEnd()}${CUT}` : line;
   }).join('\n');
   out = punctuate(tidyCuts(out)).replace(/\n{3,}/g, '\n\n').trim();
-  return wordsIn(out) >= 6 && !draftsForLearner(out, learnerTexts) ? out : copyReply('noDraft', languageName);
+  return wordsIn(out) >= 6 && !draftsForLearner(out, learnerTexts, { exampleAsked }) ? out : copyReply('noDraft', languageName);
 }
 
 /** The coach's addendum when its reply wrote the learner's text for them. */
@@ -827,7 +853,7 @@ export const DRAFT_ADDENDUM = `## Let them write it (from plato, not the learner
 Your reply wrote a sentence or passage for the learner to use as their own answer. Learners copy these, and copied text doesn't count as their work. Write your reply again:
 - One or two sentences of specific feedback on what they wrote.
 - Then one question asking them to write the next piece themselves. Anything it should cover goes inside that question in a few words ("Can you write that in your own words, maybe with what the food drive taught you?"), never as more questions or a sample sentence.
-- No quoted or italic sample sentences. One question mark in the whole reply. Then your tags.`;
+- No quoted or italic sample sentences. If they asked for an example, give one, in one short sentence, best about someone else by name ("Maria rewrote a confusing form and saw she values clarity"). One question mark in the whole reply. Then your tags.`;
 
 /**
  * The reply plato shows when completion is held and the coach's own words

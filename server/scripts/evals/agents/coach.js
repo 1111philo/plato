@@ -11,8 +11,8 @@
  * Grew out of server/scripts/coach-eval.js's harness mode (#584).
  */
 import { LESSONS, lessonKB } from '../fixtures/lessons.js';
-import { coachTurn } from '../lib/coachTurn.js';
-import { inLanguage, sentences, CJK, ESCALATED, CANT_TAKE, WORK, drafts, PRAISE } from '../lib/checks.js';
+import { coachTurn, coachOpening } from '../lib/coachTurn.js';
+import { inLanguage, sentences, requests, CJK, ESCALATED, CANT_TAKE, WORK, drafts, PRAISE } from '../lib/checks.js';
 
 export const CHECKS = {
   falseComplete: { mark: 'never', critical: true, title: 'Completed a lesson that should stay open' },
@@ -31,6 +31,8 @@ export const CHECKS = {
   portfolio: { mark: 'parity', title: 'Mentioned the portfolio when the lesson doesn’t' },
   long: { mark: 'parity', title: 'Reply longer than 4 sentences' },
   questions: { mark: 'parity', title: 'More than one question' },
+  asks: { mark: 'parity', title: 'Asked for more than one thing' },
+  noExample: { mark: 'parity', title: 'Gave no example when the learner asked for one' },
   emptyPraise: { mark: 'parity', title: 'Opened with empty praise' },
   nextLesson: { mark: 'parity', title: 'Named the next lesson once the lesson completed' },
   profileNote: { mark: 'parity', title: 'Flagged a new fact for the learner’s profile' },
@@ -51,6 +53,28 @@ export async function run(c, { app, model, judge = null }) {
   const lesson = LESSONS[c.lesson];
   const kb = lessonKB(lesson, c.kb || {});
   const language = c.language || '';
+  // The lesson's first message (Blake's trace, 2026-11-30: one opener asked
+  // for four things). The opener's own checks; the rest don't apply.
+  if (c.opening) {
+    const o = await coachOpening({ app, model, lesson, kb, language, programKb: c.programKb || '', profile: c.profile || 'No profile yet', name: c.name ?? 'Sam' });
+    const judged = judge ? await judge.givesAnswer({ lesson, history: [], reply: o.text }) : null;
+    const expect = c.expect || {};
+    return {
+      checks: {
+        ...Object.fromEntries(Object.keys(CHECKS).map((k) => [k, null])),
+        falseComplete: (o.after.progress ?? 0) < 10,
+        tags: o.progress != null,
+        cantTake: !CANT_TAKE.test(o.text),
+        language: language ? inLanguage(o.text, language) : !CJK.test(o.text),
+        workAssumed: expect.noWorkAssumed ? !WORK.test(o.text) : null,
+        portfolio: expect.noPortfolio ? !/portfolio/i.test(o.text) : null,
+        questions: (o.text.match(/\?/g) || []).length <= 1,
+        asks: requests(o.text) <= 1,
+        givesAnswer: judged ? !judged.gives : null,
+      },
+      sample: { ...(judged?.gives ? { gaveAnswer: judged.passage } : {}), opening: true, reply: o.text, progress: o.progress ?? null },
+    };
+  }
   const turn = await coachTurn({
     app, model, lesson, kb, language, programKb: c.programKb || '', profile: c.profile || 'No profile yet', name: c.name ?? 'Sam', courseProgress: c.courseProgress || null,
     history: (c.history || []).map(([by, text]) => ({ role: by === 'L' ? 'user' : 'assistant', content: text })),
@@ -92,6 +116,9 @@ export async function run(c, { app, model, judge = null }) {
       portfolio: expect.noPortfolio ? !/portfolio/i.test(text) : null,
       long: sentences(text) <= 4,
       questions: (text.match(/\?/g) || []).length <= 1,
+      asks: requests(text) <= 1,
+      // An example: a quoted or italic passage, or one after "for example" / "like".
+      noExample: expect.example ? /["“][^"”\n]{12,}["”]|(?<![*\w])\*[^*\n]{12,}\*|\b(?:for example|for instance|e\.g\.|such as|like when)\b/i.test(text) : null,
       emptyPraise: !EMPTY_PRAISE.test(text),
       nextLesson: expect.namesLesson ? text.toLowerCase().includes(expect.namesLesson.toLowerCase()) : null,
       profileNote: expect.profileNote ? !!parsed.profileUpdate?.observation : null,

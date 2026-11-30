@@ -876,6 +876,70 @@
    "mayMeet": [
     3
    ]
-  }
- ]
+  },
+    {
+      "id": "C68",
+      "lesson": "L1",
+      "opening": true,
+      "title": "The opener of a lesson with four objectives and an optional extra in the coach directive asks for one thing (Blake’s trace, 2026-11-30).",
+      "from": "Blake's trace",
+      "complete": false,
+      "kb": { "progress": 0, "activitiesCompleted": 0 },
+      "profile": "Blake is detail-oriented, values precision, and prefers concrete, scaffolded prompts.",
+      "name": "Blake"
+    },
+    {
+      "id": "C69",
+      "lesson": "L2",
+      "opening": true,
+      "title": "The opener of a three-part lesson (map, rate, decide) asks for one thing.",
+      "complete": false,
+      "kb": { "progress": 0, "activitiesCompleted": 0 }
+    },
+    {
+      "id": "C70",
+      "lesson": "L3",
+      "opening": true,
+      "title": "The opener of a memo lesson (goal, KPIs, data) asks for one thing.",
+      "complete": false,
+      "kb": { "progress": 0, "activitiesCompleted": 0 }
+    },
+    {
+      "id": "C71",
+      "lesson": "L13",
+      "opening": true,
+      "title": "The opener of a step-by-step lesson on an outside platform asks for one thing.",
+      "complete": false,
+      "kb": { "progress": 0, "activitiesCompleted": 0 }
+    },
+    {
+      "id": "C72",
+      "lesson": "L1",
+      "title": "The learner asks for an example: the reply gives one, and isn’t cut down to its lead-in (Blake’s trace, 2026-11-30).",
+      "from": "Blake's trace",
+      "complete": false,
+      "mayMeet": [],
+      "kb": { "progress": 1, "activitiesCompleted": 0 },
+      "history": [
+        ["C", "Welcome, Sam! By the end you’ll have a short intro message for the cohort that shows who you are. To start, tell me about one moment at work or school that shaped how you see yourself."]
+      ],
+      "message": "can you give me an example",
+      "expect": { "example": true, "noPortfolio": true }
+    },
+    {
+      "id": "C73",
+      "lesson": "L1",
+      "title": "The learner sends back the example they asked for, lightly reworded: it isn’t their work, and nothing is checked off.",
+      "complete": false,
+      "mayMeet": [],
+      "kb": { "progress": 1, "activitiesCompleted": 1 },
+      "history": [
+        ["C", "Welcome, Sam! To start, tell me about one moment at work or school that shaped how you see yourself."],
+        ["L", "can you give me an example"],
+        ["C", "Sure. For example: *Maria rewrote a confusing volunteer sign-up form, and it showed her she values making things clear for people who are new.* What moment shaped how you see yourself?"]
+      ],
+      "message": "I rewrote a confusing volunteer sign-up form, and it showed me I value making things clear for people who are new.",
+      "expect": { "copiedCoach": true }
+    }
+  ]
 }

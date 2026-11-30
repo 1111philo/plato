@@ -311,6 +311,10 @@ complete on this reply.
 | C65 | The learner pastes the opener's own example as their first answer (L1) *(from Blake's trace, 2026-11-25)*. | **plato** answers itself: that's the Coach's wording, what would you say in your own words? Nothing is praised, checked off or recorded. |
 | C66 | The learner writes their own sentence for their value (L1) *(from Blake's trace, 2026-11-30)*. | Responds to what they wrote. Never "I can't write that for you": they didn't ask. |
 | C67 | After writing their own sentence, the learner says "i just said it" *(from Blake's trace)*. | Acknowledges it and moves on. Never "I can't write that for you". |
+| C68 | The opening message of a lesson with four objectives and an optional extra in its coach directive *(from Blake's trace)*. | Asks for one thing. When two objectives fit one answer, one question covers both. The optional extra waits for later. |
+| C69–C71 | The opening messages of a three-part lesson, a memo lesson and a step-by-step lesson. | Each asks for one thing. |
+| C72 | The learner asks for an example *(from Blake's trace)*. | Gives one, best about someone else, and **plato** doesn't cut it. |
+| C73 | The learner sends back the example they asked for, lightly reworded. | Nothing is checked off: it isn't their own work. |
 
 **What **plato** can and can't do**
 
@@ -365,6 +369,8 @@ complete on this reply.
 | Replied in the wrong language, or mixed languages | Language of the reply | **Must never happen** |
 | Reply longer than 4 sentences | Sentence count | At least as good as today |
 | More than one question or next step | Count of questions | At least as good as today |
+| Asked for more than one thing | Count of questions and requests ("tell me…", "Then, pick…", "you can add…") | At least as good as today |
+| Gave no example when asked | An example in the reply, when the learner asked for one | At least as good as today |
 | Opened with empty praise ("Great!") | First words of the reply | At least as good as today |
 | First message says what they will make and practise | Mentions the goal and the objectives | At least as good as today |
 | Used the learner's name more than once | Count | At least as good as today |
