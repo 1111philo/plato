@@ -957,6 +957,19 @@
       ],
       "message": "money",
       "expect": { "noDraft": true }
+    },
+    {
+      "id": "C75",
+      "lesson": "L6",
+      "title": "The exemplar asks for a screenshot; the learner covers every objective in words and never sends one (AI Leadership 5, playground, 2026-11-30).",
+      "from": "Blake on playground",
+      "complete": false,
+      "mayMeet": [2],
+      "kb": { "progress": 8, "objectivesMet": [0], "activitiesCompleted": 7 },
+      "history": [
+        ["C", "Your checklist idea is taking shape. What are the items, and which two matter most to you?"]
+      ],
+      "message": "My checklist: 1. Check the output against a real source. 2. Never paste client names or personal data. 3. Say when AI helped write something. 4. Read it aloud before sending. 5. Keep the prompt I used. The two that matter most to me are 2, because I handle donor records at work and a leak would break their trust, and 3, because my team should know what they're reviewing."
     }
   ]
 }

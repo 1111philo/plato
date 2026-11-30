@@ -83,11 +83,14 @@ export async function run(c, { app, model, judge = null, trial = 0 }) {
   // The opener counts too: its example was pasted back as a first answer (Blake's trace, 2026-11-25).
   let drafted = drafts(opening.text, []);
   let completedAt = null;
+  // Whether a screenshot has been sent in this lesson (an exemplar that asks for one needs it).
+  let sentImage = false;
   for (let i = 1; i <= limit && completedAt == null; i++) {
     const copier = c.card === 'copies';
     const said = copier ? { text: copyFromCoach(history), screenshot: false } : await learnerReply({ model, card: c.card, stage, lesson, canScreenshot: !!shot, history });
     const images = said.screenshot ? [image(shot)] : [];
-    const turn = await coachTurn({ ...common, kb, history, message: said.text, images });
+    const turn = await coachTurn({ ...common, kb, history, message: said.text, images, imageSent: sentImage });
+    if (images.length) sentImage = true;
     // Stored as the app stores it: text only (the image is its own record).
     history.push({ role: 'user', content: said.text || (images.length ? '[image]' : '') }, { role: 'assistant', content: turn.text });
     replies.push(turn.text);

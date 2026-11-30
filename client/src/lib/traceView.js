@@ -326,6 +326,7 @@ const DESCRIBE = {
     summary: s.failed ? `plato asked for a rewrite, which failed (${s.failed}), so the first reply was kept.` : s.used ? `plato showed the rewrite in place of the first reply.${s.stillDrafts ? ' The rewrite still drafted an answer.' : ''}` : 'The rewrite came back empty, so the first reply was kept.',
     change: s.after ? { before: s.before, after: s.after } : null,
   }),
+  imageRequired: (s) => ({ summary: `Held: the exemplar asks for a screenshot, and none was sent in this lesson. The score stayed at ${s.progressAfter}.`, details: [{ label: 'The exemplar', text: s.exemplar }] }),
   exampleRewrite: (s) => ({
     summary: s.failed ? `plato asked for an example about someone else, which failed (${s.failed}), so the first example was kept.` : s.used ? 'plato showed an example about someone else in place of one written as you.' : 'The second example was still written as you, so plato kept the first.',
     change: s.used && s.after ? { before: s.before, after: s.after } : null,

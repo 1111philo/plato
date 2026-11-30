@@ -16,7 +16,7 @@ import { CATALOG } from '../fixtures/lessons.js';
  * (data URLs) when they sent a screenshot. Returns the parsed reply, the
  * lesson record before and after, and what changed.
  */
-export async function coachTurn({ app, model, lesson, kb, profile = 'No profile yet', name = 'Sam', courseProgress = null, programKb = '', language = '', history = [], message, images = [], links = [] }) {
+export async function coachTurn({ app, model, lesson, kb, profile = 'No profile yet', name = 'Sam', courseProgress = null, programKb = '', language = '', history = [], message, images = [], links = [], imageSent = false }) {
   const { engine, assessment, orchestrator, work } = app;
   const tail = history.slice(-(engine.COACH_TAIL || 40)).filter((m) => m.content && String(m.content).trim());
   // A screenshot or an attached page, as sendMessage sends them (buildUserParts).
@@ -110,6 +110,8 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
     graded = await engine.checkGrading({
       lesson, kb, parsed, messages,
       imageParts: (parts || []).filter((p) => p.type === 'image'),
+      // A screenshot sent earlier in the lesson (the app reads it from the stored messages).
+      imageSent: imageSent || history.some((m) => m.role === 'user' && m.content === '[image]'),
       assess: (input, imgs, o) => model.call({ system: app.system('assessor'), messages: [{ role: 'user', content: imgs?.length ? [{ type: 'text', text: input }, ...imgs] : input }], maxTokens: 2048, temperature: o?.temperature ?? 0 }),
       regenerate: (addendum) => coach(addendum),
       ...(app.languageFor(language) ? { localize: (addendum) => coach(addendum, messages, 600) } : {}),

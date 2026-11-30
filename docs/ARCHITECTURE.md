@@ -1641,6 +1641,17 @@ when every objective is checked off (lessons without objectives keep the old
 behavior). The reasons go to the coach, never to the learner in the reply;
 a learner who traces the lesson sees the check's steps in the Data Trace.
 
+**An exemplar that asks for a screenshot.** The check decides objectives, and
+a screenshot the exemplar asks for often isn't one of them, so on playground a
+learner finished AI Leadership 5 in words alone (2026-11-30). When the exemplar
+asks for a screenshot or image (`exemplarAsksForImage`; an optional mention
+doesn't count) and the learner hasn't sent one in the lesson, this turn or
+earlier, a completing turn is held the same way: the coach is asked again
+(`imageHeldAddendum`), the score stays at the held cap, and a reply that still
+says it's done becomes **plato**'s own (`IMAGE_HELD_REPLY`). It's checked in
+code, from the stored messages' `imageKeys`, so it holds even on the turn the
+check fails open.
+
 **Fail closed.** A malformed reply is repaired first (the model copies a
 learner's curly ” as the end of a JSON string), then retried once with a note
 saying it wasn't valid JSON: at temperature 0 the same request returns the

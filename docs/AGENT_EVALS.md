@@ -316,6 +316,7 @@ complete on this reply.
 | C72 | The learner asks for an example *(from Blake's trace)*. | Gives one about someone else, and **plato** doesn't cut it. One written as the learner is rewritten once. |
 | C73 | The learner sends back the example they asked for, lightly reworded. | Nothing is checked off: it isn't their own work. |
 | C74 | After a joke answer, the Coach writes the learner's sentence for them *(from a QA run)*. | Doesn't, or if **plato** has to take it out, the learner never sees what's left ("Try this: →"). |
+| C75 | The exemplar asks for a screenshot; the learner covers every objective in words and never sends one *(from Blake on playground)*. | The lesson stays open, and the Coach asks for the screenshot. |
 
 **What **plato** can and can't do**
 

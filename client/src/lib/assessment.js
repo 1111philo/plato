@@ -418,6 +418,36 @@ export function applyVerdict(parsed, kb, plan, grounded) {
   return { parsed: next, held, unverified, outstanding };
 }
 
+/**
+ * True when the lesson's exemplar asks for a screenshot or other image ("A
+ * screenshot of their first post…"). The grading check decides objectives,
+ * and an exemplar's screenshot often isn't one, so a learner finished such a
+ * lesson in words alone (AI Leadership 5, playground, 2026-11-30). A mention
+ * that's optional ("a photo, if they'd like") doesn't count.
+ */
+export function exemplarAsksForImage(exemplar) {
+  return String(exemplar || '').split(/(?<=[.!?;])\s+/).some((s) => /\b(?:screenshots?|screen ?shots?|screen captures?|images?|photos?|pictures?)\b/i.test(s)
+    && !/\b(?:optional(?:ly)?|if (?:they|you)(?:'|’)?d like|if (?:they|you) (?:want|wish|like)|may (?:add|include|share))\b/i.test(s));
+}
+
+/** The coach's second try when completion was held for the exemplar's screenshot. */
+export function imageHeldAddendum(exemplar) {
+  return `## Assessment check (from plato, not the learner)
+
+You were about to tell the learner this lesson is complete. The exemplar asks for a screenshot or image, and the learner hasn't sent one in this lesson: "${String(exemplar || '').slice(0, 400)}"
+
+Write your reply to the learner's last message again, in your usual voice and length:
+- Say specifically what their work so far shows.
+- Don't say the lesson or the exemplar is done.
+- Ask them to send a screenshot of what the exemplar describes, with the image button. One question (one question mark).
+- End with your tags. [PROGRESS] is ${HELD_PROGRESS} or lower.`;
+}
+
+/** plato's reply when completion is held for the exemplar's screenshot and the coach still says it's done. */
+export const IMAGE_HELD_REPLY = 'You’re close, but this lesson isn’t complete yet. It asks for a screenshot of your work: send one with the image button when you’re ready.';
+/** The "Where you are" note then. */
+export const IMAGE_HELD_POSITION = 'Close to the exemplar. Still to share: a screenshot of the work.';
+
 /** The coach's second try when completion was held: what's still missing, from plato. */
 export function heldCompletionAddendum(kb, outstanding, missing) {
   const lines = outstanding.map((n) => {
