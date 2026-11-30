@@ -2,10 +2,12 @@
  * Deterministic stand-in for Bedrock, for end-to-end and accessibility tests
  * (e2e/). Enabled with AI_PROVIDER=mock; ai-provider.js refuses it on Lambda.
  *
- * Each agent's prompt starts with an `AGENT: <name>` header (client/prompts),
- * which arrives here inside the system prompt, so the mock answers in the
- * exact shape that agent's parser expects: coach tags, lesson-owner KB JSON,
- * the readiness tag, extractor markdown, and so on.
+ * The mock tells which agent it is answering from the start of the system
+ * prompt: each prompt file's instructions (client/prompts, read here once),
+ * named by the file's `AGENT:` header. The header itself isn't sent
+ * (promptAssembly.js strips it), so it can't be matched directly. It then
+ * answers in the exact shape that agent's parser expects: coach tags,
+ * lesson-owner KB JSON, the readiness tag, extractor markdown, and so on.
  *
  * Coach pacing: each learner turn adds 3 progress points; a message containing
  * MOCK_COMPLETE awards 10, so tests can drive a lesson to completion;
@@ -15,8 +17,14 @@
  * Assessor (the grading check, #584): backs every objective it's asked about
  * with a quote from the learner's latest message, so MOCK_COMPLETE still
  * completes a lesson in fewer turns than it has objectives. A latest message
- * containing MOCK_UNBACKED backs none, so the completion is held.
+ * containing MOCK_UNBACKED backs none, so the completion is held. One
+ * containing MOCK_GARBLED gets a reply that isn't JSON, until plato retries
+ * with its format note (#604).
  */
+
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const MOCK_USAGE = { input_tokens: 0, output_tokens: 0 };
 
@@ -24,8 +32,30 @@ function systemText(system) {
   return Array.isArray(system) ? system.map((b) => b.text || '').join('\n') : String(system || '');
 }
 
+const HEADER = /^\s*<!--([\s\S]*?)-->\s*/;
+const PROMPT_DIRS = [
+  join(dirname(fileURLToPath(import.meta.url)), '../../client-content/prompts'),
+  join(dirname(fileURLToPath(import.meta.url)), '../../../client/prompts'),
+];
+let openings;
+/** `[[opening of the instructions, agent name]]`, longest first. */
+function promptOpenings() {
+  if (openings) return openings;
+  const dir = PROMPT_DIRS.find((d) => existsSync(d));
+  openings = (dir ? readdirSync(dir).filter((f) => f.endsWith('.md')) : []).flatMap((f) => {
+    const text = readFileSync(join(dir, f), 'utf8');
+    const name = ((text.match(HEADER)?.[1] || '').match(/AGENT:\s*([A-Za-z ]+?)\s*\n/) || [])[1];
+    const opening = text.replace(HEADER, '').trimStart().slice(0, 200);
+    return name && opening ? [[opening, name]] : [];
+  }).sort((a, b) => b[0].length - a[0].length);
+  return openings;
+}
+
 function agentOf(system) {
   const text = systemText(system);
+  const hit = promptOpenings().find(([opening]) => text.startsWith(opening));
+  if (hit) return hit[1];
+  // A client from before the header was stripped still sends it.
   return (text.match(/AGENT:\s*([A-Za-z ]+?)\s*\n/) || [])[1] || 'unknown';
 }
 
@@ -72,6 +102,7 @@ function assessorReply(messages) {
   const input = lastUserJson(messages);
   const learner = [...(input.transcript || [])].reverse().find((m) => m.by === 'learner')?.text || '';
   const unbacked = /MOCK_UNBACKED/.test(learner);
+  if (/MOCK_GARBLED/.test(learner) && !input.note) return 'Here is my verdict: objective 1 looks shown.';
   return JSON.stringify({
     objectives: (input.check || []).map((n) => (unbacked
       ? { n, shown: false, missing: 'show it in your own words' }
@@ -120,6 +151,7 @@ function replyFor(agent, messages, system) {
     case 'Coach': return coachReply(messages, system);
     case 'Lesson Owner': return lessonOwnerReply(messages);
     case 'Assessor': return assessorReply(messages);
+    case 'Claim Check': return /\b(complete|exemplar)\b/i.test(textOf(messages?.[0]?.content)) && !/isn'?t complete/i.test(textOf(messages?.[0]?.content)) ? 'YES' : 'NO';
     case 'Learner Profile Owner':
     case 'Learner Profile Update': return profileReply(messages);
     case 'Course Progress Updater': return JSON.stringify({ summary: 'Mock course progress note.' });
@@ -132,6 +164,10 @@ function replyFor(agent, messages, system) {
 }
 
 const mockAi = {
+  describe() {
+    return { provider: 'mock', model: 'mock', region: null, api: 'mock' };
+  },
+
   async invoke(_model, body) {
     const text = replyFor(agentOf(body.system), body.messages, body.system);
     return { content: [{ type: 'text', text }], usage: MOCK_USAGE, stop_reason: 'end_turn' };
@@ -155,14 +191,16 @@ const mockAi = {
       if (delay > 5) await new Promise((r) => setTimeout(r, 2000));
       yield { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(0, Math.floor(text.length / 2)) } };
       yield { type: 'message_delta', delta: { stop_reason: 'max_tokens' } };
-      yield { type: 'message_stop' };
+      yield { type: 'message_stop', usage: MOCK_USAGE };
       return;
     }
     for (let i = 0; i < text.length; i += 24) {
       await new Promise((r) => setTimeout(r, delay));
       yield { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(i, i + 24) } };
     }
-    yield { type: 'message_stop' };
+    // Same closing events as Bedrock: the stop reason, then the usage.
+    yield { type: 'message_delta', delta: { stop_reason: 'end_turn' } };
+    yield { type: 'message_stop', usage: MOCK_USAGE };
   },
 };
 
