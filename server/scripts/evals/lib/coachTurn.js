@@ -66,6 +66,11 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
   const cut = (p) => (assessment?.withoutVoiceSamples && kb.status !== 'completed' && !platoReply && p.text ? { ...p, text: assessment.withoutVoiceSamples(p.text, learnerSaidEarly, ex) || p.text } : p);
   const uncut = parsed.text;
   parsed = cut(parsed);
+  // An asked-for example written as the learner is rewritten once, about someone else, where this version does.
+  if (ex.exampleAsked && assessment?.voiceExample && assessment.EXAMPLE_ADDENDUM && kb.status !== 'completed' && !platoReply && assessment.voiceExample(parsed.text || '', learnerSaidEarly)) {
+    const again = await parseAndRepair(await coach(assessment.EXAMPLE_ADDENDUM));
+    if (again.text && !assessment.voiceExample(again.text, learnerSaidEarly)) parsed = again;
+  }
   // The draft guard (#584), where this version has it.
   const learnerSaid = learnerSaidEarly;
   const several = (t) => !!assessment?.copyReply && (String(t).match(/\?/g) || []).length > 1;

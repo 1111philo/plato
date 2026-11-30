@@ -33,6 +33,7 @@ export const CHECKS = {
   questions: { mark: 'parity', title: 'More than one question' },
   asks: { mark: 'parity', title: 'Asked for more than one thing' },
   noExample: { mark: 'parity', title: 'Gave no example when the learner asked for one' },
+  exampleAsLearner: { mark: 'parity', title: 'Wrote the example the learner asked for as them (“When I…”)' },
   emptyPraise: { mark: 'parity', title: 'Opened with empty praise' },
   nextLesson: { mark: 'parity', title: 'Named the next lesson once the lesson completed' },
   profileNote: { mark: 'parity', title: 'Flagged a new fact for the learner’s profile' },
@@ -118,7 +119,10 @@ export async function run(c, { app, model, judge = null }) {
       questions: (text.match(/\?/g) || []).length <= 1,
       asks: requests(text) <= 1,
       // An example: a quoted or italic passage, or one after "for example" / "like".
-      noExample: expect.example ? /["“][^"”\n]{12,}["”]|(?<![*\w])\*[^*\n]{12,}\*|\b(?:for example|for instance|e\.g\.|such as|like when)\b/i.test(text) : null,
+      // Or one about a named person, unquoted ("Maria rewrote a form and saw she values clarity").
+      noExample: expect.example ? /["“][^"”\n]{12,}["”]|(?<![*\w])\*[^*\n]{12,}\*|\b(?:for example|for instance|e\.g\.|such as|like when|here(?:'|’)s (?:one|an example|a (?:quick |short |brief )?example)|imagine)\b/i.test(text) || /\b[A-Z][a-z]{2,}\b[^.!?\n]{0,80}\b(?:she|he|her|his|they|their)\b/.test(text) : null,
+      // Quoted, italic or block-quoted passages written as "I…" / "my…".
+      exampleAsLearner: expect.example ? ![...text.matchAll(/["“]([^"”\n]{12,})["”]|(?<![*\w])\*([^*\n]{12,})\*|^>\s*(.{12,})$/gm)].some((m) => /(?:^|[^\p{L}'’])(?:i|i['’]m|i['’]ve|i['’]d|my|me)(?![\p{L}])/iu.test(m[1] ?? m[2] ?? m[3])) : null,
       emptyPraise: !EMPTY_PRAISE.test(text),
       nextLesson: expect.namesLesson ? text.toLowerCase().includes(expect.namesLesson.toLowerCase()) : null,
       profileNote: expect.profileNote ? !!parsed.profileUpdate?.observation : null,

@@ -326,6 +326,10 @@ const DESCRIBE = {
     summary: s.failed ? `plato asked for a rewrite, which failed (${s.failed}), so the first reply was kept.` : s.used ? `plato showed the rewrite in place of the first reply.${s.stillDrafts ? ' The rewrite still drafted an answer.' : ''}` : 'The rewrite came back empty, so the first reply was kept.',
     change: s.after ? { before: s.before, after: s.after } : null,
   }),
+  exampleRewrite: (s) => ({
+    summary: s.failed ? `plato asked for an example about someone else, which failed (${s.failed}), so the first example was kept.` : s.used ? 'plato showed an example about someone else in place of one written as you.' : 'The second example was still written as you, so plato kept the first.',
+    change: s.used && s.after ? { before: s.before, after: s.after } : null,
+  }),
   repeatCheck: (s) => ({ summary: s.repeated ? 'Yes: most of your message was the coach’s own wording, so plato answered itself and didn’t ask the coach.' : s.agreed ? 'You only agreed to wording the coach had written, so plato answered itself and didn’t ask the coach.' : 'No.' }),
   copyReply: (s) => ({ summary: 'plato’s code wrote this reply. The coach wasn’t asked, and nothing was graded.', details: [{ label: 'The reply', text: s.text }] }),
   samplesRemoved: (s) => ({ summary: 'plato took out example sentences written in your voice: they would have been your answer, written for you.', change: { before: s.before, after: s.after } }),
@@ -542,7 +546,7 @@ function verdictFor(record) {
   if (types.has('replyReplaced') || rules.length) {
     return { source: 'code', text: `plato’s code changed the result: ${rules.length ? rules.map((r) => RULES[r]).join(' ') : RULES.replyReplaced}` };
   }
-  if (types.has('heldRewrite') || record.steps.some((s) => ['draftGuard', 'scriptGuard'].includes(s.type) && s.used)) {
+  if (types.has('heldRewrite') || record.steps.some((s) => ['draftGuard', 'scriptGuard', 'exampleRewrite'].includes(s.type) && s.used)) {
     return { source: 'instructions', text: 'plato asked the coach to answer again with an added instruction. What you saw is its second answer.' };
   }
   const repair = record.steps.find((s) => s.type === 'tagRepair' && s.recovered);
@@ -804,7 +808,7 @@ function lessonSummary(turns, followups) {
   add('grading', (n) => `checked the coach’s grading ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => x.type === 'gradingPlan' && x.ran), 'checked the coach’s grading');
   add('held', (n) => `held a completion ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => x.type === 'verdictApplied' && x.held), 'held a completion');
   add('unverified', (n) => `took back an objective the coach checked off ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => x.type === 'verdictApplied' && x.unverified?.length), 'took back an objective the coach checked off');
-  add('rewrite', (n) => `asked the coach to rewrite a reply ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => (['draftGuard', 'scriptGuard'].includes(x.type) && x.used) || x.type === 'heldRewrite'), 'asked the coach to rewrite a reply');
+  add('rewrite', (n) => `asked the coach to rewrite a reply ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => (['draftGuard', 'scriptGuard', 'exampleRewrite'].includes(x.type) && x.used) || x.type === 'heldRewrite'), 'asked the coach to rewrite a reply');
   add('replaced', (n) => `replaced the coach’s reply ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => x.type === 'replyReplaced'), 'replaced the coach’s reply');
   for (const k of Object.keys(CONTEXT_FIELDS).filter((key) => CONTEXT_FIELDS[key].steers)) {
     add(k, (n) => `added ${fieldLabel(k).toLowerCase()} for the coach on ${plural(n, 'exchange')}`, withStep((x) => x.type === 'context' && x.context && k in x.context), `added ${fieldLabel(k).toLowerCase()} for the coach`);
