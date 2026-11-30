@@ -46,6 +46,8 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
   };
 
   const learnerSaidEarly = assessment?.assessmentTranscript ? assessment.assessmentTranscript(messages).filter((m) => m.by === 'learner').map((m) => m.text) : [];
+  // Asked for an example: where this version has it, the example stays (Blake, 2026-11-30).
+  const ex = { exampleAsked: !!assessment?.asksForExample?.(said) };
   // One of plato's fixed replies in the learner's language, as lessonEngine's platoSays gives it.
   const platoSays = async (kind) => {
     const lang = app.languageFor(language) || null;
@@ -61,22 +63,22 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
   const firstText = parsed.text || '';
   const platoReply = !!assessment?.copyReply && (repeated || agreed) && !!assessment.hasFixedReplies;
   // Example answers in the learner's voice are cut first, where this version does.
-  const cut = (p) => (assessment?.withoutVoiceSamples && kb.status !== 'completed' && !platoReply && p.text ? { ...p, text: assessment.withoutVoiceSamples(p.text, learnerSaidEarly) || p.text } : p);
+  const cut = (p) => (assessment?.withoutVoiceSamples && kb.status !== 'completed' && !platoReply && p.text ? { ...p, text: assessment.withoutVoiceSamples(p.text, learnerSaidEarly, ex) || p.text } : p);
   const uncut = parsed.text;
   parsed = cut(parsed);
   // The draft guard (#584), where this version has it.
   const learnerSaid = learnerSaidEarly;
   const several = (t) => !!assessment?.copyReply && (String(t).match(/\?/g) || []).length > 1;
-  if (assessment?.draftsForLearner && assessment.DRAFT_ADDENDUM && kb.status !== 'completed' && !platoReply && (assessment.draftsForLearner(parsed.text || '', learnerSaid) || (parsed.text !== uncut && several(parsed.text)))) {
+  if (assessment?.draftsForLearner && assessment.DRAFT_ADDENDUM && kb.status !== 'completed' && !platoReply && (assessment.draftsForLearner(parsed.text || '', learnerSaid, ex) || (parsed.text !== uncut && several(parsed.text)))) {
     const again = await parseAndRepair(await coach(assessment.DRAFT_ADDENDUM));
     if (again.text) parsed = again;
     // A sample in the learner's voice that survived the rewrite comes out, where this version does.
-    if (assessment.withoutVoiceSamples && assessment.draftsForLearner(parsed.text || '', learnerSaid)) parsed = { ...parsed, text: assessment.withoutVoiceSamples(parsed.text, learnerSaid) };
+    if (assessment.withoutVoiceSamples && assessment.draftsForLearner(parsed.text || '', learnerSaid, ex)) parsed = { ...parsed, text: assessment.withoutVoiceSamples(parsed.text, learnerSaid, ex) };
     // Still drafting: the drafted passages come out in code, where this version does.
-    if (assessment.withoutDrafts && assessment.draftsForLearner(parsed.text || '', learnerSaid)) {
-      const stripped = assessment.withoutDrafts(parsed.text, learnerSaid);
+    if (assessment.withoutDrafts && assessment.draftsForLearner(parsed.text || '', learnerSaid, ex)) {
+      const stripped = assessment.withoutDrafts(parsed.text, learnerSaid, null, ex);
       let final = stripped;
-      if (final === assessment.NO_DRAFT_REPLY && assessment.asksToBeWritten) final = assessment.withoutDrafts(firstText, learnerSaid);
+      if (final === assessment.NO_DRAFT_REPLY && assessment.asksToBeWritten) final = assessment.withoutDrafts(firstText, learnerSaid, null, ex);
       if (final === assessment.NO_DRAFT_REPLY && assessment.hasFixedReplies) final = await platoSays(assessment.asksToBeWritten && !assessment.asksToBeWritten(said) ? 'keepGoing' : 'noDraft');
       parsed = { ...parsed, text: final };
     }
