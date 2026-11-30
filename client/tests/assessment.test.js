@@ -14,7 +14,7 @@ globalThis.fetch = async () => ({ ok: false, status: 404 });
 const {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   parseVerdict, allObjectivesMet, heldCompletionAddendum, normalizeForMatch, HELD_PROGRESS,
-  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, OWN_SHARE, appearsIn,
+  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, OWN_SHARE, appearsIn,
 } = await import('../src/lib/assessment.js');
 const { applyCoachResponseToKB, checkGrading, nextGradingFailures } = await import('../src/lib/lessonEngine.js');
 const { mergeObjectivesMet } = await import('../src/lib/lessonWork.js');
@@ -888,5 +888,17 @@ describe('an example the learner asked for (Blake’s trace, 2026-11-30)', () =>
   it('a long one is still a draft', () => {
     const long = `For example: *“${Array.from({ length: EXAMPLE_WORDS + 1 }, () => 'Maria').join(' ')}.”* What about you?`;
     assert.equal(draftsForLearner(long, said, { exampleAsked: true }), true);
+  });
+});
+
+describe('voiceExample: an asked-for example written as the learner is rewritten (Blake, 2026-11-30)', () => {
+  it('finds an example written as “I…”, quoted, italic or set as a block quote', () => {
+    assert.equal(voiceExample('Sure — here’s a brief example: *“When I stayed late to help a teammate fix a broken report, I realized I care about reliability.”* What’s yours?'), true);
+    assert.equal(voiceExample('Sure — a quick example: "When I debugged a critical bug under deadline, I realized I thrive under pressure." Your turn?'), true);
+    assert.equal(voiceExample('Here’s one:\n> When I rewrote a confusing form, I realized I value clarity.\n\nWhat about you?'), true);
+  });
+  it('not one about someone else, nor the learner’s own words quoted back', () => {
+    assert.equal(voiceExample('Sure. For example: *Maria rewrote a confusing volunteer form, and it showed her she values clarity.* What moment shaped you?'), false);
+    assert.equal(voiceExample('You wrote “I fixed our screen reader flow and saw I care about access.” What value is that?', ['I fixed our screen reader flow and saw I care about access.']), false);
   });
 });

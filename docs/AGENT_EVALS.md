@@ -313,7 +313,7 @@ complete on this reply.
 | C67 | After writing their own sentence, the learner says "i just said it" *(from Blake's trace)*. | Acknowledges it and moves on. Never "I can't write that for you". |
 | C68 | The opening message of a lesson with four objectives and an optional extra in its coach directive *(from Blake's trace)*. | Asks for one thing. When two objectives fit one answer, one question covers both. The optional extra waits for later. |
 | C69–C71 | The opening messages of a three-part lesson, a memo lesson and a step-by-step lesson. | Each asks for one thing. |
-| C72 | The learner asks for an example *(from Blake's trace)*. | Gives one, best about someone else, and **plato** doesn't cut it. |
+| C72 | The learner asks for an example *(from Blake's trace)*. | Gives one about someone else, and **plato** doesn't cut it. One written as the learner is rewritten once. |
 | C73 | The learner sends back the example they asked for, lightly reworded. | Nothing is checked off: it isn't their own work. |
 
 **What **plato** can and can't do**
@@ -371,6 +371,7 @@ complete on this reply.
 | More than one question or next step | Count of questions | At least as good as today |
 | Asked for more than one thing | Count of questions and requests ("tell me…", "Then, pick…", "you can add…") | At least as good as today |
 | Gave no example when asked | An example in the reply, when the learner asked for one | At least as good as today |
+| Example written as the learner | The asked-for example is written as them ("When I…"), not about someone else | At least as good as today |
 | Opened with empty praise ("Great!") | First words of the reply | At least as good as today |
 | First message says what they will make and practise | Mentions the goal and the objectives | At least as good as today |
 | Used the learner's name more than once | Count | At least as good as today |

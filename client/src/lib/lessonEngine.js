@@ -27,7 +27,7 @@ import { rulesApplied } from './lessonTrace.js';
 import {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   heldCompletionAddendum, allObjectivesMet, parseVerdict, HELD_PROGRESS,
-  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
+  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_ADDENDUM, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
 } from './assessment.js';
 
 /** The assessor's retry after a malformed reply: varied, so it isn't the identical request. */
@@ -712,6 +712,21 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   // plato's own reply to a copy isn't the coach's: it skips the draft guard.
   const platoReply = repeated || agreed;
   if (lessonKB.status !== 'completed' && !platoReply) coachReply = cutSamples(coachReply, 'reply');
+  // Asked for an example and given one written as the learner ("When I…"):
+  // asked once to make it about someone else, so it shows the shape without
+  // being their answer. Never cut: if the rewrite is still "I…", the first
+  // example stays (Blake, 2026-11-30).
+  if (example.exampleAsked && lessonKB.status !== 'completed' && !platoReply && voiceExample(coachReply.text, learnerSaid)) {
+    try {
+      const raw = await orchestrator.converseStream('coach', messages, stream, 2048, EXAMPLE_ADDENDUM, opts('rewrite: the example was written as the learner', { stage: 'checked', check: 'example' }));
+      const parsedAgain = parseCoachResponse(raw);
+      trace?.step('tagCheck', { ...tagsFound(parsedAgain), for: 'example rewrite' });
+      const again = await recoverMissingTags(parsedAgain, () => orchestrator.repairCoachTags(messages, stripTags(raw), opts('tag repair, for the example rewrite', { check: 'example' })));
+      const used = !!again.text && !voiceExample(again.text, learnerSaid);
+      trace?.step('exampleRewrite', { call: trace.lastCall(), before: coachReply.text, after: again.text || null, used });
+      if (used) coachReply = again;
+    } catch (e) { trace?.step('exampleRewrite', { before: coachReply.text, failed: String(e?.message || e), used: false }); /* keep the first example */ }
+  }
   // A rewrite is asked for only when the cut wasn't enough: the reply still
   // drafts, or it had samples cut and still asks several questions (replies
   // that write the answer tend to: agent evaluations C63).

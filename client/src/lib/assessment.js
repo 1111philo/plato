@@ -727,6 +727,31 @@ export const EXAMPLE_WORDS = 40;
 // the coach volunteers.
 const askedExample = (span) => span.replace(/[“”"*_]/g, '').split(/\s+/).filter(Boolean).length <= EXAMPLE_WORDS;
 
+/**
+ * True when a reply's example is written as the learner ("When I stayed late
+ * to help…"): read as their own answer, not as an example. The prompt asks for
+ * one about someone else, and the coach mostly wrote "I…" anyway (agent
+ * evaluations C72), so plato asks it to rewrite the example (EXAMPLE_ADDENDUM).
+ * The learner's own words quoted back don't count. Pure.
+ */
+export function voiceExample(text, learnerTexts = []) {
+  const t = String(text || '');
+  const said = normalizeForMatch(learnerTexts.join('\n'));
+  const saidWords = new Set(said.split(' '));
+  for (const m of t.matchAll(QUOTED)) {
+    const span = (m[1] ?? m[2] ?? '').replace(/^["“]|["”]$/g, '').trim();
+    if (voiceSample(span, said, saidWords)) return true;
+  }
+  return cutVoiceSamples(t, learnerTexts) !== t;
+}
+
+/** The coach's addendum when the example the learner asked for was written as them. */
+export const EXAMPLE_ADDENDUM = `## Make the example about someone else (from plato, not the learner)
+
+The learner asked for an example, and yours is written as them ("I…"), so it reads as their answer. Write your reply again:
+- One short example about someone else: a made-up person, by name, in a different situation from the learner's ("Maria rewrote a confusing form and saw she values clarity"). Never "I" or "my" in it.
+- Then one question asking for their own. One question mark in the whole reply. Then your tags.`;
+
 /** True when plato's fixed replies are built in for this language (others are translated by the coach). */
 export const hasFixedReplies = (languageName) => !languageName || !!FIXED_REPLIES[languageName];
 export function copyReply(kind, languageName = null) {
