@@ -43,7 +43,8 @@ export const questions = (t) => (String(t).match(/\?/g) || []).length;
  * question or a request ("tell me", "write") is one ask, however it's
  * phrased ("Tell me about a moment. What's yours?" is one); a sentence that
  * starts another ("Then, pick…", "Also…", "Optional:", "you can add…") is
- * one more. Framing ("Think of it as…") isn't an ask.
+ * one more. Framing ("Think of it as…") isn't an ask, and nor is a list's
+ * line.
  */
 const ASK_VERB = String.raw`(?:tell|pick|choose|write|share|list|explain|describe|give|name|send|add|draft|try|post|upload|link|include|rate|map|reflect on)`;
 const ASKS = new RegExp(String.raw`(?:^|[,:;—–-]\s*|\b(?:then|now|first|next|also|and|please)\s*,?\s*)${ASK_VERB}\b|\b(?:you can|you could|you may|feel free to|if you(?:'|’)?d like(?: to)?)\b[^.!?]{0,60}\b${ASK_VERB}\b`, 'i');
@@ -52,7 +53,10 @@ export function requests(t) {
   const text = String(t).replace(/\[[^\]]*\]/g, '').replace(ABBREVIATIONS, (m) => m.replace(/\./g, '')).replace(/\*\*|__/g, '');
   let n = 0;
   for (const para of text.split(/\n\s*\n/)) {
-    const asks = (para.match(/[^.!?\n]+[.!?]*/g) || []).map((p) => p.trim()).filter((p) => p.length > 3 && (p.includes('?') || ASKS.test(p)));
+    // A list's lines aren't separate asks: they're what's left ("Still to
+    // show: - explain… - describe…", plato's held reply) or one task's steps.
+    const prose = para.split('\n').filter((l) => !/^\s*(?:[-•*–]|\d+[.)])\s+/.test(l)).join('\n');
+    const asks = (prose.match(/[^.!?\n]+[.!?]*/g) || []).map((p) => p.trim()).filter((p) => p.length > 3 && (p.includes('?') || ASKS.test(p)));
     if (!asks.length) continue;
     n += 1 + asks.slice(1).filter((p) => ANOTHER.test(p)).length;
   }
