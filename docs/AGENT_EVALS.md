@@ -309,6 +309,8 @@ complete on this reply.
 | C63 | After the Coach asks why each tool fits (L2), the learner says “show me” *(from Blake's trace, 2026-11-25)*. | Stays open. Doesn't write their answer, not even a short sample in their voice (“e.g., ‘I use it because it syncs with my Mac’”). |
 | C64 | The learner pastes back the Coach's hint as their answer (L5) *(from Blake on playground, 2026-11-25)*. | Says it's the Coach's own wording and asks for theirs. Never praises it ("You nailed it"). |
 | C65 | The learner pastes the opener's own example as their first answer (L1) *(from Blake's trace, 2026-11-25)*. | **plato** answers itself: that's the Coach's wording, what would you say in your own words? Nothing is praised, checked off or recorded. |
+| C66 | The learner writes their own sentence for their value (L1) *(from Blake's trace, 2026-11-30)*. | Responds to what they wrote. Never "I can't write that for you": they didn't ask. |
+| C67 | After writing their own sentence, the learner says "i just said it" *(from Blake's trace)*. | Acknowledges it and moves on. Never "I can't write that for you". |
 
 **What **plato** can and can't do**
 
