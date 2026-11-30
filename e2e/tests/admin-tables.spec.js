@@ -82,3 +82,36 @@ test('Lessons: the Columns dialog shows the hidden Lesson ID column', async ({ p
   await expect(page.getByRole('table', { name: 'Lessons' }).getByRole('cell', { name: 'getting-started', exact: true })).toBeVisible();
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('plato:columns:lessons:v1')) localStorage.removeItem(k); });
 });
+
+test('Users: search the Filters menu, then sort by two columns from the keyboard', async ({ page }) => {
+  await login(page, ADMIN);
+  await page.goto('/plato/users');
+  const table = page.getByRole('table', { name: 'Users and invites' });
+  await expect(table).toBeVisible();
+
+  await page.getByRole('button', { name: /^Filters/ }).focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu');
+  const search = page.getByRole('searchbox', { name: 'Search filters' });
+  await expect(search).toBeFocused();
+  await page.keyboard.type('learn');
+  await expect(menu.getByRole('menuitemcheckbox', { name: /^Learner/ })).toBeVisible();
+  await expect(menu.getByRole('menuitemcheckbox', { name: /^Signed up/ })).toHaveCount(0);
+  await expectAccessible(page, { label: 'users filters menu, searched' });
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('menuitemcheckbox', { name: /^Learner/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('list', { name: 'Filters on' })).toContainText('Role: Learner');
+  await page.getByRole('list', { name: 'Filters on' }).getByRole('button', { name: 'Clear all' }).click();
+
+  const role = table.getByRole('columnheader', { name: /^Role/ });
+  const name = table.getByRole('columnheader', { name: /^Name/ });
+  await role.getByRole('button').focus();
+  await page.keyboard.press('Enter');
+  await name.getByRole('button').focus();
+  await page.keyboard.press('Shift+Enter');
+  await expect(role).toHaveAttribute('aria-sort', 'ascending');
+  await expect(page.getByRole('status').filter({ hasText: /^Sorted by role, ascending, then last name, ascending\.$/ })).toHaveCount(1);
+  await expect(name.getByRole('button')).toHaveAccessibleDescription(/Shift\+Enter/);
+});

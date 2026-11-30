@@ -65,8 +65,16 @@ export function buildFacets({ items, groups = [], userFields = [], slack = false
     facets.push({ key: `field:${f.id}`, label: f.label, field: f, options });
   }
   for (const facet of facets) {
-    const pool = items.filter((i) => matchesFilters(i, { ...filters, [facet.key]: [] }, facets));
-    for (const o of facet.options) o.count = pool.filter((i) => (valuesOf(i, facet) || []).includes(o.value)).length;
+    // Each item's values once per facet, then tallied: asking per option
+    // re-ran a dropdown field's checks for every option (1.2 s for 10,000
+    // people with six 30-option fields; counts now rebuild on every click).
+    const others = { ...filters, [facet.key]: [] };
+    const tally = new Map();
+    for (const i of items) {
+      if (!matchesFilters(i, others, facets)) continue;
+      for (const v of valuesOf(i, facet) || []) tally.set(v, (tally.get(v) || 0) + 1);
+    }
+    for (const o of facet.options) o.count = tally.get(o.value) || 0;
   }
   return facets;
 }

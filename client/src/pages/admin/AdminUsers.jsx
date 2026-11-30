@@ -119,6 +119,10 @@ function SortHeader({ sortKey, sortBy, onSort, align = 'left', children }) {
         type="button"
         onClick={(e) => onSort(sortKey, e.shiftKey)}
         onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}
+        // Shift+Enter adds a level from the keyboard (a key's click doesn't
+        // reliably carry shiftKey in every browser).
+        onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); onSort(sortKey, true); } }}
+        aria-describedby="users-sort-hint"
         title="Shift+click to add a sort"
         className={`inline-flex items-center gap-1 font-medium hover:text-foreground rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1 ${btnAlign}`}
       >
@@ -1192,6 +1196,7 @@ export default function AdminUsers() {
       {/* Polite live region announces sort changes for screen-reader users
           (aria-sort attribute changes aren't reliably announced by NVDA/JAWS). */}
       <div role="status" aria-live="polite" className="sr-only">{sortAnnouncement}</div>
+      <p id="users-sort-hint" hidden>Shift+Enter or Shift+click adds this column as another sort level.</p>
 
       <p className="sr-only" role="status" aria-live="polite">{selectionNote}</p>
       {canBulk && selectedIds.size > 0 && (

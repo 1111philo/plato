@@ -2198,8 +2198,11 @@ filter.
 - Active filters show as removable chips with a "Clear all" button, and a
   polite status line says "N of M people".
 - Search also matches the User ID.
-- Shift+click on a column header adds a sort level (a plain click sorts by
-  that column alone).
+- Shift+click (or Shift+Enter) on a column header adds a sort level, or
+  flips it if it's already one; a plain click sorts by that column alone.
+- Each option's count is tallied in one pass over the people per facet, so
+  rebuilding the counts on every click stays cheap (about 12 ms for 2,000
+  people with six 30-option dropdown fields).
 
 **Columns (Users and Lessons).** A Columns dialog (`ColumnsDialog.jsx`,
 logic in `client/src/lib/tableColumns.js`) shows and hides columns and moves

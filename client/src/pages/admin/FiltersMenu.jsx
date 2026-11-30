@@ -30,7 +30,9 @@ export default function FiltersMenu({ facets, filters, onChange }) {
         </Button>
       </DropdownMenuRadix.Trigger>
       <DropdownMenuRadix.Portal>
-        <DropdownMenuRadix.Content align="start" sideOffset={4}
+        {/* The popup is a dialog holding the search box and the menu: a text box
+            isn't allowed inside role="menu" (axe aria-required-children). */}
+        <DropdownMenuRadix.Content align="start" sideOffset={4} role="dialog" aria-label="Filters" aria-orientation={undefined}
           onOpenAutoFocus={(e) => { e.preventDefault(); searchRef.current?.focus(); }}
           className="z-50 max-h-[min(70dvh,32rem)] w-72 overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-md">
           <div className="sticky -top-1 z-10 -mx-1 -mt-1 mb-1 bg-popover p-1">
@@ -41,10 +43,11 @@ export default function FiltersMenu({ facets, filters, onChange }) {
               onKeyDown={(e) => {
                 if (e.key === 'Escape') return;
                 e.stopPropagation();
-                if (e.key === 'ArrowDown') { e.preventDefault(); e.currentTarget.closest('[role="menu"]')?.querySelector('[role^="menuitem"]')?.focus(); }
+                if (e.key === 'ArrowDown') { e.preventDefault(); e.currentTarget.closest('[role="dialog"]')?.querySelector('[role^="menuitem"]')?.focus(); }
               }} />
           </div>
           {!shown.length && <p className="px-2 py-1.5 text-sm text-muted-foreground">No matching filters</p>}
+          <div role="menu" aria-label="Filters" aria-orientation="vertical" hidden={!shown.length}>
           {shown.map((facet, fi) => {
             const checked = filters[facet.key] || [];
             return (
@@ -77,6 +80,7 @@ export default function FiltersMenu({ facets, filters, onChange }) {
               </DropdownMenuRadix.Group>
             );
           })}
+          </div>
         </DropdownMenuRadix.Content>
       </DropdownMenuRadix.Portal>
     </DropdownMenuRadix.Root>
