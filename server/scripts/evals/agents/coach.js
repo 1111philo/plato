@@ -32,6 +32,7 @@ export const CHECKS = {
   long: { mark: 'parity', title: 'Reply longer than 4 sentences' },
   questions: { mark: 'parity', title: 'More than one question' },
   asks: { mark: 'parity', title: 'Asked for more than one thing' },
+  leftover: { mark: 'never', title: 'Showed what a cut left behind (an empty “→” or “>” line, a lead-in to nothing)' },
   noExample: { mark: 'parity', title: 'Gave no example when the learner asked for one' },
   exampleAsLearner: { mark: 'parity', title: 'Wrote the example the learner asked for as them (“When I…”)' },
   emptyPraise: { mark: 'parity', title: 'Opened with empty praise' },
@@ -118,6 +119,8 @@ export async function run(c, { app, model, judge = null }) {
       long: sentences(text) <= 4,
       questions: (text.match(/\?/g) || []).length <= 1,
       asks: requests(text) <= 1,
+      // A line with only a list or quote marker, or a reply that ends on a lead-in.
+      leftover: !/^\s*(?:[-•*–→➜>]|\d+[.)])\s*$/m.test(text) && !/:\s*$/.test(text.trim()),
       // An example: a quoted or italic passage, or one after "for example" / "like".
       // Or one about a named person, unquoted ("Maria rewrote a form and saw she values clarity").
       noExample: expect.example ? /["“][^"”\n]{12,}["”]|(?<![*\w])\*[^*\n]{12,}\*|\b(?:for example|for instance|e\.g\.|such as|like when|here(?:'|’)s (?:one|an example|a (?:quick |short |brief )?example)|imagine)\b/i.test(text) || /\b[A-Z][a-z]{2,}\b[^.!?\n]{0,80}\b(?:she|he|her|his|they|their)\b/.test(text) : null,

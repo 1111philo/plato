@@ -902,3 +902,16 @@ describe('voiceExample: an asked-for example written as the learner is rewritten
     assert.equal(voiceExample('You wrote “I fixed our screen reader flow and saw I care about access.” What value is that?', ['I fixed our screen reader flow and saw I care about access.']), false);
   });
 });
+
+describe('what a cut leaves (a QA run, 2026-11-30)', () => {
+  const said = ['i helped someone once', 'a kid at my coding job.', 'money'];
+  it('an arrow line and its "Try this:" go; the sentence before it stays', () => {
+    const r = 'Got it — That’s real.\n\nLet’s make it more human for Slack — without losing your truth. Try this:\n→ *“I help kids learn to code because I know what it feels like to be stuck — and I love seeing them get unstuck.”*\n\nWant to tweak it?';
+    assert.equal(withoutVoiceSamples(r, said), 'Got it — That’s real.\n\nLet’s make it more human for Slack — without losing your truth.\n\nWant to tweak it?');
+  });
+  it('a short starter with a blank is the question, not an answer', () => {
+    const r = 'Just answer this in 1 sentence: *“Helping that kid mattered to me because ___.”* Then I’ll help you add your GPA.';
+    assert.equal(withoutVoiceSamples(r, said), r);
+    assert.equal(draftsForLearner(r, said), false);
+  });
+});

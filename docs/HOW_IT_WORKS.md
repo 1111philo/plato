@@ -169,7 +169,7 @@ The model suggests; **plato**’s code decides what is recorded. These apply wha
 | `HELD_PROGRESS` | A held completion is recorded as at most 8. | `client/src/lib/assessment.js` |
 | `DRAFT_WORDS` | A quoted passage of 20 or more words in a reply counts as the coach drafting the learner’s answer. | `client/src/lib/assessment.js` |
 | `VOICE_WORDS` | A quoted sample of 3 or more words written as the learner (“I…”, “my…”) that the learner didn’t write counts as writing their answer for them too. | `client/src/lib/assessment.js` |
-| `STARTER_WORDS` | A starter that trails off (“Because I believe…”) and is under 8 words isn’t an answer written for the learner, and neither is the learner’s own idea echoed back in mostly their words. | `client/src/lib/assessment.js` |
+| `STARTER_WORDS` | A starter with a blank or that trails off (“Because I believe…”, “It mattered to me because ___”) and is under 8 words isn’t an answer written for the learner, and neither is the learner’s own idea echoed back in mostly their words. | `client/src/lib/assessment.js` |
 | `EXAMPLE_WORDS` | When the learner asks for an example, the coach’s example stays, even written as “I”, if it’s 40 words or fewer. Sent back word for word, **plato** says it’s its own wording; lightly reworded, the grading check still counts only the learner’s own words. Examples the coach gives unasked are cut. | `client/src/lib/assessment.js` |
 | `REPEAT_WORDS` | A message of 5 or more words that is mostly the coach’s own wording is answered by **plato**’s code, asking for the learner’s own words. | `client/src/lib/assessment.js` |
 | `COPY_WORDS` | A quote of 8 or more words that the coach wrote first doesn’t count as the learner’s. | `client/src/lib/assessment.js` |

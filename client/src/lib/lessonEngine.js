@@ -711,7 +711,9 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   };
   // plato's own reply to a copy isn't the coach's: it skips the draft guard.
   const platoReply = repeated || agreed;
+  const uncut = coachReply.text;
   if (lessonKB.status !== 'completed' && !platoReply) coachReply = cutSamples(coachReply, 'reply');
+  const wasCut = coachReply.text !== uncut;
   // Asked for an example and given one written as the learner ("When I…"):
   // asked once to make it about someone else, so it shows the shape without
   // being their answer. Never cut: if the rewrite is still "I…", the first
@@ -727,11 +729,12 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
       if (used) coachReply = again;
     } catch (e) { trace?.step('exampleRewrite', { before: coachReply.text, failed: String(e?.message || e), used: false }); /* keep the first example */ }
   }
-  // A rewrite is asked for only when the cut wasn't enough: the reply still
-  // drafts, or it had samples cut and still asks several questions (replies
-  // that write the answer tend to: agent evaluations C63).
-  const drafts = lessonKB.status !== 'completed' && !platoReply && (draftsForLearner(coachReply.text, learnerSaid, example)
-    || (coachReply.text !== repaired.text && (coachReply.text.match(/\?/g) || []).length > 1));
+  // A rewrite is asked for when the reply still drafts, or when the cut took
+  // something out: what's left around a removed sentence ("Try this: →",
+  // "That's 1 sentence") no longer reads, however it's tidied (a QA run,
+  // 2026-11-30). The cut reply is kept only if the rewrite fails.
+  const stillDrafts = draftsForLearner(coachReply.text, learnerSaid, example);
+  const drafts = lessonKB.status !== 'completed' && !platoReply && (stillDrafts || wasCut);
   trace?.step('draftCheck', lessonKB.status === 'completed' ? { skipped: 'completed' } : { drafts, minWords: DRAFT_WORDS });
   if (drafts) {
     try {
@@ -739,8 +742,17 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
       const rewriteParse = parseCoachResponse(raw);
       trace?.step('tagCheck', { ...tagsFound(rewriteParse), for: 'rewrite' });
       const again = await recoverMissingTags(rewriteParse, () => orchestrator.repairCoachTags(messages, stripTags(raw), opts('tag repair, for the rewrite', { check: 'draft' })));
-      if (again.text) { const cut = cutSamples(again, 'rewrite'); coachReply = { ...cut, draftRewritten: !draftsForLearner(cut.text, learnerSaid, example) }; }
-      trace?.step('draftGuard', { call: trace.lastCall(), before: repaired.text, after: again.text || null, used: !!again.text, stillDrafts: again.text ? !coachReply.draftRewritten : null, progress: again.progress ?? null });
+      if (again.text) {
+        const cut = cutSamples(again, 'rewrite');
+        // Asked for only because of a cut, the rewrite is used when it's
+        // clean: nothing of its own cut, no draft, one question at most.
+        // Otherwise the first reply, cut and tidied, is better (rewrites that
+        // drafted again or asked several questions: agent evaluations C63).
+        const clean = !draftsForLearner(cut.text, learnerSaid, example) && cut.text === again.text && (cut.text.match(/\?/g) || []).length <= 1;
+        if (!stillDrafts && !clean) coachReply = { ...coachReply, draftRewritten: true, rewriteSkipped: true };
+        else coachReply = { ...cut, draftRewritten: !draftsForLearner(cut.text, learnerSaid, example) };
+      }
+      trace?.step('draftGuard', { call: trace.lastCall(), before: repaired.text, after: again.text || null, used: !!again.text && !coachReply.rewriteSkipped, stillDrafts: again.text ? !coachReply.draftRewritten : null, progress: again.progress ?? null });
     } catch (e) { trace?.step('draftGuard', { before: repaired.text, failed: String(e?.message || e), used: false }); /* keep the first reply */ }
     // Still drafting after the rewrite: the drafted passages come out in code.
     if (!coachReply.draftRewritten) {
@@ -754,7 +766,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
       trace?.step('samplesRemoved', { before: coachReply.text, after: stripped, from: 'still drafting' });
       coachReply = { ...coachReply, text: stripped };
     }
-    report(coachReply.draftRewritten ? 'coach_draft_rewritten' : 'coach_draft_kept');
+    report(coachReply.draftRewritten && !coachReply.rewriteSkipped ? 'coach_draft_rewritten' : 'coach_draft_kept');
   }
 
   // The script guard: the model sometimes slips characters from another

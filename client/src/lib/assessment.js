@@ -514,7 +514,14 @@ const VOICE = /(?:^|[^\p{L}'’])(?:i|i['’]m|i['’]ll|i['’]ve|i['’]d|my|m
 function voiceSample(span, said, saidWords) {
   const ws = span.split(/\s+/).filter(Boolean);
   if (!VOICE.test(span) || ws.length < VOICE_WORDS) return false;
-  if (/(…|\.\.\.|\[[^\]]*\])\s*$/.test(span) && ws.length < STARTER_WORDS) return false;
+  // A question is for the learner to answer, even in their voice ("ask
+  // yourself: “What goal does it help me reach?”"): cutting one left "ask
+  // yourself," (agent evaluations C63).
+  if (/\?\s*$/.test(span)) return false;
+  // A short starter with a blank is a prompt, not an answer: "I help people
+  // because…", "Helping him mattered to me because ___" (a QA run, 2026-11-30:
+  // cutting one left "Just answer this in 1 sentence:" and nothing).
+  if (/(_{2,}|…|\.\.\.|\[[^\]]*\])/.test(span) && ws.filter((w) => /[\p{L}\p{N}]/u.test(w.replace(/_/g, ''))).length < STARTER_WORDS) return false;
   const n = normalizeForMatch(span);
   if (said.includes(n)) return false;
   const content = n.split(' ').filter((w) => w.length > 3);
@@ -763,7 +770,7 @@ export function copyReply(kind, languageName = null) {
 const LEAD = String.raw`(?:e\.g\.|eg|for example|for instance|example|examples|like|such as|something like|try(?: this| saying)?|start with|you could (?:write|say))`;
 const QUOTE = String.raw`\*{0,2}["“][^"”\n]{1,400}["”]\*{0,2}`;
 // A list of them counts too: "For example:\n- “I squashed…”\n- “I rebuilt…”" (Blake's trace, 2026-11-30).
-const BULLET = String.raw`(?:\s*[-•*–]\s+|\s*\d+[.)]\s+)?`;
+const BULLET = String.raw`(?:\s*[-•*–→➜▶›»]\s+|\s*\d+[.)]\s+)?`;
 const SAMPLE = new RegExp(String.raw`\s*\(\s*${LEAD}[,:]?\s*${QUOTE}(?:\s*(?:or|,)\s*${QUOTE})*[^)]{0,80}\)|\s*${LEAD}[,:]?${BULLET}\s*${QUOTE}(?:\s*(?:or|,)?${BULLET}\s*${QUOTE})*`, 'gi');
 
 /**
@@ -782,7 +789,7 @@ export function withoutVoiceSamples(text, learnerTexts = [], { exampleAsked = fa
 const CUT = '\uE000';
 const CUTS = new RegExp(CUT, 'g');
 // A lead-in that only introduces what follows it: "Here’s a different example (not yours):".
-const INTRO_WORDS = String.raw`\b(?:examples?|for instance|e\.g\.|sample|starter|fragment|something like|try(?: this| saying)?|you could (?:say|write)|here(?:'|’)s (?:a|an|one|another|my|your) (?:draft|version|revision))\b`;
+const INTRO_WORDS = String.raw`\b(?:examples?|for instance|e\.g\.|sample|starter|fragment|something like|like this|try(?: this| saying)?|you could (?:say|write)|(?:answer|finish|complete|use) this|here(?:'|’)s (?:a|an|one|another|my|your) (?:draft|version|revision))\b`;
 const INTRO = String.raw`${INTRO_WORDS}[^.!?:\n]*:`;
 // Right before a cut, with or without its colon (a cut can take the colon:
 // "here’s an example of the kind of reflection I mean, using a different
@@ -821,10 +828,15 @@ function tidyCuts(s) {
   if (!s.includes(CUT)) return s;
   const out = [];
   for (const line of s.replace(INTRO_BEFORE_CUT, '').split('\n')) {
-    const rest = line.replace(CUTS, '').replace(/^\s*(?:>|[-•*–]|\d+[.)])?\s*/, '').replace(/[*_"“”()\s]/g, '');
+    const rest = line.replace(CUTS, '').replace(/^\s*(?:>|[-•*–→➜▶›»]|\d+[.)])?\s*/, '').replace(/[*_"“”()\s]/g, '');
     if (line.includes(CUT) && !rest) {
+      // The lead-in before it goes, and only that sentence of its line:
+      // "Let’s make it more human for Slack. Try this:" keeps its first sentence.
       let k = out.length - 1; while (k >= 0 && !out[k].trim()) k--;
-      if (k >= 0 && INTRO_LINE.test(out[k])) out.splice(k, 1);
+      if (k >= 0 && INTRO_LINE.test(out[k])) {
+        const kept = out[k].replace(new RegExp(String.raw`[^.!?\n]*${INTRO}\s*$`, 'i'), '').trimEnd();
+        if (kept.trim()) out[k] = kept; else out.splice(k, 1);
+      }
       continue;
     }
     // What a removed lead-in leaves at the end of its line: "Sure —" is "Sure."
