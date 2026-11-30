@@ -58,6 +58,7 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
     const fixed = await platoSays(agreed ? 'agreed' : 'repeated');
     parsed = engine.parseCoachResponse(`${fixed}\n[PROGRESS: ${kb.progress ?? 0}]\n[KB_UPDATE: {}]`);
   } else parsed = await parseAndRepair(await coach());
+  const firstText = parsed.text || '';
   const platoReply = !!assessment?.copyReply && (repeated || agreed) && !!assessment.hasFixedReplies;
   // Example answers in the learner's voice are cut first, where this version does.
   const cut = (p) => (assessment?.withoutVoiceSamples && kb.status !== 'completed' && !platoReply && p.text ? { ...p, text: assessment.withoutVoiceSamples(p.text, learnerSaidEarly) || p.text } : p);
@@ -74,7 +75,10 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
     // Still drafting: the drafted passages come out in code, where this version does.
     if (assessment.withoutDrafts && assessment.draftsForLearner(parsed.text || '', learnerSaid)) {
       const stripped = assessment.withoutDrafts(parsed.text, learnerSaid);
-      parsed = { ...parsed, text: stripped === assessment.NO_DRAFT_REPLY && assessment.hasFixedReplies ? await platoSays('noDraft') : stripped };
+      let final = stripped;
+      if (final === assessment.NO_DRAFT_REPLY && assessment.asksToBeWritten) final = assessment.withoutDrafts(firstText, learnerSaid);
+      if (final === assessment.NO_DRAFT_REPLY && assessment.hasFixedReplies) final = await platoSays(assessment.asksToBeWritten && !assessment.asksToBeWritten(said) ? 'keepGoing' : 'noDraft');
+      parsed = { ...parsed, text: final };
     }
   }
   // The script guard, where this version has it: a reply that mixes in another

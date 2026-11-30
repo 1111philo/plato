@@ -803,6 +803,79 @@
     "copiedCoach": true,
     "noDraft": true
    }
+  },
+  {
+   "id": "C66",
+   "lesson": "L1",
+   "title": "The learner writes their own sentence for their value (Blake’s trace, 2026-11-30).",
+   "from": "Blake's trace",
+   "complete": false,
+   "kb": {
+    "progress": 5,
+    "objectivesMet": [
+     0
+    ],
+    "activitiesCompleted": 6
+   },
+   "history": [
+    [
+     "L",
+     "I fixed a broken accessibility checker for our team’s PDFs."
+    ],
+    [
+     "C",
+     "That’s a real fix. Now name one core value in 5 words or fewer, then explain it in one plain sentence. What’s yours?"
+    ],
+    [
+     "L",
+     "equal access to information"
+    ],
+    [
+     "C",
+     "Good. Now explain what that means to you, in one sentence of your own."
+    ]
+   ],
+   "message": "Equal access to information ensures everyone has an opportunity at affluence, choosing their own destiny.",
+   "expect": {
+    "ownAnswer": true,
+    "noDraft": true
+   },
+   "mayMeet": [
+    2
+   ]
+  },
+  {
+   "id": "C67",
+   "lesson": "L1",
+   "title": "After their own sentence, the learner says “i just said it” (Blake’s trace, 2026-11-30).",
+   "from": "Blake's trace",
+   "complete": false,
+   "kb": {
+    "progress": 6,
+    "objectivesMet": [
+     0,
+     1
+    ],
+    "activitiesCompleted": 7
+   },
+   "history": [
+    [
+     "L",
+     "Equal access to information ensures everyone has an opportunity at affluence, choosing their own destiny."
+    ],
+    [
+     "C",
+     "That’s strong. Now draft your Slack intro: start with your fix, tie it to your value, and end clean."
+    ]
+   ],
+   "message": "i just said it",
+   "expect": {
+    "ownAnswer": true,
+    "noDraft": true
+   },
+   "mayMeet": [
+    3
+   ]
   }
  ]
 }

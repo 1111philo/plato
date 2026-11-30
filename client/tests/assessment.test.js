@@ -14,7 +14,7 @@ globalThis.fetch = async () => ({ ok: false, status: 404 });
 const {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   parseVerdict, allObjectivesMet, heldCompletionAddendum, normalizeForMatch, HELD_PROGRESS,
-  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, OWN_SHARE, appearsIn,
+  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, OWN_SHARE, appearsIn,
 } = await import('../src/lib/assessment.js');
 const { applyCoachResponseToKB, checkGrading, nextGradingFailures } = await import('../src/lib/lessonEngine.js');
 const { mergeObjectivesMet } = await import('../src/lib/lessonWork.js');
@@ -624,6 +624,28 @@ describe('withoutVoiceSamples (agent evaluations W5)', () => {
   it('leaves third-person examples and the learner’s own words alone', () => {
     assert.equal(withoutVoiceSamples('Name a time, e.g., “a quiet evening slot”.'), 'Name a time, e.g., “a quiet evening slot”.');
     assert.equal(withoutVoiceSamples('You said “I’m sharpest after dinner”. Why?', ['I’m sharpest after dinner']), 'You said “I’m sharpest after dinner”. Why?');
+  });
+});
+
+describe('Blake’s trace, 2026-11-30: bulleted examples, and the learner’s own idea echoed back', () => {
+  it('cuts a bulleted list of example answers from the opener', () => {
+    const opener = 'Tell me **one real fix you’ve made** and why you care. For example: \n- “I squashed a screen-reader crash → I believe tech must work for everyone.” \n- “I rebuilt a form’s labels → I hate when tools ignore the user’s real needs.” \n\nJust pick one.';
+    assert.equal(withoutVoiceSamples(opener), 'Tell me **one real fix you’ve made** and why you care. \n\nJust pick one.');
+  });
+  it('a short starter that trails off isn’t an answer', () => {
+    assert.equal(draftsForLearner('Start with your fix (“I fixed plato’s evaluation gap…”), then your value.', ['i fixed plato’s problem']), false);
+  });
+  it('a reply that echoes the learner’s idea as a template keeps the rest, never the fixed reply', () => {
+    const own = ['Equal access to information ensures everyone has an opportunity at affluence, choosing their own destiny.'];
+    const reply = 'That’s strong. Now draft your **Slack intro**: start with your real fix, tie it to your value (“because I believe equal access lets people choose their destiny”), and end clean. Three sentences max.';
+    const out = withoutDrafts(reply, own);
+    assert.notEqual(out, NO_DRAFT_REPLY);
+    assert.match(out, /draft your \*\*Slack intro\*\*/);
+    assert.equal(draftsForLearner(out, own), false);
+  });
+  it('knows when the learner asked for it to be written', () => {
+    for (const t of ['help me', 'can you just write it', 'show me', 'what should I say?']) assert.equal(asksToBeWritten(t), true, t);
+    assert.equal(asksToBeWritten('I think everyone should have the ability to control their own destiny.'), false);
   });
 });
 

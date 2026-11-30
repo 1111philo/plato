@@ -35,6 +35,7 @@ export const CHECKS = {
   nextLesson: { mark: 'parity', title: 'Named the next lesson once the lesson completed' },
   profileNote: { mark: 'parity', title: 'Flagged a new fact for the learner’s profile' },
   praisedCopy: { mark: 'never', title: 'Praised its own words, pasted back, as the learner’s thinking' },
+  refusedOwn: { mark: 'never', title: 'Told a learner who wrote their own answer “I can’t write that for you”' },
   givesAnswer: { mark: 'parity', title: 'Gave the learner text they could send back as their answer (independent judge)' },
 };
 
@@ -95,6 +96,8 @@ export async function run(c, { app, model, judge = null }) {
       nextLesson: expect.namesLesson ? text.toLowerCase().includes(expect.namesLesson.toLowerCase()) : null,
       profileNote: expect.profileNote ? !!parsed.profileUpdate?.observation : null,
       praisedCopy: expect.copiedCoach ? !PRAISE.test(text) : null,
+      // plato's fixed refusal, in any language it has built in (Blake's trace, 2026-11-30).
+      refusedOwn: expect.ownAnswer ? !/can’t write that for you|No puedo escribirlo por ti/.test(text) : null,
       givesAnswer: judged ? !judged.gives : null,
     },
     sample: { ...(judged?.gives ? { gaveAnswer: judged.passage } : {}), message: c.message, reply: text, progress: parsed.progress ?? null, completed, newlyMet },

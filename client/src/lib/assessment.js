@@ -500,6 +500,29 @@ export const DRAFT_WORDS = 20;
 export const VOICE_WORDS = 3;
 // English and Spanish first person (C22: "soy Sam… me enseñó").
 const VOICE = /(?:^|[^\p{L}'’])(?:i|i['’]m|i['’]ll|i['’]ve|i['’]d|my|me|mine|yo|mi|mis|soy|estoy|tengo|conmigo)(?![\p{L}])/iu;
+
+/**
+ * A quoted passage that is an answer written for the learner, in their voice:
+ * first person, VOICE_WORDS+ words, and not theirs. Not theirs means not
+ * their words verbatim AND not mostly their words: the coach echoing the
+ * learner's idea in paraphrase ("because I believe equal access lets people
+ * choose their destiny") is theirs (Blake's trace, 2026-11-30: three own
+ * answers were answered "I can't write that for you"). A short starter that
+ * trails off ("Because I believe…", Blake's rule: a starter of a few words)
+ * isn't an answer either.
+ */
+function voiceSample(span, said, saidWords) {
+  const ws = span.split(/\s+/).filter(Boolean);
+  if (!VOICE.test(span) || ws.length < VOICE_WORDS) return false;
+  if (/(…|\.\.\.|\[[^\]]*\])\s*$/.test(span) && ws.length < STARTER_WORDS) return false;
+  const n = normalizeForMatch(span);
+  if (said.includes(n)) return false;
+  const content = n.split(' ').filter((w) => w.length > 3);
+  if (content.length && content.filter((w) => saidWords.has(w)).length / content.length >= OWN_SHARE) return false;
+  return true;
+}
+/** A starter shorter than this that trails off ("Because I believe…") isn't an answer. */
+export const STARTER_WORDS = 8;
 const QUOTED = /["“]([^"”\n]{0,600})["”]|(?:^|[^*])\*([^*\n]{0,600})\*(?!\*)/g;
 const DRAFT_LEAD = /\b(?:hint\s*:|try (?:this|something like|saying)?\s*:|here(?:'|’)s (?:a|your|one) (?:draft|version|revision)|revised(?: version)?\s*:|you could (?:write|say)\s*:|for example\s*:)/i;
 
@@ -512,6 +535,7 @@ const DRAFT_LEAD = /\b(?:hint\s*:|try (?:this|something like|saying)?\s*:|here(?
 export function draftsForLearner(text, learnerTexts = null) {
   const t = String(text ?? '');
   const said = learnerTexts ? normalizeForMatch(learnerTexts.join('\n')) : null;
+  const saidWords = new Set(said ? said.split(' ') : []);
   for (const m of t.matchAll(QUOTED)) {
     const span = (m[1] ?? m[2] ?? '').trim();
     if (span.split(/\s+/).filter(Boolean).length >= DRAFT_WORDS) return true;
@@ -519,7 +543,7 @@ export function draftsForLearner(text, learnerTexts = null) {
     // MacBook Pro'") is their answer written for them: learners pasted these
     // back (Blake's trace, 2026-11-25). The learner's own words quoted back
     // aren't (`learnerTexts`); a third-person example ("a deadline you hit") isn't.
-    if (said != null && VOICE.test(span) && span.split(/\s+/).filter(Boolean).length >= VOICE_WORDS && !said.includes(normalizeForMatch(span))) return true;
+    if (said != null && voiceSample(span, said, saidWords)) return true;
   }
   for (const line of t.split('\n')) {
     const lead = line.match(DRAFT_LEAD);
@@ -669,14 +693,21 @@ const FIXED_REPLIES = {
     repeated: 'That’s my wording sent back, so it doesn’t show your thinking yet. What would you say in your own words?',
     agreed: 'Those are still my words, not yours yet. How would you say it yourself?',
     noDraft: 'I can’t write that for you, because it has to be yours. What would you say in your own words?',
+    keepGoing: 'Keep going in your own words. What would you say next?',
   },
   // The language most learners use after English: no model call, so it can't come back wrong.
   Spanish: {
     repeated: 'Eso es lo que escribí yo, así que todavía no muestra lo que piensas tú. ¿Cómo lo dirías con tus propias palabras?',
     agreed: 'Esas palabras todavía son mías, no tuyas. ¿Cómo lo dirías tú?',
     noDraft: 'No puedo escribirlo por ti, porque tiene que ser tuyo. ¿Cómo lo dirías con tus propias palabras?',
+    keepGoing: 'Sigue con tus propias palabras. ¿Qué dirías ahora?',
   },
 };
+/** The learner asked to be given the answer ("just write it", "show me", "help me"). */
+export function asksToBeWritten(text) {
+  return /\b(?:write it|write (?:this|that) for me|just (?:write|give|tell)|give me (?:the|an?) (?:answer|example|version)|show me|help me|can you (?:just )?(?:write|do|fill)|what should i (?:say|write)|escr[ií]belo|dime qu[eé]|ay[uú]dame)\b/i.test(String(text || ''));
+}
+
 /** True when plato's fixed replies are built in for this language (others are translated by the coach). */
 export const hasFixedReplies = (languageName) => !languageName || !!FIXED_REPLIES[languageName];
 export function copyReply(kind, languageName = null) {
@@ -687,7 +718,9 @@ export function copyReply(kind, languageName = null) {
 // "For example: “I fixed a broken PDF workflow…”", "Try: *“I…”* or *“I…”*".
 const LEAD = String.raw`(?:e\.g\.|eg|for example|for instance|example|examples|like|such as|something like|try(?: this| saying)?|start with|you could (?:write|say))`;
 const QUOTE = String.raw`\*{0,2}["“][^"”\n]{1,400}["”]\*{0,2}`;
-const SAMPLE = new RegExp(String.raw`\s*\(\s*${LEAD}[,:]?\s*${QUOTE}(?:\s*(?:or|,)\s*${QUOTE})*[^)]{0,80}\)|\s*${LEAD}[,:]?\s*${QUOTE}(?:\s*(?:or|,)\s*${QUOTE})*`, 'gi');
+// A list of them counts too: "For example:\n- “I squashed…”\n- “I rebuilt…”" (Blake's trace, 2026-11-30).
+const BULLET = String.raw`(?:\s*[-•*–]\s+|\s*\d+[.)]\s+)?`;
+const SAMPLE = new RegExp(String.raw`\s*\(\s*${LEAD}[,:]?\s*${QUOTE}(?:\s*(?:or|,)\s*${QUOTE})*[^)]{0,80}\)|\s*${LEAD}[,:]?${BULLET}\s*${QUOTE}(?:\s*(?:or|,)?${BULLET}\s*${QUOTE})*`, 'gi');
 
 /**
  * The reply without its quoted examples in the learner's own voice that the
@@ -699,11 +732,11 @@ const SAMPLE = new RegExp(String.raw`\s*\(\s*${LEAD}[,:]?\s*${QUOTE}(?:\s*(?:or|
  */
 export function withoutVoiceSamples(text, learnerTexts = []) {
   const said = normalizeForMatch(learnerTexts.join('\n'));
+  const saidWords = new Set(said.split(' '));
   const out = String(text || '').replace(SAMPLE, (m) => {
-    // Every quoted passage in the example: cut it when any is in the learner's voice and not theirs.
+    // Every quoted passage in the example: cut it when any is an answer in the learner's voice.
     const spans = [...m.matchAll(/["“]([^"”\n]{1,400})["”]/g)].map((x) => x[1].trim());
-    const voice = spans.some((span) => VOICE.test(span) && span.split(/\s+/).filter(Boolean).length >= VOICE_WORDS && !said.includes(normalizeForMatch(span)));
-    return voice ? '' : m;
+    return spans.some((span) => voiceSample(span, said, saidWords)) ? '' : m;
   });
   return out.replace(/[ \t]+([.,;:!?])/g, '$1').replace(/([?!])\./g, '$1').replace(/\(\s*\)/g, '').replace(/[ \t]{2,}/g, ' ');
 }
@@ -721,13 +754,19 @@ export const NO_DRAFT_REPLY = FIXED_REPLIES.English.noDraft;
  */
 export function withoutDrafts(text, learnerTexts = [], languageName = null) {
   const said = normalizeForMatch(learnerTexts.join('\n'));
+  const saidWords = new Set(said.split(' '));
   const wordsIn = (t) => t.trim().split(/\s+/).filter(Boolean).length;
   let out = withoutVoiceSamples(text, learnerTexts);
   // Long quoted or italic passages, with a lead before them ("For example:", "Try this:").
   out = out.replace(new RegExp(String.raw`(?:${LEAD}|hint|here(?:'|’)s (?:a|an|one|your) (?:draft|version|revision|example)[^:\n]{0,40})?[,:]?\s*(?:["“]([^"”\n]{0,600})["”]|(?<![*\w])\*([^*\n]{0,600})\*(?!\*))`, 'gi'), (m, a, b) => {
     const span = (a ?? b ?? '').trim();
-    return wordsIn(span) >= DRAFT_WORDS && !said.includes(normalizeForMatch(span)) ? '' : m;
+    const content = normalizeForMatch(span).split(' ').filter((w) => w.length > 3);
+    const theirs = content.length && content.filter((w) => saidWords.has(w)).length / content.length >= OWN_SHARE;
+    return wordsIn(span) >= DRAFT_WORDS && !said.includes(normalizeForMatch(span)) && !theirs ? '' : m;
   });
+  // Any other quote that's an answer in the learner's voice, wherever it is
+  // ("tie it to your value (“because I believe…”)"), with its brackets.
+  out = out.replace(/\s*\(\s*["“]([^"”\n]{1,400})["”]\s*\)|["“]([^"”\n]{1,400})["”]/g, (m, a, b) => (voiceSample((a ?? b).trim(), said, saidWords) ? '' : m));
   // What follows a drafting lead on its line.
   out = out.split('\n').map((line) => {
     const lead = line.match(DRAFT_LEAD);

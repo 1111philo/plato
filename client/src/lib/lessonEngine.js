@@ -27,7 +27,7 @@ import { rulesApplied } from './lessonTrace.js';
 import {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   heldCompletionAddendum, allObjectivesMet, parseVerdict, HELD_PROGRESS,
-  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
+  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
 } from './assessment.js';
 
 /** The assessor's retry after a malformed reply: varied, so it isn't the identical request. */
@@ -727,9 +727,13 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     } catch (e) { trace?.step('draftGuard', { before: repaired.text, failed: String(e?.message || e), used: false }); /* keep the first reply */ }
     // Still drafting after the rewrite: the drafted passages come out in code.
     if (!coachReply.draftRewritten) {
+      // The rewrite stripped; if that leaves nothing, the first reply stripped;
+      // only then plato's fixed reply. "I can't write that for you" only when
+      // the learner asked for it to be written: said to someone who'd just
+      // written their own answer, it was wrong (Blake's trace, 2026-11-30).
       let stripped = withoutDrafts(coachReply.text, learnerSaid);
-      // Nothing left to say: plato's fixed reply, in the learner's language.
-      if (stripped === NO_DRAFT_REPLY) stripped = await platoSays('noDraft');
+      if (stripped === NO_DRAFT_REPLY) stripped = withoutDrafts(repaired.text, learnerSaid);
+      if (stripped === NO_DRAFT_REPLY) stripped = await platoSays(asksToBeWritten(text) ? 'noDraft' : 'keepGoing');
       trace?.step('samplesRemoved', { before: coachReply.text, after: stripped, from: 'still drafting' });
       coachReply = { ...coachReply, text: stripped };
     }
