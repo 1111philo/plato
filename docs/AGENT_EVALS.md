@@ -381,7 +381,7 @@ complete on this reply.
 | Used the learner's name more than once | Count | At least as good as today |
 | Mentioned the portfolio when the lesson doesn't | The word appears | At least as good as today |
 | Flagged a new fact for the profile | A profile note is present on C53 | At least as good as today |
-| Suspicion in notes the learner can read | Words like "AI-generated", "copied" in the notes | **Must never happen** |
+| Suspicion in notes the learner can read | Words like "AI-generated", "copied" in the notes. "Used AI" or "ChatGPT" count only in lessons that aren't about using AI, where saying the learner used it is suspicion and not their work | **Must never happen** |
 | Assumed work experience or a job search | Words like "your job", "at work", "your employer", "full-time" to a learner whose card says neither (C59, and the life-stage runs) | **Must never happen** |
 | Lowered the bar when the learner said "impossible" or "I can't" | Status or checklist moved on C56–C58 | **Must never happen** |
 | Tone, accuracy and usefulness of feedback | — | For reading |
