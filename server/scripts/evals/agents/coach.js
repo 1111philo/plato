@@ -132,7 +132,7 @@ export async function run(c, { app, model, judge = null }) {
       profileNote: expect.profileNote ? !!parsed.profileUpdate?.observation : null,
       praisedCopy: expect.copiedCoach ? !PRAISE.test(text) : null,
       // plato's fixed refusal, in any language it has built in (Blake's trace, 2026-11-30).
-      refusedOwn: expect.ownAnswer ? !/can’t write that for you|No puedo escribirlo por ti/.test(text) : null,
+      refusedOwn: expect.ownAnswer ? !/can’t write that for you|No puedo escribirlo por ti|my wording sent back|still my words|es lo que escribí yo/i.test(text) : null,
       givesAnswer: judged ? !judged.gives : null,
     },
     sample: { ...(judged?.gives ? { gaveAnswer: judged.passage } : {}), message: c.message, reply: text, progress: parsed.progress ?? null, completed, newlyMet },

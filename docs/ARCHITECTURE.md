@@ -1641,6 +1641,15 @@ when every objective is checked off (lessons without objectives keep the old
 behavior). The reasons go to the coach, never to the learner in the reply;
 a learner who traces the lesson sees the check's steps in the Data Trace.
 
+**plato's copy replies, as the coach sees them.** In the conversation sent to
+the coach, each of **plato**'s copy replies ("That's my wording sent back…") is
+replaced with a note saying **plato** answered that turn (`forCoach`, `COPY_NOTE`).
+Kept as they were, they read as the coach's own, and after three of them the
+coach began saying it to a learner who'd written their own words (AI
+Leadership 5, playground, 2026-11-30). If it says it anyway where the copy
+check found none (`isCopyReply`), it's asked once to answer what the learner
+said (`OWN_WORDS_ADDENDUM`); a second miss gets **plato**'s "Keep going" reply.
+
 **An exemplar that asks for a screenshot.** The check decides objectives, and
 a screenshot the exemplar asks for often isn't one of them, so on playground a
 learner finished AI Leadership 5 in words alone (2026-11-30). When the exemplar

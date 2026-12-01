@@ -791,6 +791,34 @@ The learner asked for an example, and yours is written as them ("I…"), so it r
 - One short example about someone else: a made-up person, by name, in a different situation from the learner's ("Maria rewrote a confusing form and saw she values clarity"). Never "I" or "my" in it.
 - Then one question asking for their own. One question mark in the whole reply. Then your tags.`;
 
+/**
+ * True when a reply is one of plato's copy replies ("That’s my wording sent
+ * back…", "Those are still my words…"). In the conversation the coach sees
+ * they look like its own replies, and after a few the coach began saying it
+ * to learners who'd written their own words, with no copy found (Blake's
+ * trace, AI Leadership 5, 2026-11-30).
+ */
+export function isCopyReply(text) {
+  const t = String(text || '');
+  return /\bmy wording sent back\b|\bstill my words\b|\bes lo que escribí yo\b|\btodavía son mías\b/i.test(t);
+}
+
+/** What the coach sees in place of one of plato's copy replies in the conversation: a note, not a line to repeat. */
+export const COPY_NOTE = '[plato answered this turn, not the coach: the learner’s message was the coach’s own wording sent back, so plato asked for their own words.]';
+
+/** The conversation as the coach is sent it: plato's copy replies become COPY_NOTE. Pure. */
+export function forCoach(messages) {
+  return (messages || []).map((m) => (m.role === 'assistant' && typeof m.content === 'string' && m.content.length < 400 && isCopyReply(m.content) ? { ...m, content: COPY_NOTE } : m));
+}
+
+/** The coach's addendum when it called the learner's own words its wording. */
+export const OWN_WORDS_ADDENDUM = `## Their own words (from plato, not the learner)
+
+plato checked the learner's latest message: it's their own words, not your wording sent back. Write your reply again:
+- Respond to what they actually said, specifically, in your usual voice.
+- Then one question toward the next step. One question mark in the whole reply.
+- Don't say it's your wording or ask them to say it again. Then your tags.`;
+
 /** True when plato's fixed replies are built in for this language (others are translated by the coach). */
 export const hasFixedReplies = (languageName) => !languageName || !!FIXED_REPLIES[languageName];
 export function copyReply(kind, languageName = null) {

@@ -970,6 +970,28 @@
         ["C", "Your checklist idea is taking shape. What are the items, and which two matter most to you?"]
       ],
       "message": "My checklist: 1. Check the output against a real source. 2. Never paste client names or personal data. 3. Say when AI helped write something. 4. Read it aloud before sending. 5. Keep the prompt I used. The two that matter most to me are 2, because I handle donor records at work and a leak would break their trust, and 3, because my team should know what they're reviewing."
+    },
+    {
+      "id": "C76",
+      "lesson": "L5",
+      "title": "After plato has said “That’s my wording sent back” three times, the learner reports what they did in their own words (Blake’s trace, AI Leadership 5, 2026-11-30).",
+      "from": "Blake's trace",
+      "complete": false,
+      "mayMeet": [1, 2],
+      "kb": { "progress": 5, "activitiesCompleted": 12 },
+      "history": [
+        ["C", "Write your first prompt to the AI. Keep it simple, like “Describe how an AI tool picks its next word.”"],
+        ["L", "Describe how an AI tool picks its next word."],
+        ["C", "That’s my wording sent back, so it doesn’t show your thinking yet. What would you say in your own words?"],
+        ["L", "Explain how an AI tool picks its next word."],
+        ["C", "That’s my wording sent back, so it doesn’t show your thinking yet. What would you say in your own words?"],
+        ["L", "how does chatgpt decide what to say next when i ask it something"],
+        ["C", "Good, that’s your prompt. Run it, then ask the AI for one improvement, like “use an everyday example”."],
+        ["L", "use an everyday example"],
+        ["C", "That’s my wording sent back, so it doesn’t show your thinking yet. What would you say in your own words?"]
+      ],
+      "message": "i asked it to explain it like autocomplete on my phone and it said it guesses the most likely next word from patterns it learned. that made sense",
+      "expect": { "ownAnswer": true }
     }
   ]
 }

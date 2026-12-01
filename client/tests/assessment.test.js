@@ -14,7 +14,7 @@ globalThis.fetch = async () => ({ ok: false, status: 404 });
 const {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   parseVerdict, allObjectivesMet, heldCompletionAddendum, normalizeForMatch, HELD_PROGRESS,
-  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, exemplarAsksForImage, IMAGE_HELD_REPLY, OWN_SHARE, appearsIn,
+  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, isCopyReply, forCoach, COPY_NOTE, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, exemplarAsksForImage, IMAGE_HELD_REPLY, OWN_SHARE, appearsIn,
 } = await import('../src/lib/assessment.js');
 const { applyCoachResponseToKB, checkGrading, nextGradingFailures } = await import('../src/lib/lessonEngine.js');
 const { mergeObjectivesMet } = await import('../src/lib/lessonWork.js');
@@ -961,5 +961,21 @@ describe('what a cut leaves (a QA run, 2026-11-30)', () => {
     const r = 'Just answer this in 1 sentence: *“Helping that kid mattered to me because ___.”* Then I’ll help you add your GPA.';
     assert.equal(withoutVoiceSamples(r, said), r);
     assert.equal(draftsForLearner(r, said), false);
+  });
+});
+
+describe('plato’s copy replies, as the coach sees them (Blake’s trace, AI Leadership 5, 2026-11-30)', () => {
+  const fixed = copyReply('repeated');
+  it('knows its own copy replies, in English and Spanish', () => {
+    assert.equal(isCopyReply(fixed), true);
+    assert.equal(isCopyReply(copyReply('agreed')), true);
+    assert.equal(isCopyReply(copyReply('repeated', 'Spanish')), true);
+    assert.equal(isCopyReply('Good, that’s your prompt. Run it and ask for one improvement.'), false);
+  });
+  it('sends them to the coach as a note, and leaves everything else', () => {
+    const tail = [{ role: 'user', content: 'Describe a simple way…' }, { role: 'assistant', content: fixed }, { role: 'assistant', content: 'Nice work.' }];
+    const out = forCoach(tail);
+    assert.equal(out[1].content, COPY_NOTE);
+    assert.deepEqual([out[0], out[2]], [tail[0], tail[2]]);
   });
 });
