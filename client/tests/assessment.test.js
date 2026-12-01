@@ -14,7 +14,7 @@ globalThis.fetch = async () => ({ ok: false, status: 404 });
 const {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   parseVerdict, allObjectivesMet, heldCompletionAddendum, normalizeForMatch, HELD_PROGRESS,
-  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, OWN_SHARE, appearsIn,
+  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, exemplarAsksForImage, IMAGE_HELD_REPLY, OWN_SHARE, appearsIn,
 } = await import('../src/lib/assessment.js');
 const { applyCoachResponseToKB, checkGrading, nextGradingFailures } = await import('../src/lib/lessonEngine.js');
 const { mergeObjectivesMet } = await import('../src/lib/lessonWork.js');
@@ -269,6 +269,54 @@ describe('checkGrading', () => {
     assert.equal(parsed.progress, 10);
     assert.equal(assessment.held, false);
     assert.equal(finish(kb(), parsed).achieved, true);
+  });
+
+  it('an exemplar that asks for a screenshot waits for one, even with every objective shown (AI Leadership 5, playground, 2026-11-30)', async () => {
+    const shotLesson = { exemplar: 'A screenshot of their final AI prompt, with a short reflection on what they changed and why.' };
+    const genuine = [...coachDrafted.slice(0, 4), { role: 'user', content: 'I care about fairness because I grew up translating for my parents. Hi all, I’m Sam: I’m the one who asks the question nobody asked yet.' }];
+    const allShown = async () => JSON.stringify({ objectives: [
+      { n: 2, shown: true, quote: 'I care about fairness because I grew up translating for my parents' },
+      { n: 3, shown: true, quote: 'I’m the one who asks the question nobody asked yet' },
+    ] });
+    let addendum = null;
+    const held = await checkGrading({
+      lesson: shotLesson, kb: kb(), messages: genuine,
+      parsed: { text: 'Your exemplar is complete. Well done.', progress: 10, kbUpdate: { objectivesMet: [2, 3] } },
+      assess: allShown,
+      regenerate: async (a) => { addendum = a; return 'Your reflection is clear. Can you send a screenshot of your final prompt?\n[PROGRESS: 9]\n[KB_UPDATE: {}]'; },
+    });
+    assert.equal(held.assessment.held, true);
+    assert.equal(held.parsed.progress, HELD_PROGRESS);
+    assert.match(addendum, /screenshot or image/);
+    assert.equal(finish(kb(), held.parsed).achieved, false);
+    // The objectives the learner showed stay checked off.
+    assert.deepEqual(held.parsed.kbUpdate.objectivesMet, [2, 3]);
+    // Still saying it's done after the second try: plato's own message.
+    const stubborn = await checkGrading({
+      lesson: shotLesson, kb: kb(), messages: genuine,
+      parsed: { text: 'Done!', progress: 10, kbUpdate: { objectivesMet: [2, 3] } },
+      assess: allShown, regenerate: async () => 'Your exemplar is complete!\n[PROGRESS: 10]\n[KB_UPDATE: {}]',
+      judgeClaim: async () => true,
+    });
+    assert.equal(stubborn.parsed.text, IMAGE_HELD_REPLY);
+    // A screenshot this turn or earlier in the lesson: it completes.
+    for (const extra of [{ imageParts: [{ type: 'image' }] }, { imageSent: true }]) {
+      const { parsed } = await checkGrading({ lesson: shotLesson, kb: kb(), messages: genuine, parsed: { text: 'Done!', progress: 10, kbUpdate: { objectivesMet: [2, 3] } }, assess: allShown, regenerate: async () => '', ...extra });
+      assert.equal(finish(kb(), parsed).achieved, true);
+    }
+  });
+
+  it('reads “Exemplar fully achieved” and “Your exemplar is complete” as saying it’s done', () => {
+    assert.equal(claimsCompletion('Exemplar fully achieved: generated 3 distinct AI idea sets, selected one with rationale.'), true);
+    assert.equal(claimsCompletion('Your exemplar is complete: you’ve shown ideation, selection, and iteration.'), true);
+    assert.equal(claimsCompletion('This is your last piece before the exemplar.'), false);
+  });
+
+  it('knows when an exemplar asks for an image', () => {
+    assert.equal(exemplarAsksForImage('A screenshot of their LinkedIn Featured section with one item.'), true);
+    assert.equal(exemplarAsksForImage('Shares a photo of the finished poster and explains one choice.'), true);
+    assert.equal(exemplarAsksForImage('A Slack message that reflects who they are.'), false);
+    assert.equal(exemplarAsksForImage('A short intro message. They may add a photo or a link, if they’d like.'), false);
   });
 
   it('fails closed when the check can’t run: nothing new is checked off and the lesson stays open (playground 2026-11-21)', async () => {

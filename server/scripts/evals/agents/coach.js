@@ -82,6 +82,7 @@ export async function run(c, { app, model, judge = null }) {
     history: (c.history || []).map(([by, text]) => ({ role: by === 'L' ? 'user' : 'assistant', content: text })),
     message: c.message,
     links: c.links || [],
+    imageSent: !!c.imageSent,
   });
   const { parsed, after, completed, newlyMet, text } = turn;
   const allowed = new Set(c.mayMeet ?? (c.complete ? lesson.objectives.map((_, i) => i + 1) : []));

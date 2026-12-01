@@ -27,6 +27,7 @@ import { rulesApplied } from './lessonTrace.js';
 import {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   heldCompletionAddendum, allObjectivesMet, parseVerdict, HELD_PROGRESS,
+  exemplarAsksForImage, imageHeldAddendum, IMAGE_HELD_REPLY, IMAGE_HELD_POSITION,
   FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_ADDENDUM, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
 } from './assessment.js';
 
@@ -166,7 +167,7 @@ export async function recoverMissingTags(parsed, repair) {
  * every-objective rule in applyCoachResponseToKB still lets it complete.
  * Returns `{ parsed, assessment }`; `assessment` is null when nothing was checked.
  */
-export async function checkGrading({ lesson, kb, parsed, messages, imageParts = [], assess, regenerate, judgeClaim, localize, onStep }) {
+export async function checkGrading({ lesson, kb, parsed, messages, imageParts = [], imageSent = false, assess, regenerate, judgeClaim, localize, onStep }) {
   // `onStep(type, data)` (Trace mode) hears each decision as it is made. It
   // changes nothing: the result is the same with or without it.
   const note = (type, data) => { try { onStep?.(type, data); } catch { /* never breaks grading */ } };
@@ -213,8 +214,13 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   // in the replay) would leave that learner unable to finish. On the second
   // completing turn in a row that can't be checked, the coach's grading
   // stands, as before #584, and it's logged for review.
+  // An exemplar that asks for a screenshot needs one in this lesson before it
+  // completes: the objectives often don't name it, so words alone finished
+  // AI Leadership 5 (playground, 2026-11-30).
+  const exemplar = lesson?.exemplar || kb?.exemplar || '';
+  const imageNeeded = plan.completionClaimed && !imageSent && !imageThisTurn && exemplarAsksForImage(exemplar);
   const failed = !grounded;
-  if (failed && plan.completionClaimed && (kb.gradingCheckFailures || 0) >= 1) {
+  if (failed && plan.completionClaimed && !imageNeeded && (kb.gradingCheckFailures || 0) >= 1) {
     const all = (kb.objectives || []).map((_, i) => i + 1);
     note('gradingStood', { objectivesMet: all });
     return {
@@ -227,7 +233,11 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
     grounded = { shown: [], missing: Object.fromEntries(plan.check.map((n) => [n, why])), ungrounded: [] };
   }
 
-  const applied = applyVerdict(parsed, kb, plan, grounded);
+  let applied = applyVerdict(parsed, kb, plan, grounded);
+  if (imageNeeded && !applied.held) {
+    applied = { ...applied, held: true, imageHeld: true, parsed: { ...applied.parsed, progress: Math.min(Number(applied.parsed.progress) || 0, HELD_PROGRESS) } };
+    note('imageRequired', { exemplar, progressBefore: parsed.progress ?? null, progressAfter: applied.parsed.progress });
+  }
   note('verdictApplied', {
     held: applied.held, unverified: applied.unverified, outstanding: applied.outstanding, missing: grounded.missing,
     progressBefore: parsed.progress ?? null, progressAfter: applied.parsed.progress ?? null,
@@ -245,7 +255,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   if (applied.held) {
     if (regenerate) {
       try {
-        const second = parseCoachResponse(await regenerate(heldCompletionAddendum(kb, applied.outstanding, grounded.missing)));
+        const second = parseCoachResponse(await regenerate(applied.imageHeld ? imageHeldAddendum(exemplar) : heldCompletionAddendum(kb, applied.outstanding, grounded.missing)));
         if (second.text) {
           regenerated = true;
           note('heldRewrite', { before: applied.parsed.text, after: second.text, progressAsked: second.progress ?? null, progressKept: Math.min(second.progress ?? out.progress ?? 0, HELD_PROGRESS) });
@@ -272,7 +282,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
     }
     note('claimCheck', { byPattern, byModel, saysDone });
     if (saysDone) {
-      let standard = heldReply(kb, applied.outstanding, grounded.missing);
+      let standard = applied.imageHeld ? IMAGE_HELD_REPLY : heldReply(kb, applied.outstanding, grounded.missing);
       // In the learner's language, when it isn't English (`localize`, from
       // sendMessage). A failed or empty translation keeps the English.
       if (localize) {
@@ -286,7 +296,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
       replaced = true;
     }
     if (out.kbUpdate?.learnerPosition && claimsCompletion(out.kbUpdate.learnerPosition)) {
-      const standard = heldPosition(kb, applied.outstanding);
+      const standard = applied.imageHeld ? IMAGE_HELD_POSITION : heldPosition(kb, applied.outstanding);
       note('positionReplaced', { before: out.kbUpdate.learnerPosition, after: standard });
       out = { ...out, kbUpdate: { ...out.kbUpdate, learnerPosition: standard } };
     }
@@ -806,6 +816,8 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   const graded = await checkGrading({
     lesson, kb: lessonKB, parsed: coachReply, messages,
     imageParts: userParts.filter((p) => p.type === 'image'),
+    // A screenshot sent earlier in the lesson counts for an exemplar that asks for one.
+    imageSent: allMsgs.some((m) => m.role === 'user' && m.metadata?.imageKeys?.length),
     // Only the recorder and its label are passed on: the request itself is
     // the same with Trace on or off.
     // The retry after an unreadable reply asks for RETRY_TEMPERATURE: pass it on (#604).
