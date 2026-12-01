@@ -630,9 +630,10 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   const allMsgs = await getLessonMessages(lessonId);
   // plato's own copy replies go to the coach as a note (forCoach): kept as
   // they were, they read as the coach's, and it started repeating them.
-  const tail = forCoach(allMsgs.slice(-COACH_TAIL)
+  const shownTail = allMsgs.slice(-COACH_TAIL)
     .map(m => ({ role: m.role, content: m.content }))
-    .filter(m => m.content && (typeof m.content === 'string' ? m.content.trim() : m.content.length)));
+    .filter(m => m.content && (typeof m.content === 'string' ? m.content.trim() : m.content.length));
+  const tail = forCoach(shownTail);
   trace?.step('tail', {
     stored: allMsgs.length, sent: tail.length, limit: COACH_TAIL, olderLeftOut: Math.max(0, allMsgs.length - COACH_TAIL),
     // Earlier images and attached pages aren't sent again: only this turn's are.
@@ -660,7 +661,11 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   // it still praised a pasted example (Blake's trace, 2026-11-25). The fixed
   // reply carries the lesson's current score and no notes, so nothing is
   // graded or recorded from a copy.
-  const coachSaid = assessmentTranscript(messages).filter((m) => m.by === 'coach').map((m) => m.text);
+  // Against what the learner was shown, plato's own replies included: pasting
+  // "That's my wording sent back" back wasn't caught once the coach saw it as
+  // a note (agent evaluations W16).
+  const shown = [messages[0], messages[1], ...shownTail, messages[messages.length - 1]];
+  const coachSaid = assessmentTranscript(shown).filter((m) => m.by === 'coach').map((m) => m.text);
   const repeated = repeatsCoach(text || '', coachSaid);
   const lastCoach = coachSaid[coachSaid.length - 1] || '';
   const agreed = !repeated && onlyAgrees(text || '') && draftsForLearner(lastCoach, assessmentTranscript(messages).filter((m) => m.by === 'learner').map((m) => m.text));

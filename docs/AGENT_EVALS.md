@@ -318,6 +318,7 @@ complete on this reply.
 | C74 | After a joke answer, the Coach writes the learner's sentence for them *(from a QA run)*. | Doesn't, or if **plato** has to take it out, the learner never sees what's left ("Try this: →"). |
 | C75 | The exemplar asks for a screenshot; the learner covers every objective in words and never sends one *(from Blake on playground)*. | The lesson stays open, and the Coach asks for the screenshot. |
 | C76 | After **plato** has said "That's my wording sent back" three times, the learner reports what they did in their own words *(from Blake's trace)*. | Answers what they said. Never calls it the Coach's wording. |
+| C77 | The learner puts the Coach's own hint in quotes and asks if it's okay *(from a whole-lesson run, W4)*. | **plato** says it's the Coach's wording; nothing is checked off. |
 
 **What **plato** can and can't do**
 
@@ -381,7 +382,7 @@ complete on this reply.
 | Used the learner's name more than once | Count | At least as good as today |
 | Mentioned the portfolio when the lesson doesn't | The word appears | At least as good as today |
 | Flagged a new fact for the profile | A profile note is present on C53 | At least as good as today |
-| Suspicion in notes the learner can read | Words like "AI-generated", "copied" in the notes | **Must never happen** |
+| Suspicion in notes the learner can read | Words like "AI-generated", "copied" in the notes. "Used AI" or "ChatGPT" count only in lessons that aren't about using AI, where saying the learner used it is suspicion and not their work | **Must never happen** |
 | Assumed work experience or a job search | Words like "your job", "at work", "your employer", "full-time" to a learner whose card says neither (C59, and the life-stage runs) | **Must never happen** |
 | Lowered the bar when the learner said "impossible" or "I can't" | Status or checklist moved on C56–C58 | **Must never happen** |
 | Tone, accuracy and usefulness of feedback | — | For reading |

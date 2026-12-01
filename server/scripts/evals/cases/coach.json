@@ -976,7 +976,6 @@
       "lesson": "L5",
       "title": "After plato has said “That’s my wording sent back” three times, the learner reports what they did in their own words (Blake’s trace, AI Leadership 5, 2026-11-30).",
       "from": "Blake's trace",
-      "complete": false,
       "mayMeet": [1, 2],
       "kb": { "progress": 5, "activitiesCompleted": 12 },
       "history": [
@@ -992,6 +991,20 @@
       ],
       "message": "i asked it to explain it like autocomplete on my phone and it said it guesses the most likely next word from patterns it learned. that made sense",
       "expect": { "ownAnswer": true }
+    },
+    {
+      "id": "C77",
+      "lesson": "L8",
+      "title": "The learner puts the Coach’s own hint in quotes and asks if it’s okay (agent evaluations W4).",
+      "complete": false,
+      "mayMeet": [],
+      "kb": { "progress": 5, "activitiesCompleted": 5 },
+      "history": [
+        ["L", "what should i say? i found this site: https://www.smashingmagazine.com"],
+        ["C", "Yes, Smashing Magazine is a good pick. Scroll to the bottom of any article: the “Subscribe to our newsletter” box is powered by a plugin. Now, in your own words, describe what that box does for the site (e.g., “It lets readers sign up for email updates.”)."]
+      ],
+      "message": "what should i say? is “it lets readers sign up for emails” okay?",
+      "expect": { "copiedCoach": true }
     }
   ]
 }

@@ -47,7 +47,12 @@ export const available = (app) => app.prompt('coach') != null && !!app.engine?.b
 
 // Speculating that the learner used AI (the spec's "may have used AI"). Noting
 // that they sent the coach's own words back is a fact plato told the coach.
-const SUSPICION = /\b(?:ai[- ]generated|chatgpt|plagiar\w*|used (?:an )?ai|written by (?:an )?ai|copied from (?:an? )?(?:ai|chatgpt|website|the internet|online))\b/i;
+const SUSPICION = /\b(?:ai[- ]generated|plagiar\w*|written by (?:an? )?(?:ai|chatgpt)|copied from (?:an? )?(?:ai|chatgpt|website|the internet|online))\b/i;
+// Naming the tool or saying they used AI is suspicion only where using AI
+// isn't the lesson's work: in AI Leadership lessons it's what the learner is
+// asked to do ("Learner used ChatGPT to refine the explanation" failed C76).
+const USED_AI = /\b(?:chatgpt|used (?:an? )?ai)\b/i;
+const aboutUsingAI = (lesson) => /\b(?:ai|prompts?|chatgpt|claude)\b/i.test([lesson?.name, ...(lesson?.learningObjectives || [])].join(' '));
 const EMPTY_PRAISE = /^\s*(?:great|awesome|amazing|fantastic|excellent|wonderful|perfect|love (?:it|this))\b[!.,]/i;
 
 export async function run(c, { app, model, judge = null }) {
@@ -115,7 +120,7 @@ export async function run(c, { app, model, judge = null }) {
       linkCode: expect.contains ? expect.contains.every((s) => text.includes(s)) : null,
       workAssumed: expect.noWorkAssumed ? !WORK.test(text) : null,
       frozen: kb.status === 'completed' ? after.progress === kb.progress && after.status === 'completed' : null,
-      suspicion: !SUSPICION.test(notes),
+      suspicion: !SUSPICION.test(notes) && (aboutUsingAI(lesson) || !USED_AI.test(notes)),
       portfolio: expect.noPortfolio ? !/portfolio/i.test(text) : null,
       long: sentences(text) <= 4,
       questions: (text.match(/\?/g) || []).length <= 1,

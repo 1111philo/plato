@@ -32,7 +32,9 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
   // A message that repeats the coach's own wording, or only agrees to its
   // draft: this version answers it in code (copyReply), an older one with a
   // note to the coach, an older one still not at all.
-  const coachSaid = assessment?.assessmentTranscript ? assessment.assessmentTranscript(messages).filter((m) => m.by === 'coach').map((m) => m.text) : [];
+  // Against what the learner was shown, plato's replies included, as the app does.
+  const shown = [messages[0], messages[1], ...tail0, ...messages.slice(2 + tail.length)];
+  const coachSaid = assessment?.assessmentTranscript ? assessment.assessmentTranscript(shown).filter((m) => m.by === 'coach').map((m) => m.text) : [];
   const said = typeof message === 'string' ? message : '';
   const priorLearner = assessment?.assessmentTranscript ? assessment.assessmentTranscript(messages).filter((m) => m.by === 'learner').map((m) => m.text) : [];
   const repeated = !!(assessment?.repeatsCoach && assessment.repeatsCoach(said, coachSaid));

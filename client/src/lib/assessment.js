@@ -715,11 +715,21 @@ export function withoutUnbackedClaims(text, numbers) {
 export const REPEAT_WORDS = 5;
 
 export function repeatsCoach(text, coachTexts = []) {
-  const ws = normalizeForMatch(text).split(' ').filter(Boolean);
-  if (ws.length < REPEAT_WORDS || !coachTexts.length) return false;
+  if (!coachTexts.length) return false;
   const theirs = ` ${coachTexts.map((t) => normalizeForMatch(t)).join(' | ')} `;
-  const grams = ws.slice(2).map((_, i) => ws.slice(i, i + 3).join(' '));
-  return grams.filter((g) => theirs.includes(` ${g} `)).length / grams.length > COPIED_SHARE;
+  const copied = (t) => {
+    const ws = normalizeForMatch(t).split(' ').filter(Boolean);
+    if (ws.length < REPEAT_WORDS) return false;
+    const grams = ws.slice(2).map((_, i) => ws.slice(i, i + 3).join(' '));
+    return grams.filter((g) => theirs.includes(` ${g} `)).length / grams.length > COPIED_SHARE;
+  };
+  if (copied(text)) return true;
+  // A quoted passage is what they're offering as their answer, judged on its
+  // own: 'what should i say? is “it lets readers sign up for emails” okay?'
+  // passed as theirs around the coach's own hint (agent evaluations W4). Not
+  // a quoted question, nor asking what the coach's words mean.
+  if (/\bwhat (?:do|does|did|would) .{0,60}\bmean\b|\bmeaning of\b/i.test(String(text || ''))) return false;
+  return [...String(text || '').matchAll(/["“]([^"”\n]{1,400})["”]/g)].some((m) => !/\?\s*$/.test(m[1]) && copied(m[1]));
 }
 
 /**
