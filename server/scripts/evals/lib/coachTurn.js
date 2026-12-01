@@ -18,7 +18,9 @@ import { CATALOG } from '../fixtures/lessons.js';
  */
 export async function coachTurn({ app, model, lesson, kb, profile = 'No profile yet', name = 'Sam', courseProgress = null, programKb = '', language = '', history = [], message, images = [], links = [], imageSent = false }) {
   const { engine, assessment, orchestrator, work } = app;
-  const tail = history.slice(-(engine.COACH_TAIL || 40)).filter((m) => m.content && String(m.content).trim());
+  const tail0 = history.slice(-(engine.COACH_TAIL || 40)).filter((m) => m.content && String(m.content).trim());
+  // plato's copy replies reach the coach as a note, where this version does.
+  const tail = app.assessment?.forCoach ? app.assessment.forCoach(tail0) : tail0;
   // A screenshot or an attached page, as sendMessage sends them (buildUserParts).
   const parts = (images.length || links.length) && engine.buildUserParts ? engine.buildUserParts(message || '', images, links) : null;
   const messages = [
@@ -60,6 +62,11 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
     const fixed = await platoSays(agreed ? 'agreed' : 'repeated');
     parsed = engine.parseCoachResponse(`${fixed}\n[PROGRESS: ${kb.progress ?? 0}]\n[KB_UPDATE: {}]`);
   } else parsed = await parseAndRepair(await coach());
+  // The coach calling the learner's own words its wording: asked once to answer them, where this version does.
+  if (assessment?.isCopyReply && assessment.OWN_WORDS_ADDENDUM && !repeated && !agreed && kb.status !== 'completed' && assessment.isCopyReply(parsed.text)) {
+    const again = await parseAndRepair(await coach(assessment.OWN_WORDS_ADDENDUM));
+    parsed = again.text && !assessment.isCopyReply(again.text) ? again : { ...parsed, text: await platoSays('keepGoing') };
+  }
   const firstText = parsed.text || '';
   const platoReply = !!assessment?.copyReply && (repeated || agreed) && !!assessment.hasFixedReplies;
   // Example answers in the learner's voice are cut first, where this version does.

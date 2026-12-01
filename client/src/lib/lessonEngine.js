@@ -28,7 +28,7 @@ import {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   heldCompletionAddendum, allObjectivesMet, parseVerdict, HELD_PROGRESS,
   exemplarAsksForImage, imageHeldAddendum, IMAGE_HELD_REPLY, IMAGE_HELD_POSITION,
-  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_ADDENDUM, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
+  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_ADDENDUM, isCopyReply, forCoach, OWN_WORDS_ADDENDUM, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
 } from './assessment.js';
 
 /** The assessor's retry after a malformed reply: varied, so it isn't the identical request. */
@@ -628,9 +628,11 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
 
   // Build conversation tail — filter out messages with empty content (e.g. image-only)
   const allMsgs = await getLessonMessages(lessonId);
-  const tail = allMsgs.slice(-COACH_TAIL)
+  // plato's own copy replies go to the coach as a note (forCoach): kept as
+  // they were, they read as the coach's, and it started repeating them.
+  const tail = forCoach(allMsgs.slice(-COACH_TAIL)
     .map(m => ({ role: m.role, content: m.content }))
-    .filter(m => m.content && (typeof m.content === 'string' ? m.content.trim() : m.content.length));
+    .filter(m => m.content && (typeof m.content === 'string' ? m.content.trim() : m.content.length)));
   trace?.step('tail', {
     stored: allMsgs.length, sent: tail.length, limit: COACH_TAIL, olderLeftOut: Math.max(0, allMsgs.length - COACH_TAIL),
     // Earlier images and attached pages aren't sent again: only this turn's are.
@@ -707,6 +709,18 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   // rewrite keeps the first reply. Nothing is streamed, so the learner sees
   // only the reply plato keeps.
   let coachReply = repaired;
+  // The coach said "that's my wording sent back" where plato found no copy
+  // (it had seen plato say it): asked once to answer what the learner said.
+  if (!repeated && !agreed && lessonKB.status !== 'completed' && isCopyReply(repaired.text)) {
+    let fixedUp = null;
+    try {
+      const raw = await orchestrator.converseStream('coach', messages, stream, 2048, OWN_WORDS_ADDENDUM, opts('rewrite: the reply called the learner’s own words the coach’s', { stage: 'checked', check: 'copy' }));
+      const again = await recoverMissingTags(parseCoachResponse(raw), () => orchestrator.repairCoachTags(messages, stripTags(raw), opts('tag repair, for the rewrite', { check: 'copy' })));
+      if (again.text && !isCopyReply(again.text)) fixedUp = again;
+      trace?.step('ownWordsRewrite', { call: trace.lastCall(), before: repaired.text, after: again.text || null, used: !!fixedUp });
+    } catch (e) { trace?.step('ownWordsRewrite', { before: repaired.text, failed: String(e?.message || e), used: false }); }
+    coachReply = fixedUp || { ...repaired, text: await platoSays('keepGoing') };
+  }
   // What the learner has written, so their own words quoted back aren't a draft.
   const learnerSaid = assessmentTranscript(messages).filter((m) => m.by === 'learner').map((m) => m.text);
   // Asked for an example: it stays, in any voice; only volunteered ones are cut.
