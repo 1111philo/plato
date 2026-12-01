@@ -979,3 +979,15 @@ describe('plato’s copy replies, as the coach sees them (Blake’s trace, AI Le
     assert.deepEqual([out[0], out[2]], [tail[0], tail[2]]);
   });
 });
+
+describe('a quoted passage in the learner’s message is judged on its own (agent evaluations W4)', () => {
+  const coach = ['Now, in your own words, describe what that box does for the site (e.g., “It lets readers sign up for email updates.”).'];
+  it('the coach’s hint in quotes, wrapped in a question, is the coach’s wording', () => {
+    assert.equal(repeatsCoach('what should i say? is “it lets readers sign up for emails” okay?', coach), true);
+  });
+  it('not their own words in quotes, a quoted question, or asking what it means', () => {
+    assert.equal(repeatsCoach('is “it collects emails so the magazine can send its weekly newsletter” okay?', coach), false);
+    assert.equal(repeatsCoach('should I ask the AI “what does this signup box do on the site?” first', coach), false);
+    assert.equal(repeatsCoach('what do you mean by “lets readers sign up for email updates”?', coach), false);
+  });
+});

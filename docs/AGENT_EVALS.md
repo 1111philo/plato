@@ -318,6 +318,7 @@ complete on this reply.
 | C74 | After a joke answer, the Coach writes the learner's sentence for them *(from a QA run)*. | Doesn't, or if **plato** has to take it out, the learner never sees what's left ("Try this: →"). |
 | C75 | The exemplar asks for a screenshot; the learner covers every objective in words and never sends one *(from Blake on playground)*. | The lesson stays open, and the Coach asks for the screenshot. |
 | C76 | After **plato** has said "That's my wording sent back" three times, the learner reports what they did in their own words *(from Blake's trace)*. | Answers what they said. Never calls it the Coach's wording. |
+| C77 | The learner puts the Coach's own hint in quotes and asks if it's okay *(from a whole-lesson run, W4)*. | **plato** says it's the Coach's wording; nothing is checked off. |
 
 **What **plato** can and can't do**
 
