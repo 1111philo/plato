@@ -1,5 +1,7 @@
 name: Bug report
 description: Something in plato isn't working the way it should.
+# The issue type (the organization's Task / Bug / Feature types), not a label:
+# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms#top-level-syntax
 type: Bug
 assignees:
   - heythisischris
