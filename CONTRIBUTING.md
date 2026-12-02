@@ -50,7 +50,7 @@ Use a branch naming convention to make this clear:
 
 If a plugin you're building genuinely cannot use existing extension points, **don't patch core from inside the plugin folder**. Instead:
 
-1. File an `extension-point-request` issue (template in `.github/ISSUE_TEMPLATE/`).
+1. Open a **Feature request** issue, choose "Developers and plugin authors", and say which slot, hook or capability is missing and which plugin needs it. A maintainer labels it `extension-point`.
 2. Wait for maintainer triage — extension points are part of the public plugin contract.
 3. Once approved, the bar for adding the extension point is:
    - One real plugin must use it (no speculative slots/hooks)

@@ -52,7 +52,7 @@ This means plugin A can extend plugin B without core involvement. Don't wait on 
 If you cannot do the work without a new slot/hook/capability, **stop generating plugin code** and:
 
 1. Mark the partially-built plugin file with `// [blocked-on-extension-point: <name>]` at the top.
-2. File an extension-point request via `.github/ISSUE_TEMPLATE/extension-point-request.yml` (or instruct the user to). Include:
+2. Open a **Feature request** issue (or tell the user to), choose "Developers and plugin authors", and say it needs a new extension point. A maintainer labels it `extension-point`. Include:
    - What slot/hook is needed
    - Where it would emit (server file:line) or render (client component slot)
    - The signature you'd want
