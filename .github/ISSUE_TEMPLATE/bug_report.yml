@@ -80,10 +80,24 @@ body:
       placeholder: Chrome 131, Safari 18…
 
   - type: textarea
-    id: evidence
+    id: screenshots
     attributes:
-      label: Screenshots or a Data Trace
-      description: Drag screenshots here. For a problem in a lesson conversation, a Data Trace (the lesson's Overview, Data Trace tab, Download) shows exactly what happened. Check it for personal details first.
+      label: Screenshots
+      description: Drag screenshots here, if they help.
+
+  - type: textarea
+    id: trace
+    attributes:
+      label: Data Trace (optional, most helpful for problems in a lesson)
+      description: |
+        A Data Trace records everything behind a lesson conversation: what was sent to the AI, what came back, and every check plato ran. It's the fastest way for us to see exactly what went wrong.
+        1. In the lesson, select **Overview (N of M Objectives)** in the lesson header, then the **Data Trace** tab.
+        2. Select **Start trace**. Only what happens after this is recorded.
+        3. Repeat what went wrong in the lesson.
+        4. On the **Data Trace** tab, select **Download the data (JSON)**, then **Stop trace**.
+        5. Drag the file into this box. If GitHub won't take it, use **Download as text**, or zip the file.
+
+        The trace includes your conversation and your learner profile, and this repository is public: open it first and remove anything you don't want to share.
 
   - type: textarea
     id: context
