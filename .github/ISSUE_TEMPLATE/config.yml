@@ -1,0 +1,4 @@
+# Issues start from a form (Bug report, Feature request). There's no blank
+# issue in the chooser; maintainers and automation can still open one with
+# `gh issue create` or the API.
+blank_issues_enabled: false
