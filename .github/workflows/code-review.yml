@@ -8,10 +8,9 @@ on:
     # once the PR is Ready (we gate on draft inside the job). `opened`
     # covers PRs opened directly as Ready.
     types: [opened, synchronize, ready_for_review]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/dependabot.yml'
+    # No paths-ignore: `review` is a required check (ruleset "Protect main and
+    # playground"), so a PR this workflow skipped could never merge. A PR that
+    # only changed Markdown or docs (#640) sat blocked with no review at all.
   workflow_dispatch:
     inputs:
       pr_number:
