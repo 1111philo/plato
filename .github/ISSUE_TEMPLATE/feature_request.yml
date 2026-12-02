@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest an idea for plato.
+type: Feature
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: What's hard or missing today, and for whom.
+      placeholder: When I …, I can't …
+    validations:
+      required: true
+
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who is it for?
+      multiple: true
+      options:
+        - Learners
+        - Educators and admins
+        - Lesson authors
+        - Developers and plugin authors
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: lesson-content
+    attributes:
+      label: Could lesson content do this instead?
+      description: If a lesson's text, objectives, or coach directive could get there without a code change, say why that isn't enough.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Screenshots, links, or examples.
