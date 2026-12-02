@@ -1,0 +1,91 @@
+name: Bug report
+description: Something in plato isn't working the way it should.
+# The issue type (the organization's Task / Bug / Feature types), not a label:
+# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms#top-level-syntax
+type: Bug
+assignees:
+  - heythisischris
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. This repository is public: please don't include a learner's name, email, or conversation text.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: lesson-content
+    attributes:
+      label: Why can't this be fixed by updating lesson content?
+      description: If a lesson's text, objectives, exemplar, or coach directive could fix it, that should be the first step.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where in plato?
+      options:
+        - A lesson (the chat with the coach)
+        - Admin pages
+        - Sign in, sign up, or invites
+        - Somewhere else
+    validations:
+      required: true
+
+  - type: input
+    id: page
+    attributes:
+      label: Page address
+      description: The URL where it happened, if you have it.
+      placeholder: https://plato.courses/…
+
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Computer
+        - Phone
+        - Tablet
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131, Safari 18…
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or a Data Trace
+      description: Drag screenshots here. For a problem in a lesson conversation, a Data Trace (the lesson's Overview, Data Trace tab, Download) shows exactly what happened. Check it for personal details first.
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
