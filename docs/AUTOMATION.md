@@ -133,7 +133,9 @@ blocks by design).
 
 ## Auto code review (`code-review.yml`)
 
-Runs on every PR (opened + synchronize) and posts a review as `claude[bot]`.
+Runs on every PR (opened + synchronize) and posts a review as `claude[bot]`,
+docs-only PRs included: it has no paths filter, because `review` is a required
+check and a PR it skipped could never merge (#640 sat blocked that way).
 Reviews are per-commit idempotent: the guard step queries existing reviews and
 skips when a `claude[bot]` review already exists for the current head sha. New
 commits (different sha) — including `revise.yml`'s fixup pushes — still get
