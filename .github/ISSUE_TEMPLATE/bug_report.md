@@ -3,13 +3,17 @@ name: Bug report
 about: Create a report to help us improve
 title: ''
 labels: ''
-assignees: ''
+assignees:
+  - heythisischris
 type: Bug
 
 ---
 
 **Describe the bug**
 A clear and concise description of what the bug is.
+
+**Why can't you fix this bug by updating lesson content?**
+If possible, fixing a bug by updating a lesson should be your first step.
 
 **To Reproduce**
 Steps to reproduce the behavior:
