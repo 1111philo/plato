@@ -450,10 +450,61 @@ describe('GET /v1/admin/stats/lessons', () => {
     assert.equal(data.exchangeTarget, 11);
     assert.equal(data.extendedThreshold, 22);
     assert.equal(data.avgDurationMinutes, 20);
-    // Cache write happened
-    assert.equal(putCalls.length, 1);
-    assert.equal(putCalls[0].userId, '_system');
-    assert.equal(putCalls[0].dataKey, 'stats:lessons');
+    // Cache write happened, and each person's share beside it (in `_stats`, not `_system`).
+    const cacheWrites = putCalls.filter((p) => p.userId === '_system');
+    assert.equal(cacheWrites.length, 1);
+    assert.equal(cacheWrites[0].dataKey, 'stats:lessons');
+    const people = putCalls.filter((p) => p.userId === '_stats');
+    assert.deepEqual(people.map((p) => p.dataKey), ['lessons:people:0']);
+    assert.equal(people[0].data.computedAt, cacheWrites[0].data.computedAt);
+    assert.equal(people[0].data.rows.length, 3);
+  });
+
+  it('?include=people sends each person\'s share, and adding them all up gives the totals (the dashboard\'s filters)', async () => {
+    db.listAllUsers = async () => [
+      { userId: 'u1', role: 'user' }, { userId: 'u2', role: 'user' }, { userId: 'u3', role: 'educator' }, { userId: 'u4', role: 'user' },
+    ];
+    db.getAllSyncData = async (userId) => (userId === '_system' ? [
+      { dataKey: 'lesson:c1', data: { status: 'public', markdown: '# C1' } },
+      { dataKey: 'lesson:c2', data: { status: 'public', markdown: '# C2' } },
+    ] : []);
+    const kbs = {
+      u1: [{ dataKey: 'lessonKB:c1', data: { status: 'completed', activitiesCompleted: 6, startedAt: 1000, completedAt: 601000 } }, { dataKey: 'lessonKB:c2', data: { status: 'completed', activitiesCompleted: 14, startedAt: 1000, completedAt: 1801000 } }],
+      u2: [{ dataKey: 'lessonKB:c1', data: { status: 'active', activitiesCompleted: 2 } }],
+      u3: [{ dataKey: 'lessonKB:c1', data: { status: 'completed', activitiesCompleted: 25, startedAt: 1000, completedAt: 901000 } }],
+    };
+    db.getSyncDataByPrefix = async (userId, prefix) => (prefix === 'lessonKB:' ? kbs[userId] || [] : putCalls.filter((p) => p.userId === userId && p.dataKey.startsWith(prefix)).map((p) => ({ dataKey: p.dataKey, data: p.data })));
+    const app = new Hono();
+    app.route('/', admin);
+    const data = await (await adminReq(app, 'GET', '/v1/admin/stats/lessons?include=people&refresh=1')).json();
+    assert.equal(data.people.length, 3, 'u4 started nothing: no row');
+    const { statsForPeople } = await import('../../../client/src/lib/dashboardStats.js');
+    const learners = ['u1', 'u2', 'u4'];
+    const everyone = statsForPeople(data, () => true, learners);
+    for (const k of ['totalCompletions', 'withinTarget', 'overTarget', 'extendedLessons', 'avgExchangesPerCompletion', 'avgExchangesWithinTarget', 'avgExchangesOverTarget', 'avgDurationMinutes', 'activeLessons', 'activeLearners', 'learnersStarted', 'learnersCompletedHalf', 'pctStarted', 'pctCompletedHalf']) {
+      assert.equal(everyone[k], data[k], k);
+    }
+    // One learner only: their numbers alone.
+    const u1 = statsForPeople(data, (id) => id === 'u1', ['u1']);
+    assert.equal(u1.totalCompletions, 2);
+    assert.equal(u1.avgDurationMinutes, 20);
+    assert.equal(u1.pctCompletedHalf, 100);
+    const u4 = statsForPeople(data, (id) => id === 'u4', ['u4']);
+    assert.equal(u4.totalCompletions, 0);
+    assert.equal(u4.pctStarted, 0);
+  });
+
+  it('?include=people is null when the cache predates per-person rows', async () => {
+    const computedAt = new Date().toISOString();
+    db.getSyncData = async (userId, key) => (key === 'stats:lessons' ? { data: { computedAt, stats: { totalCompletions: 4 } }, version: 1 } : null);
+    db.getSyncDataByPrefix = async () => [];
+    const app = new Hono();
+    app.route('/', admin);
+    const data = await (await adminReq(app, 'GET', '/v1/admin/stats/lessons?include=people')).json();
+    assert.equal(data.totalCompletions, 4);
+    assert.equal(data.people, null);
+    const plain = await (await adminReq(app, 'GET', '/v1/admin/stats/lessons')).json();
+    assert.equal('people' in plain, false, 'only when asked');
   });
 
   it('returns nulls when no completions', async () => {
@@ -613,7 +664,7 @@ describe('GET /v1/admin/stats/lessons', () => {
     assert.equal(data.totalCompletions, 0);
     assert.equal(typeof data.computedAt, 'string');
     assert.equal(computeRan, true);
-    assert.equal(putCalls.length, 1, 'should have written fresh cache');
+    assert.equal(putCalls.filter((p) => p.userId === '_system').length, 1, 'should have written fresh cache');
   });
 
   it('returns computedAt inlined in the stats payload', async () => {
@@ -707,7 +758,7 @@ describe('GET /v1/admin/stats/lessons', () => {
     const data = await res.json();
     assert.equal(data.stale, undefined, 'should not return stale cache');
     assert.equal(data.totalCompletions, 0);
-    assert.equal(putCalls.length, 1, 'should have written fresh cache');
+    assert.equal(putCalls.filter((p) => p.userId === '_system').length, 1, 'should have written fresh cache');
   });
 });
 

@@ -2042,6 +2042,27 @@ scoped to `${StackName}-*` is granted to `PlatoApiFunction` in `template.yaml`.
 In local dev / tests, `AWS_LAMBDA_FUNCTION_NAME` is unset and the kickoff is a
 no-op.
 
+**Filters, saved per admin.** The dashboard has the Users page's people
+filters (Status, Role, Group, each custom field; `FiltersMenu`,
+`lib/userFilters.js`). Every number then counts only the people who match:
+- **The cards:** learner accounts and pending invites.
+- **Engagement and pacing:** each recompute also writes every person's
+  share (`PEOPLE_COLUMNS`: completions within and over target, extended,
+  exchanges, duration total and count, lessons in progress), one row per
+  person who started a published lesson. The rows live in the `_stats`
+  partition (`lessons:people:<n>`, 1,000 rows a record), not `_system`: every
+  learner request reads `_system`. Each record is stamped with the run's
+  `computedAt`, and a reader ignores rows from another run.
+- **Adding up:** `?include=people` returns them, and
+  `client/src/lib/dashboardStats.js` adds up the matching people into the same
+  shape as the totals. A test checks that adding up everyone gives exactly
+  the server's numbers. A cache from before the rows existed returns
+  `people: null`; the dashboard says the filtered stats show after the next
+  refresh.
+- **Saved:** the filters are saved in the admin's own `preferences`
+  (`dashboardFilters`), so they're there next time, on any device. They're
+  never shared, and values that no longer exist (a deleted group) are dropped.
+
 ## Custom user fields (#364)
 
 Admins define extra profile fields (Admin → Users → **User Fields**) that every
@@ -2186,9 +2207,13 @@ rate-limited call waited until the Lambda timed out at 120 s (prod alarms,
 
 **Admin → Users.** Search matches custom field values too. A field filter
 (field + Has a value / Empty / a specific dropdown option) narrows the list
-and adds a column with that field's values. **Download CSV** (#382) exports
-the list as shown (current filter, search, and sort) with one column per
-custom field (`client/src/lib/csv.js`). Cells that start with `= + - @` or a
+and adds a column with that field's values. **Download CSV** (#382), next to
+Columns, exports the list as shown: the current filters, search and sort, and
+only the columns chosen in Columns, in their order (`client/src/lib/csv.js`;
+Name exports as First Name and Last Name, Role as Role and Status, and
+Completed as Lessons Completed and Lessons Available). With nothing filtered
+or searched, that's everyone. The count beside it always reads "X of Y
+people". Cells that start with `= + - @` or a
 tab/CR get a leading `'` so spreadsheets treat them as text: names and
 answers arrive from the public wait-list form, so a formula there would be
 attacker-controlled (CSV injection). Dates are ISO; the file has a UTF-8 BOM

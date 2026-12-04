@@ -1560,8 +1560,28 @@ admin.put('/v1/admin/plugins/:id/settings', async (c) => {
 // Pure aggregation — no Hono, no cache, no auth. Exported so the async-refresh
 // path (server/src/index.js handler dispatching a self-invoke) can call it
 // directly without going through the HTTP layer.
+/**
+ * Each person's share of the lesson stats, so the dashboard can add up only
+ * the people an admin filters to. One row per person with any published
+ * lesson started, values in this order. A person with no row started none.
+ */
+export const PEOPLE_COLUMNS = ['userId', 'completed', 'withinTarget', 'overTarget', 'extended', 'exchangesWithin', 'exchangesOver', 'durationMinutes', 'durations', 'active'];
+/** Rows per `_stats:lessons:people:<n>` record (about 70 bytes each, far under DynamoDB's 400 KB item limit). */
+export const PEOPLE_CHUNK = 1000;
+/**
+ * Where the rows live: their own partition, not `_system`. Every learner
+ * request reads `_system` (through system-cache), so rows there would slow
+ * every page load as the user count grows.
+ */
+export const STATS_PARTITION = '_stats';
+
 export async function computeLessonStats() {
+  return (await computeLessonStatsWithPeople()).stats;
+}
+
+export async function computeLessonStatsWithPeople() {
   const extendedThreshold = MAX_EXCHANGES * 2;
+  const people = [];
   const users = await db.listAllUsers();
   const systemItems = await db.getAllSyncData('_system');
   // Only published (public) lessons feed any KPI. A learner's completion
@@ -1593,6 +1613,8 @@ export async function computeLessonStats() {
     const kbItems = await db.getSyncDataByPrefix(user.userId, 'lessonKB:');
     let userHasStarted = false;
     let userCompleted = 0;
+    // This person's share (PEOPLE_COLUMNS), added to the totals as before.
+    const mine = { within: 0, over: 0, extended: 0, exWithin: 0, exOver: 0, durSum: 0, durN: 0, active: 0 };
 
     for (const item of kbItems) {
       if (!publicIds.has(item.dataKey.slice('lessonKB:'.length))) continue;
@@ -1605,11 +1627,14 @@ export async function computeLessonStats() {
         if (exchanges <= MAX_EXCHANGES) {
           withinTarget++;
           totalExchangesWithin += exchanges;
+          mine.within++; mine.exWithin += exchanges;
         } else {
           overTarget++;
           totalExchangesOver += exchanges;
-          if (exchanges >= extendedThreshold) extendedLessons++;
+          mine.over++; mine.exOver += exchanges;
+          if (exchanges >= extendedThreshold) { extendedLessons++; mine.extended++; }
         }
+        const before = durations.length;
         if (kb.startedAt && kb.completedAt) {
           durations.push((kb.completedAt - kb.startedAt) / 60000);
         } else {
@@ -1622,9 +1647,14 @@ export async function computeLessonStats() {
             if (first && last) durations.push((last - first) / 60000);
           }
         }
+        if (durations.length > before) { mine.durSum += durations[durations.length - 1]; mine.durN++; }
       } else {
         activeLessons++;
+        mine.active++;
       }
+    }
+    if (userHasStarted) {
+      people.push([user.userId, userCompleted, mine.within, mine.over, mine.extended, mine.exWithin, mine.exOver, +mine.durSum.toFixed(2), mine.durN, mine.active]);
     }
 
     if (isLearner) {
@@ -1639,7 +1669,7 @@ export async function computeLessonStats() {
     ? +(durations.reduce((a, b) => a + b, 0) / durations.length).toFixed(1)
     : null;
 
-  return {
+  const stats = {
     totalCompletions,
     withinTarget,
     overTarget,
@@ -1659,12 +1689,40 @@ export async function computeLessonStats() {
     pctCompletedHalf: activeLearners > 0 ? +((learnersCompletedHalf / activeLearners) * 100).toFixed(1) : null,
     targetStartedPct: 90,
     targetCompletedHalfPct: 50,
+    // The same for everyone; the dashboard needs it to add up a filtered group.
+    lessonsAvailable,
   };
+  return { stats, people };
+}
+
+/** Saves the per-person rows beside the cache, stamped with its computedAt (a reader ignores rows from another run). */
+async function savePeopleRows(people, computedAt) {
+  const chunks = Math.max(1, Math.ceil(people.length / PEOPLE_CHUNK));
+  for (let n = 0; n < chunks; n++) {
+    const key = `lessons:people:${n}`;
+    const data = { computedAt, rows: people.slice(n * PEOPLE_CHUNK, (n + 1) * PEOPLE_CHUNK) };
+    const cur = await db.getSyncData(STATS_PARTITION, key).catch(() => null);
+    await db.putSyncData(STATS_PARTITION, key, data, cur?.version || 0).catch(async (err) => {
+      if (err?.name !== 'ConditionalCheckFailedException') throw err;
+      const again = await db.getSyncData(STATS_PARTITION, key);
+      await db.putSyncData(STATS_PARTITION, key, data, again?.version || 0);
+    });
+  }
+}
+
+/** The per-person rows from the run that made `computedAt`, or null when there are none (a cache from before rows were saved). */
+export async function loadPeopleRows(computedAt) {
+  const items = await db.getSyncDataByPrefix(STATS_PARTITION, 'lessons:people:').catch(() => []);
+  const mine = (items || []).filter((i) => i?.data?.computedAt === computedAt);
+  if (!mine.length) return null;
+  return mine.sort((a, b) => Number(a.dataKey.split(':').pop()) - Number(b.dataKey.split(':').pop())).flatMap((i) => i.data.rows || []);
 }
 
 export async function recomputeAndCacheLessonStats() {
-  const stats = await computeLessonStats();
+  const { stats, people } = await computeLessonStatsWithPeople();
   const computedAt = new Date().toISOString();
+  // Rows first: a reader that sees the new cache finds its rows.
+  await savePeopleRows(people, computedAt).catch((err) => logger.warn('stats_people_save_failed', { error: String(err?.message || err) }));
   // Written without `refreshingAt`, which clears the marker below.
   const cur = await db.getSyncData('_system', 'stats:lessons').catch(() => null);
   await db.putSyncData('_system', 'stats:lessons', { computedAt, stats }, cur?.version || 0).catch(async (err) => {
@@ -1696,12 +1754,19 @@ async function refreshInBackground(cached) {
 }
 
 admin.get('/v1/admin/stats/lessons', async (c) => {
-  const force = new URL(c.req.url).searchParams.get('refresh') === '1';
+  const params = new URL(c.req.url).searchParams;
+  const force = params.get('refresh') === '1';
+  // `?include=people`: each person's share too (PEOPLE_COLUMNS), so the
+  // dashboard can count only the people an admin filters to. `people` is null
+  // when the cache predates per-person rows; the next refresh adds them.
+  const withPeople = async (body) => (params.get('include') === 'people'
+    ? { ...body, peopleColumns: PEOPLE_COLUMNS, people: await loadPeopleRows(body.computedAt) }
+    : body);
   if (!force) {
     const cached = await db.getSyncData('_system', 'stats:lessons');
     const status = classifyCache(cached);
     if (status === 'fresh') {
-      return c.json({ ...cached.data.stats, computedAt: cached.data.computedAt });
+      return c.json(await withPeople({ ...cached.data.stats, computedAt: cached.data.computedAt }));
     }
     // Stale or expired: serve what's there and refresh in the background. A
     // synchronous recompute walks every learner and would time out the
@@ -1710,11 +1775,11 @@ admin.get('/v1/admin/stats/lessons', async (c) => {
     // cache, computes on the request.
     if (cached?.data?.stats && (status === 'stale' || canRefreshAsync())) {
       await refreshInBackground(cached);
-      return c.json({ ...cached.data.stats, computedAt: cached.data.computedAt, ...(status === 'expired' ? { stale: true } : {}) });
+      return c.json(await withPeople({ ...cached.data.stats, computedAt: cached.data.computedAt, ...(status === 'expired' ? { stale: true } : {}) }));
     }
   }
   const { computedAt, stats } = await recomputeAndCacheLessonStats();
-  return c.json({ ...stats, computedAt });
+  return c.json(await withPeople({ ...stats, computedAt }));
 });
 
 // GET /v1/admin/users/:userId/stats — per-user activity metrics for the

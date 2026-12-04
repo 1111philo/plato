@@ -79,4 +79,22 @@ describe('usersCsvRows', () => {
     assert.ok(csv.startsWith('Email,First Name,Last Name,Username,Group,Role,Status,Date Added,"Org, Name",Phone,User ID\r\n'));
     assert.ok(csv.includes(",'+1 555 0100"));
   });
+
+  it('exports only the chosen columns, in the table\'s order', () => {
+    const rows = usersCsvRows(items, fields, null, ['name', 'role', 'field:fld_org', 'email', 'actions']);
+    assert.deepEqual(rows[0], ['First Name', 'Last Name', 'Role', 'Status', 'Org, Name', 'Email'], 'Actions is not data');
+    assert.deepEqual(rows[1], ['Ada', 'King', 'admin', 'User', 'UIC', 'a@x.com']);
+    assert.equal(toCsv([rows[3]]), ',,,Invited,,i@x.com', 'missing values export blank');
+    assert.equal(rows.length, items.length + 1);
+  });
+
+  it('exports completion, last active and Slack for accounts only, and Sign-in only with single sign-on', () => {
+    const user = { ...items[0], _user: { userId: 'usr_a1', lessonsCompleted: 3, lessonsAvailable: 8, lastActiveAt: '2026-11-30T12:00:00Z', slackUserId: 'U1', hasPassword: true } };
+    const [header, row, wl] = usersCsvRows([user, items[1]], fields, null, ['completed', 'lastActive', 'slack', 'signin', 'userId']);
+    assert.deepEqual(header, ['Lessons Completed', 'Lessons Available', 'Last Active', 'Slack', 'User ID']);
+    assert.deepEqual(row, [3, 8, '2026-11-30', 'Linked', 'usr_a1']);
+    assert.deepEqual(wl, ['', '', '', '', '']);
+    const withSso = usersCsvRows([user], fields, { providers: [] }, ['signin']);
+    assert.deepEqual(withSso, [['Sign-in'], ['Password']]);
+  });
 });

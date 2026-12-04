@@ -25,8 +25,11 @@ export default function FiltersMenu({ facets, filters, onChange }) {
   return (
     <DropdownMenuRadix.Root modal={false} onOpenChange={(open) => { if (!open) setQuery(''); }}>
       <DropdownMenuRadix.Trigger asChild>
-        <Button variant="outline" aria-label={count ? `Filters, ${count} on` : 'Filters'}>
-          Filters{count ? <span aria-hidden="true" className="ml-1 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{count}</span> : null}
+        {/* The name is the visible text ("Filters 2") plus " on" for screen
+            readers: an aria-label of "Filters, 2 on" didn't contain what's
+            shown, which axe flags (label-content-name-mismatch). */}
+        <Button variant="outline">
+          Filters{count ? <>{' '}<span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{count}</span><span className="sr-only"> on</span></> : null}
         </Button>
       </DropdownMenuRadix.Trigger>
       <DropdownMenuRadix.Portal>

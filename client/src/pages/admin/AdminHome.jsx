@@ -1,5 +1,5 @@
 import { Brand } from '../../components/Brand.jsx';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { can, normalizeRole } from '../../lib/permissions.js';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { Link } from 'react-router-dom';
@@ -7,6 +7,10 @@ import { adminApi } from './adminApi.js';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MINS_PER_EXCHANGE } from '@/lib/constants.js';
+import FiltersMenu from './FiltersMenu.jsx';
+import { buildFacets, matchesFilters, describeFilters, activeFilterCount } from '../../lib/userFilters.js';
+import { statsForPeople, savedFiltersFor } from '../../lib/dashboardStats.js';
+import { getPreferences, savePreferences } from '../../../js/storage.js';
 
 function formatRelativeTime(iso) {
   if (!iso) return null;
@@ -245,8 +249,10 @@ function PacingSection({ stats }) {
 }
 
 export default function AdminHome() {
-  const [activeCount, setActiveCount] = useState(0);
-  const [pendingCount, setPendingCount] = useState(0);
+  const [users, setUsers] = useState([]);
+  const [invites, setInvites] = useState([]);
+  const [groups, setGroups] = useState([]);
+  const [userFields, setUserFields] = useState([]);
   const [hasKB, setHasKB] = useState(true);
   const { user } = useAuth();
   // Educators can't read the KB (Customizer is admin/tester only, #435).
@@ -254,9 +260,17 @@ export default function AdminHome() {
   const [lessonStats, setLessonStats] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshAnnounce, setRefreshAnnounce] = useState('');
+  // The people filters (the Users page's), saved in this admin's own
+  // preferences so the dashboard opens the same way next time, on any device.
+  // Never shared with other admins.
+  const [filters, setFilters] = useState({});
+  const [savedFilters, setSavedFilters] = useState(null);
+  const prefsRef = useRef(null);
 
+  // `include=people`: each person's share, so a filtered dashboard can count
+  // only the people who match (lib/dashboardStats.js).
   const loadStats = useCallback(async ({ force = false } = {}) => {
-    const path = force ? '/v1/admin/stats/lessons?refresh=1' : '/v1/admin/stats/lessons';
+    const path = `/v1/admin/stats/lessons?include=people${force ? '&refresh=1' : ''}`;
     return adminApi('GET', path);
   }, []);
 
@@ -268,14 +282,55 @@ export default function AdminHome() {
       // Optional: an Educator's 403 here must not blank the whole dashboard.
       canSeeKB ? adminApi('GET', '/v1/admin/knowledge-base').catch(() => null) : Promise.resolve(null),
       loadStats(),
-    ]).then(([users, invites, kb, stats]) => {
-      // Matches the Users page "Active" filter: learners only, not staff.
-      setActiveCount(Array.isArray(users) ? users.filter((u) => normalizeRole(u.role) === 'learner').length : 0);
-      setPendingCount(Array.isArray(invites) ? invites.filter(i => i.status === 'pending').length : 0);
+      adminApi('GET', '/v1/admin/settings').catch(() => null),
+      getPreferences().catch(() => null),
+    ]).then(([usersRes, invitesRes, kb, stats, settings, prefs]) => {
+      setUsers(Array.isArray(usersRes) ? usersRes : []);
+      setInvites(Array.isArray(invitesRes) ? invitesRes.filter((i) => i.status === 'pending') : []);
       setHasKB(!canSeeKB || !!kb?.content);
       setLessonStats(stats);
+      setGroups(settings?.userGroups || []);
+      setUserFields(Array.isArray(settings?.userFields) ? settings.userFields : []);
+      prefsRef.current = prefs || {};
+      setSavedFilters(prefs?.dashboardFilters || {});
     }).catch(() => {});
   }, [loadStats, canSeeKB]);
+
+  // The people the filters choose from, shaped as the Users page shapes them
+  // (lib/userFilters.js): accounts and pending invites.
+  const items = useMemo(() => [
+    ...users.map((u) => ({ _type: 'user', _key: u.userId, userGroup: u.userGroup, role: u.role, customFields: u.customFields || {}, _user: u })),
+    ...invites.map((i) => ({ _type: 'invite', _key: i.inviteToken, userGroup: i.userGroup || null, role: null, customFields: i.customFields || null, _invite: i })),
+  ], [users, invites]);
+  const facets = useMemo(() => buildFacets({ items, groups, userFields, filters })
+    // No wait list on the dashboard: it counts accounts and invites.
+    .map((f) => (f.key === 'status' ? { ...f, options: f.options.filter((o) => o.value !== 'waitlist' && o.value !== 'verified') } : f)), [items, groups, userFields, filters]);
+
+  // The saved filters, once, when everything has loaded; values that no
+  // longer exist (a deleted group) are dropped.
+  useEffect(() => {
+    if (savedFilters && facets.length) { setFilters(savedFiltersFor(savedFilters, facets)); setSavedFilters(null); }
+  }, [savedFilters, facets]);
+
+  function changeFilters(next) {
+    setFilters(next);
+    const prefs = { ...(prefsRef.current || {}), dashboardFilters: next };
+    prefsRef.current = prefs;
+    savePreferences(prefs).catch(() => {});
+  }
+
+  const filtered = activeFilterCount(filters) > 0;
+  const matching = useMemo(() => items.filter((i) => matchesFilters(i, filters, facets)), [items, filters, facets]);
+  const matchingUsers = matching.filter((i) => i._type === 'user');
+  const matchingIds = new Set(matchingUsers.map((i) => i._key));
+  // Matches the Users page "Active" filter: learners only, not staff.
+  const learnerIds = matchingUsers.filter((i) => normalizeRole(i.role) === 'learner').map((i) => i._key);
+  const activeCount = learnerIds.length;
+  const pendingCount = matching.filter((i) => i._type === 'invite').length;
+  // A cache from before per-person rows can't be filtered until it's refreshed.
+  const canFilterStats = !!lessonStats?.people;
+  const shownStats = lessonStats && (!filtered ? lessonStats : canFilterStats ? statsForPeople(lessonStats, (id) => matchingIds.has(id), learnerIds) : null);
+  const chips = describeFilters(filters, facets);
 
   // Re-render the "Last updated" string every 30s so it stays accurate without
   // a refetch.
@@ -336,6 +391,25 @@ export default function AdminHome() {
         </Link>
       )}
 
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <FiltersMenu facets={facets} filters={filters} onChange={changeFilters} />
+        <span className="text-sm text-muted-foreground" role="status" aria-live="polite">
+          {`Counting ${matchingUsers.length} of ${users.length} people`}
+        </span>
+      </div>
+      {chips.length > 0 && (
+        <ul className="flex flex-wrap items-center gap-2 mb-4" aria-label="Filters on">
+          {chips.map((chip) => (
+            <li key={chip.key} className="inline-flex items-center gap-1 rounded-full border bg-muted/50 px-3 py-1 text-xs">
+              <span><span className="font-medium">{chip.label}:</span> {chip.values.join(', ')}</span>
+              <button type="button" className="ml-1 leading-none hover:opacity-70" aria-label={`Remove the ${chip.label} filter`}
+                onClick={() => changeFilters({ ...filters, [chip.key]: [] })}>&times;</button>
+            </li>
+          ))}
+          <li><Button variant="ghost" size="xs" onClick={() => changeFilters({})}>Clear all</Button></li>
+        </ul>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Link to="/plato/users" className="no-underline">
           <Card className="hover:ring-2 hover:ring-primary/30 transition-shadow cursor-pointer">
@@ -355,8 +429,11 @@ export default function AdminHome() {
         </Link>
       </div>
 
-      {lessonStats && <LearnerEngagementSection stats={lessonStats} />}
-      {lessonStats && <PacingSection stats={lessonStats} />}
+      {filtered && lessonStats && !canFilterStats && (
+        <p className="mt-8 text-sm text-muted-foreground">Lesson stats for these filters show after the next refresh. Select Refresh to update them now.</p>
+      )}
+      {shownStats && <LearnerEngagementSection stats={shownStats} />}
+      {shownStats && <PacingSection stats={shownStats} />}
     </div>
   );
 }
