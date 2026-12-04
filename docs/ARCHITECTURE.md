@@ -2186,9 +2186,13 @@ rate-limited call waited until the Lambda timed out at 120 s (prod alarms,
 
 **Admin → Users.** Search matches custom field values too. A field filter
 (field + Has a value / Empty / a specific dropdown option) narrows the list
-and adds a column with that field's values. **Download CSV** (#382) exports
-the list as shown (current filter, search, and sort) with one column per
-custom field (`client/src/lib/csv.js`). Cells that start with `= + - @` or a
+and adds a column with that field's values. **Download CSV** (#382), next to
+Columns, exports the list as shown: the current filters, search and sort, and
+only the columns chosen in Columns, in their order (`client/src/lib/csv.js`;
+Name exports as First Name and Last Name, Role as Role and Status, and
+Completed as Lessons Completed and Lessons Available). With nothing filtered
+or searched, that's everyone. The count beside it always reads "X of Y
+people". Cells that start with `= + - @` or a
 tab/CR get a leading `'` so spreadsheets treat them as text: names and
 answers arrive from the public wait-list form, so a formula there would be
 attacker-controlled (CSV injection). Dates are ISO; the file has a UTF-8 BOM

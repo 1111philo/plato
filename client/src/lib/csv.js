@@ -24,14 +24,58 @@ import { signInMethods } from './signIn.js';
 
 const TYPE_LABELS = { user: 'User', invite: 'Invited', waitlist: 'Wait List' };
 
+const isoDate = (v) => (v ? new Date(v).toISOString().slice(0, 10) : '');
+
+/**
+ * What each Admin → Users table column exports as: header(s) and value(s)
+ * per row. The Name column is two columns (first, last), and Role carries the
+ * row's Status, as the table shows status in that column.
+ */
+const CSV_COLUMNS = {
+  name: { headers: ['First Name', 'Last Name'], values: (i) => [i.firstName, i.lastName] },
+  email: { headers: ['Email'], values: (i) => [i.email] },
+  username: { headers: ['Username'], values: (i) => [i.username] },
+  group: { headers: ['Group'], values: (i) => [i.userGroup] },
+  role: { headers: ['Role', 'Status'], values: (i) => [i.role, TYPE_LABELS[i._type] || i._type] },
+  completed: {
+    headers: ['Lessons Completed', 'Lessons Available'],
+    values: (i) => (i._type === 'user' && typeof i._user?.lessonsCompleted === 'number' ? [i._user.lessonsCompleted, i._user.lessonsAvailable ?? ''] : ['', '']),
+  },
+  lastActive: { headers: ['Last Active'], values: (i) => [i._type === 'user' ? isoDate(i._user?.lastActiveAt) : ''] },
+  date: { headers: ['Date Added'], values: (i) => [isoDate(i.createdAt)] },
+  slack: { headers: ['Slack'], values: (i) => [i._type === 'user' && i._user?.slackUserId ? 'Linked' : ''] },
+  userId: { headers: ['User ID'], values: (i) => [i._user?.userId || ''] },
+};
+
+/**
+ * Rows for the columns the admin has chosen, in the table's order
+ * (`columns`: the table's visible column ids; ones that aren't data, like
+ * Actions, are skipped). Custom fields are `field:<id>`; `signin` needs `sso`.
+ */
+function chosenColumnsRows(items, userFields, sso, columns) {
+  const cols = columns.map((id) => {
+    if (CSV_COLUMNS[id]) return CSV_COLUMNS[id];
+    if (id.startsWith('field:')) {
+      const f = userFields.find((x) => `field:${x.id}` === id);
+      return f ? { headers: [f.label], values: (i) => [i.customFields?.[f.id] ?? ''] } : null;
+    }
+    if (id === 'signin' && sso) return { headers: ['Sign-in'], values: (i) => [i._type === 'user' ? signInMethods(i._user, sso.providers).join(' + ') : ''] };
+    return null;
+  }).filter(Boolean);
+  return [cols.flatMap((c) => c.headers), ...items.map((i) => cols.flatMap((c) => c.values(i)))];
+}
+
 /**
  * Rows for the Admin → Users list as shown (current filter, search, sort).
- * `items` are AdminUsers' combinedList wrappers; one column per custom field,
- * in field order. Dates are ISO (YYYY-MM-DD), not the admin's locale format.
- * `sso` (`{ providers }`), passed when single sign-on is in play, adds a
- * Sign-in column before User ID: "Password", the provider's name, or both.
+ * `items` are AdminUsers' combinedList wrappers. Dates are ISO (YYYY-MM-DD),
+ * not the admin's locale format. With `columns` (the table's visible column
+ * ids, in order), only those columns are exported. Without, every column:
+ * one per custom field in field order, and `sso` (`{ providers }`), passed
+ * when single sign-on is in play, adds Sign-in before User ID ("Password",
+ * the provider's name, or both).
  */
-export function usersCsvRows(items, userFields, sso = null) {
+export function usersCsvRows(items, userFields, sso = null, columns = null) {
+  if (columns) return chosenColumnsRows(items, userFields, sso, columns);
   // User ID (#386): the immutable account id, a stable key for research
   // exports. Last, after the custom fields.
   const header = ['Email', 'First Name', 'Last Name', 'Username', 'Group', 'Role', 'Status', 'Date Added', ...userFields.map((f) => f.label), ...(sso ? ['Sign-in'] : []), 'User ID'];
