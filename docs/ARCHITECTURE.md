@@ -1059,6 +1059,16 @@ Hook handler (`server/index.js`) orchestrates the pipeline, returns enrichment
 data or `null`. SSRF defense: all fetched URLs validated against `ALLOWED_HOSTS`
 (`developer.wordpress.org`, `make.wordpress.org`, `api.github.com`).
 
+### GitHub Pages Info plugin
+
+The same three steps (`plugins/github-pages-info/`), for courses published on
+GitHub Pages: the planner enriches lessons where the learner works on GitHub,
+the executor searches GitHub Docs (`docs.github.com`) and GitHub Skills courses
+(`api.github.com`, `org:skills`), and the synthesizer writes a short note on the
+steps, where they are in GitHub's interface, and the mistakes beginners make.
+At most 3 searches per lesson start; GitHub's unauthenticated search limit (10 a
+minute per IP) fails open. See `plugins/github-pages-info/CLAUDE.md`.
+
 ### Design invariants
 
 - **Fail-open, always.** Enrichment errors (planner fails, executor times out,

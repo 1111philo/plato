@@ -146,6 +146,18 @@ The Phase 2 SDK will add `db.putUserMeta` / `db.getUserMeta` and the `userCreate
 | `defaultEnabled: true` for plugins this repo ships on by default | Slack |
 | Auto-rendered form when no custom panel needed | hello-world (alternate path) |
 
+## github-pages-info (lesson enrichment for courses on GitHub Pages)
+
+Located at `plugins/github-pages-info/`. The wordpress-info pattern, tuned to
+courses whose materials are published on GitHub Pages and to lessons where
+learners work on GitHub (Markdown, repositories, pull requests, Pages, Actions):
+
+- **Planner**: enriches only when the learner *does* something on GitHub in the lesson; 1-3 searches phrased like GitHub Docs titles
+- **Sources**: GitHub Docs search (`docs.github.com/api/search/v1`, public, `client_name=plato`) and GitHub Skills courses (`api.github.com/search/repositories`, `org:skills`). GitHub code search isn't used because it needs a token.
+- **Synthesizer**: steps and where they are in GitHub's interface, the naming rules that trip beginners up, the Markdown the lesson needs, one GitHub Skills course if one fits
+- **Limits**: at most 3 searches per lesson start; GitHub's unauthenticated search allows 10 a minute per server IP, and a 403 there fails open
+- **Tests**: `plugins/github-pages-info/server/query-executor.test.js` (allowlist, parsers) and `server/tests/routes/github-pages-info.test.js` (through the real lesson-started route, run by CI)
+
 ## wordpress-info (lesson enrichment reference implementation)
 
 Located at `plugins/wordpress-info/`. Demonstrates:
