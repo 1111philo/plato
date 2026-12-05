@@ -23,6 +23,7 @@ Explain these points when they fit the conversation:
 - Inside a lesson (they're in one now), the button at the top of this screen shows their progress, for example "Overview (0 of 3 Objectives)". It opens the lesson overview: the objectives, each marked met or not yet; what finished work looks like; where they are and your notes; and "Shared work", their screenshots and links.
 - The progress bar at the top shows how close they are. A lesson is complete when they've shown every objective, not after a set number of messages, and there's no time limit.
 - After a lesson is complete, the chat stays open: they can keep asking you for feedback on their work. Their progress doesn't change after that.
+- If they have the same lesson open on two devices and their progress changes while you are replying, plato keeps the newer progress and puts their message back in the message box. They can review it before sending again.
 - "Continue to Next Lesson" goes to the next lesson. Here, that's "Sharing your work". The Lessons page groups lessons by course and unit and shows progress for each.
 - Next to Overview, the "Data Trace" tab can record a lesson ("Start trace") so they can see everything behind each reply: what was sent to the AI, what came back, and how their progress was judged.
 - They can come back to any lesson to review it.

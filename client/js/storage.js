@@ -184,7 +184,7 @@ function runWrite(syncKey, write, previous) {
 }
 
 /** Write through immediately and report whether the save reached the server. */
-export async function putSyncData(syncKey, data, { merge, expectedVersion } = {}) {
+async function putSyncDataDetailed(syncKey, data, { merge, expectedVersion } = {}) {
   const previous = _writes.get(syncKey);
   const write = {
     input: data, data: structuredClone(data), version: expectedVersion ?? _versions.get(syncKey) ?? 0,
@@ -192,8 +192,11 @@ export async function putSyncData(syncKey, data, { merge, expectedVersion } = {}
   };
   _cache.set(syncKey, data);
   _writes.set(syncKey, write);
-  const result = await runWrite(syncKey, write, previous);
-  return result.ok;
+  return runWrite(syncKey, write, previous);
+}
+
+export async function putSyncData(syncKey, data, options) {
+  return (await putSyncDataDetailed(syncKey, data, options)).ok;
 }
 
 /** One background retry of a failed save, using its original precondition. */
@@ -256,6 +259,20 @@ export async function getLessonKB(lessonId) {
   return fetchSyncData(`lessonKB:${lessonId}`);
 }
 
+async function syncSnapshot(key) {
+  await fetchSyncData(key);
+  return { data: _cache.get(key) ?? null, version: _versions.get(key) || 0 };
+}
+
+export function getLessonKBSnapshot(lessonId) {
+  return syncSnapshot(`lessonKB:${lessonId}`);
+}
+
+// A coach turn needs the outcome of its own write, even if another save is queued.
+export function saveLessonKBAtVersion(lessonId, kb, expectedVersion) {
+  return putSyncDataDetailed(`lessonKB:${lessonId}`, kb, { expectedVersion });
+}
+
 export async function saveLessonKB(lessonId, kb) {
   return putSyncData(`lessonKB:${lessonId}`, kb);
 }
@@ -274,10 +291,8 @@ export async function getCourseProgress(courseId) {
 }
 
 /** Capture the unit note and revision together before asking the model. */
-export async function getCourseProgressSnapshot(courseId) {
-  const key = `courseProgress:${courseId}`;
-  await fetchSyncData(key);
-  return { data: _cache.get(key) ?? null, version: _versions.get(key) || 0 };
+export function getCourseProgressSnapshot(courseId) {
+  return syncSnapshot(`courseProgress:${courseId}`);
 }
 
 export async function saveCourseProgress(courseId, progress, expectedVersion) {
@@ -380,6 +395,10 @@ export async function getLessonMessages(lessonId) {
   return Array.isArray(data) ? data : [];
 }
 
+export function getLessonMessagesSnapshot(lessonId) {
+  return syncSnapshot(`messages:${lessonId}`);
+}
+
 export async function saveLessonMessages(lessonId, msgs) {
   const key = `messages:${lessonId}`;
   if (!_cache.has(key)) await getLessonMessages(lessonId);
@@ -445,8 +464,8 @@ export function conversationTooLong(lessonId) {
  * lessonEngine to rewrite a record with images extracted into their own
  * `screenshot:*` records. Returns putSyncData's durability boolean.
  */
-export async function replaceLessonMessages(lessonId, msgs) {
-  return putSyncData(`messages:${lessonId}`, msgs);
+export async function replaceLessonMessages(lessonId, msgs, expectedVersion) {
+  return putSyncData(`messages:${lessonId}`, msgs, { expectedVersion });
 }
 
 export async function clearLessonMessages(lessonId) {

@@ -453,6 +453,13 @@ is its own `screenshot:<key>` record, and the message stores only
   completed lesson IDs. A conflicting whole-record replacement leaves the
   server copy intact and reports an unsuccessful save. A delayed retry keeps
   the payload and version from its original request.
+- Coach turns save progress against the lesson revision used to build their
+  context. The opener keeps its initial save's revision while the coach
+  writes. If another tab advances the lesson, a conflicting turn stops before
+  appending its reply or updating the learner profile or unit. The chat
+  refreshes the lesson and restores the learner’s text and attachments in the
+  composer. Legacy image migration also pins the conversation revision while
+  it saves screenshots, so a later reply survives a conflicting migration.
 - **One write per save (#451 scale review H2).** The `save*` helpers in
   `client/js/storage.js` PUT directly and return that boolean. A caller hands
   it to `syncIfUnsaved(saved, key)` (`client/src/lib/syncDebounce.js`), which
