@@ -9,7 +9,7 @@ The combined candidate `7097d65` already passed 671 client tests, 1,013 server t
 **Owner:** evaluation tooling contributor on [draft #651](https://github.com/1111philo/plato/pull/651). This can start immediately, alongside arranging the runner in step 2.
 
 - [x] The [comparison runner and tests](../../../scripts/qwen-getting-started-comparison/README.md) are included with the plan. Its default output goes under the tooling checkout’s ignored `evals/scratch/` directory. The fixture retains the predeclared H3 scoring rubric.
-- [ ] From a fresh clone, use the worktree setup in the [original plan](2026-12-04-getting-started-follow-up.md). In the #651 worktree run the following after installing the profile checkout’s server dependencies. Use Node 24 and a new output directory for this rehearsal.
+- [x] Rehearsed from a fresh upstream clone on Ubuntu with Node 24.18.1. All 17 runner and profile tests passed. To repeat the rehearsal, use the [worktree setup instructions](../../../scripts/qwen-getting-started-comparison/README.md#set-up-from-a-fresh-clone), then run these commands in the #651 worktree with a fresh output directory.
 
 ```sh
 npm --prefix ../plato-gs-profile/server ci
@@ -21,7 +21,7 @@ node scripts/qwen-getting-started-comparison/run.mjs --mode scripted --lane all 
   --out evals/scratch/gs-scripted-rehearsal
 ```
 
-- [ ] Read the manifest and results. The baseline, grading and profile revisions must be `d69d149`, `6e1a602` and `e7c3726`, respectively. Confirm all **55** planned records exist, with zero missing trials and zero execution errors. Inspect the expected scripted grading, screenshot-hold and removal outcomes. A zero exit status alone also permits an incorrect model decision. Commit the reviewed tooling and README to #651.
+- [x] Verified all **55** trial records from the [scripted runner at `ba020f6`](https://github.com/henryperkins/plato/commit/ba020f6b44df42d8a44f0e14c1a71934d5fd83e9). The baseline (`d69d149`), grading (`6e1a602`) and profile (`e7c3726`) checkouts made 172 scripted calls with zero missing trials or execution errors. All 24 grading decisions matched the fixtures. The baseline completed the screenshot lesson on the second text turn, and the grading change waited for the screenshot on turn three. Profile deletion persisted in 0/5 baseline trials and 5/5 profile-change trials. Both preservation controls passed 5/5.
 
 ## 2. Run the live evaluations on their own commits
 
