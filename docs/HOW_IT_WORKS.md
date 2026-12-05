@@ -148,7 +148,7 @@ The model suggests; **plato**’s code decides what is recorded. These apply wha
 - **`openerCap`** The opening message can’t finish a lesson: its score is capped at 9.
 - **`cappedAt9`** A score of 10 completes the lesson only when every objective is checked off. Until then it is recorded as 9.
 - **`heldAt8`** The coach scored 10, but the Assessor couldn’t find every objective in the learner’s own words. Completion was held and the score recorded as at most 8.
-- **`imageRequired`** The lesson requires a screenshot or image. Completion was held and the score capped at 8 until you share one.
+- **`imageRequired`** The lesson requires a screenshot or image. Completion was held and the score capped at 8 until the learner shares one.
 - **`objectivesNotBackedUp`** The coach checked off an objective the Assessor couldn’t back up with the learner’s own words, so it wasn’t checked off.
 - **`checkFailedNothingCounted`** The Assessor couldn’t run this turn, so nothing new was checked off and a completion waits for the next turn.
 - **`checkFailedTwiceGradingStood`** The Assessor couldn’t run on two completing turns in a row, so the coach’s grading was accepted.

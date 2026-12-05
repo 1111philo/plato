@@ -179,7 +179,7 @@ export const RULES = Object.freeze({
   openerCap: `The opening message can’t finish a lesson: its score is capped at ${MAX_PROGRESS - 1}.`,
   cappedAt9: `A score of ${MAX_PROGRESS} completes the lesson only when every objective is checked off. Until then it is recorded as ${MAX_PROGRESS - 1}.`,
   heldAt8: `The coach scored ${MAX_PROGRESS}, but the ${N.assessor} couldn’t find every objective in the learner’s own words. Completion was held and the score recorded as at most ${HELD_PROGRESS}.`,
-  imageRequired: `The lesson requires a screenshot or image. Completion was held and the score capped at ${HELD_PROGRESS} until you share one.`,
+  imageRequired: `The lesson requires a screenshot or image. Completion was held and the score capped at ${HELD_PROGRESS} until the learner shares one.`,
   objectivesNotBackedUp: `The coach checked off an objective the ${N.assessor} couldn’t back up with the learner’s own words, so it wasn’t checked off.`,
   checkFailedNothingCounted: `The ${N.assessor} couldn’t run this turn, so nothing new was checked off and a completion waits for the next turn.`,
   checkFailedTwiceGradingStood: `The ${N.assessor} couldn’t run on two completing turns in a row, so the coach’s grading was accepted.`,
