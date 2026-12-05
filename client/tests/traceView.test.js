@@ -99,7 +99,8 @@ describe('describeTrace', () => {
     // A held completion: on what the check changed, and on the score.
     assert.equal(noted(held).find((s) => s.type === 'verdictApplied').note.kind, 'changed');
     assert.match(noted(held).find((s) => s.type === 'verdictApplied').note.text, /held the lesson open/);
-    assert.ok(held.firstSeen && held.saw && held.firstSeen !== held.saw, 'the reply watched first and the one kept are both there');
+    assert.ok(held.firstSeen && held.saw && held.firstSeen !== held.saw, 'the first draft and the displayed reply are both there');
+    assert.equal(held.firstSeenLive, false);
     assert.ok(held.steps.find((s) => s.type === 'applied').rules.some((r) => r.id === 'heldAt8' && /held/.test(r.text)));
     // A cut-off reply: something went wrong, on the reply.
     const reply = noted(cutOff).find((s) => s.type === 'call' && s.part === 'reply');
@@ -220,6 +221,72 @@ describe('describeTrace', () => {
     assert.equal(step.title, 'Something new');
     assert.equal(step.summary, 'what happened: a new thing, count: 3.');
     assert.deepEqual(step.details.map((d) => d.label), ['What happened', 'Count']);
+  });
+
+  it('labels the author’s exemplar and distinguishes the Coach and Assessor inputs', async () => {
+    const { exchanges } = await record(['MOCK_COMPLETE MOCK_UNBACKED My answer.']);
+    const context = exchanges[0].steps.find(s => s.type === 'context');
+    const exemplar = context.details.find(d => d.label === 'What finished work looks like (A person)');
+    assert.equal(exemplar.text, LESSON.exemplar);
+
+    const planned = exchanges[0].steps.find(s => s.type === 'planned');
+    assert.match(planned.summary, /Coach gets the objective wording and descriptions of what counts as evidence/);
+    assert.match(planned.summary, /Assessor gets the objective wording\./);
+    assert.match(planned.means, /Both get the author’s exemplar/);
+    const request = exchanges[1].steps.find(s => s.agent === 'assessor' && s.part === 'request');
+    const message = request.details.find(d => d.label.startsWith('Messages (')).text;
+    const input = JSON.parse(message.slice(message.indexOf('\n') + 1));
+    assert.equal(input.exemplar, LESSON.exemplar);
+    assert.deepEqual(input.objectives, LESSON.learningObjectives.map((objective, i) => ({ n: i + 1, objective })));
+    assert.deepEqual(new Set(input.transcript.map(m => m.by)), new Set(['learner', 'coach']));
+
+    // An Owner that changes the exemplar is recorded verbatim beside the author's original.
+    const different = describeTrace([{ dataKey: 'trace:x:t:1', data: { at: 1, kind: 'start', steps: [
+      { n: 1, type: 'planned', authorExemplar: LESSON.exemplar, fromModel: { exemplar: 'A different example.' } },
+    ] } }]).exchanges[0].steps[0];
+    assert.deepEqual(different.details.find(d => d.text === 'A different example.'), {
+      label: 'Exemplar returned by the Lesson Owner', text: 'A different example.',
+    });
+  });
+
+  it('keeps older streamed replacements separate from drafts checked before display', () => {
+    for (const [fields, live] of [[{ firstStreamed: 'Draft' }, true], [{ firstReply: 'Draft', streamedLive: false }, false]]) {
+      const [exchange] = describeTrace([{ dataKey: 'trace:x:t:1', data: { at: 1, kind: 'turn', steps: [
+        { n: 1, type: 'shown', replaced: true, text: 'Final', ...fields },
+      ] } }]).exchanges;
+      assert.equal(exchange.firstSeen, 'Draft');
+      assert.equal(exchange.firstSeenLive, live);
+      assert.equal(exchange.saw, 'Final');
+    }
+    assert.match(STEPS.shown.means, /whether it appeared in the chat/);
+  });
+
+  it('explains save conflicts from both current and older traces', () => {
+    const step = (fields) => describeTrace([{ dataKey: 'trace:x:t:1', data: { at: 1, kind: 'turn', steps: [
+      { n: 1, type: 'save', record: 'messages', conflict: true, ...fields },
+    ] } }]).exchanges[0].steps[0];
+    const kept = step({ ok: false, status: 409, code: 'version_conflict' });
+    assert.match(kept.summary, /kept that copy/);
+    assert.doesNotMatch(kept.summary, /tries once more/);
+    assert.equal(kept.note.kind, 'problem');
+    for (const [resolution, wording] of [['merged', /with the changes/], ['already_saved', /already had this version/]]) {
+      const result = step({ ok: true, resolution });
+      assert.match(result.summary, wording);
+      assert.equal(result.note, null);
+    }
+    assert.match(step({ ok: true }).note.text, /replaced a newer copy/);
+  });
+
+  it('shows a proposed unit note when the write was unconfirmed', () => {
+    const step = (fields) => describeTrace([{ dataKey: 'trace:x:b:1', data: { at: 1, kind: 'followup', steps: [
+      { n: 1, type: 'unitNoteSaved', before: 'Prior', after: 'Candidate', ...fields },
+    ] } }]).orphans[0].steps[0];
+    const unconfirmed = step({ saved: false });
+    assert.match(unconfirmed.summary, /could not confirm that it was saved/);
+    assert.deepEqual(unconfirmed.details, [{ label: 'Proposed unit note', text: 'Candidate' }]);
+    assert.equal(unconfirmed.change, null);
+    assert.equal(unconfirmed.note.kind, 'problem');
+    assert.deepEqual(step({}).change, { before: 'Prior', after: 'Candidate' });
   });
 
   it('downloads as plain text: every turn, who decided, rules, before and after, exact text', async () => {

@@ -10,104 +10,219 @@ import { authenticatedFetch } from './auth.js';
 
 const _cache = new Map();
 const _versions = new Map();
+// Keep the exact payload and expected version while a write is in flight or
+// waiting for a network retry.
+const _writes = new Map();
+const _lastSave = new Map();
+let _session = 0;
+let _refreshing = null;
 
 export function clearCache() {
   _cache.clear();
   _versions.clear();
+  _writes.clear();
+  _lastSave.clear();
+  _session++;
+  _refreshing = null;
 }
 
-/** Used by sync.js loadAll() to bulk-populate the cache from server data. */
 export function _populateCache(syncKey, data, version) {
   _cache.set(syncKey, data);
   _versions.set(syncKey, version);
 }
 
+/** A foreground refresh may overlap a turn's saves and their retries. */
+export async function refreshSyncCache() {
+  // While this snapshot is in flight, leave every locally changing key to
+  // its writer. A logout or newer refresh supersedes the entire snapshot.
+  const touched = new Set();
+  for (const [key, write] of _writes) if (write.inFlight) touched.add(key);
+  _refreshing = touched;
+  try {
+    const res = await authenticatedFetch('/v1/sync');
+    if (!res.ok) return;
+    const items = await res.json();
+    if (_refreshing !== touched) return;
+    const remote = new Map(items.map(item => [item.dataKey, item]));
+    for (const key of new Set([..._cache.keys(), ...remote.keys()])) {
+      if (touched.has(key)) continue;
+      const item = remote.get(key);
+      const write = _writes.get(key);
+      // A previously failed save may still be retried under its original
+      // precondition. Drop an obsolete replacement once a newer row arrives.
+      if (write && (write.merge || write.version === (item?.version ?? 0))) continue;
+      if (!_cache.has(key) && _lastSave.get(key)?.code === 'version_conflict') continue;
+      if (item && item.version < (_versions.get(key) || 0)) continue;
+      _writes.delete(key);
+      if (item) _populateCache(key, item.data, item.version);
+      else { _cache.delete(key); _versions.delete(key); }
+    }
+  } finally {
+    if (_refreshing === touched) _refreshing = null;
+  }
+}
+
 async function fetchSyncData(syncKey) {
   if (_cache.has(syncKey)) return _cache.get(syncKey);
+  const session = _session;
   try {
-    const res = await authenticatedFetch(`/v1/sync/${encodeURIComponent(syncKey)}`);
+    const consistent = _lastSave.get(syncKey)?.code === 'version_conflict';
+    const res = await authenticatedFetch(`/v1/sync/${encodeURIComponent(syncKey)}${consistent ? '?consistent=1' : ''}`);
     if (!res.ok) return null;
     const item = await res.json();
-    _cache.set(syncKey, item.data);
-    _versions.set(syncKey, item.version);
-    return item.data;
+    if (session !== _session) return null;
+    if (!_cache.has(syncKey)) _populateCache(syncKey, item.data, item.version);
+    return _cache.get(syncKey);
   } catch {
     return null;
   }
 }
 
-/**
- * Write data to the server with optimistic locking. Also exported for
- * syncDebounce. Returns `true` if the write reached the server durably,
- * `false` otherwise — callers that need durability (e.g. the legacy-image
- * migration) check this rather than assuming the cache write stuck.
- */
-export async function putSyncData(syncKey, data) {
-  const result = await putSyncDataDetailed(syncKey, data);
-  _lastSave.set(syncKey, result);
-  return result.ok;
-}
-
-// How the latest write of each key went, for a Trace: HTTP status, the
-// server's error code, and whether a version conflict was resolved by writing
-// over the newer copy.
-const _lastSave = new Map();
 export function lastSaveResult(syncKey) { return _lastSave.get(syncKey) || null; }
 
-async function putSyncDataDetailed(syncKey, data) {
-  _cache.set(syncKey, data);
-  const version = _versions.get(syncKey) || 0;
-  const refusal = async (res) => ({ ok: false, status: res.status, code: (await res.json().catch(() => ({})))?.code || null });
+// DynamoDB map attributes may arrive in a different order on a read.
+function sameJson(left, right) {
+  if (left === right) return true;
+  if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false;
+  if (Array.isArray(left) !== Array.isArray(right)) return false;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length
+    && keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]));
+}
+
+async function sendWrite(path, data, version) {
+  return authenticatedFetch(path, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data, version, conditional: true }),
+  });
+}
+
+// Only an operation with a defined merge can be retried against somebody
+// else's revision. A whole-record replacement has no such merge.
+async function attemptWrite(syncKey, write) {
+  const path = `/v1/sync/${encodeURIComponent(syncKey)}`;
+  const conflict = { ok: false, status: 409, conflict: true, code: 'version_conflict' };
   try {
-    const res = await authenticatedFetch(`/v1/sync/${encodeURIComponent(syncKey)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data, version }),
-    });
+    let res = await sendWrite(path, write.data, write.version);
+    if (res.status === 409) {
+      // Never pair the rejected payload with a newly fetched version. Identical
+      // data can already be durable if the original response was lost.
+      const current = await authenticatedFetch(`${path}?consistent=1`);
+      if (!current.ok) return conflict;
+      const item = await current.json();
+      if (!item.version || write.session !== _session) return conflict;
+      if (sameJson(item.data, write.data)) {
+        return { ok: true, status: current.status, conflict: true, resolution: write.resolution || 'already_saved', version: item.version };
+      }
+      const merged = write.merge?.(item.data);
+      if (merged == null) return conflict;
+      write.data = merged;
+      write.version = item.version;
+      write.resolution = 'merged';
+      if (sameJson(merged, item.data)) {
+        return { ok: true, status: current.status, conflict: true, resolution: 'merged', version: item.version };
+      }
+      res = await sendWrite(path, merged, item.version);
+      if (res.status === 409) return conflict;
+    }
     if (res.ok) {
       const result = await res.json();
-      _versions.set(syncKey, result.version);
-      return { ok: true, status: res.status };
-    } else if (res.status === 409) {
-      // Version conflict — fetch latest version and retry once
-      const current = await authenticatedFetch(`/v1/sync/${encodeURIComponent(syncKey)}`);
-      if (current.ok) {
-        const item = await current.json();
-        _versions.set(syncKey, item.version);
-        const retry = await authenticatedFetch(`/v1/sync/${encodeURIComponent(syncKey)}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ data, version: item.version }),
-        });
-        if (retry.ok) {
-          const retryResult = await retry.json();
-          _versions.set(syncKey, retryResult.version);
-          return { ok: true, status: retry.status, conflict: true };
-        }
-      }
-      console.error(`[storage] sync write conflict unresolved for "${syncKey}"`);
-      return { ok: false, status: 409, conflict: true };
-    } else {
-      // A non-OK, non-conflict response means the server rejected the write
-      // (e.g. an oversized item). The cache still holds the data for this
-      // session, but it is NOT durable — surface it instead of losing it
-      // silently, which is how conversation loss went undiagnosed (#193).
-      console.error(`[storage] sync write rejected for "${syncKey}": HTTP ${res.status}`);
-      return refusal(res);
+      return { ok: true, status: res.status, version: result.version, ...(write.resolution && { conflict: true, resolution: write.resolution }) };
     }
+    console.error(`[storage] sync write rejected for "${syncKey}": HTTP ${res.status}`);
+    return { ok: false, status: res.status, code: (await res.json().catch(() => ({})))?.code || null };
   } catch (err) {
-    // Network failure — cache is still updated for this session but the
-    // write did not reach the server. Log so the loss isn't invisible.
     console.error('[storage] sync write failed for %s:', syncKey, err);
     return { ok: false, status: null, code: 'network' };
   }
 }
 
+function runWrite(syncKey, write, previous) {
+  write.inFlight = true;
+  _refreshing?.add(syncKey);
+  write.promise = (async () => {
+    // Two saves in one tab can overlap. Only advance to a preceding local
+    // write's revision if its exact payload landed without a remote merge.
+    if (previous) {
+      const prior = await previous.promise;
+      if (write.followsPrevious && prior.ok) {
+        if (!prior.conflict) {
+          write.version = prior.version;
+        } else {
+          // This edit may have been composed on the optimistic predecessor
+          // before its conflict was resolved. Reapply only its known change.
+          const merged = write.merge?.(previous.data, previous.input);
+          if (merged != null) {
+            write.data = merged;
+            write.version = prior.version;
+            write.resolution = 'merged';
+          }
+        }
+      }
+    }
+    if (write.session !== _session) return { ok: false, code: 'session_changed' };
+    const result = await attemptWrite(syncKey, write);
+    write.inFlight = false;
+    if (write.session !== _session) return { ok: false, code: 'session_changed' };
+    if (_writes.get(syncKey) === write) {
+      _lastSave.set(syncKey, result);
+      if (result.ok) {
+        _populateCache(syncKey, write.data, result.version);
+        _writes.delete(syncKey);
+      } else if (result.conflict) {
+        // The next reader must get the current record and version together.
+        _cache.delete(syncKey);
+        _versions.delete(syncKey);
+        _writes.delete(syncKey);
+        console.error(`[storage] sync write conflict for "${syncKey}"`);
+      }
+    }
+    return result;
+  })();
+  return write.promise;
+}
+
+/** Write through immediately and report whether the save reached the server. */
+export async function putSyncData(syncKey, data, { merge, expectedVersion } = {}) {
+  const previous = _writes.get(syncKey);
+  const write = {
+    input: data, data: structuredClone(data), version: expectedVersion ?? _versions.get(syncKey) ?? 0,
+    followsPrevious: expectedVersion === undefined, merge, session: _session,
+  };
+  _cache.set(syncKey, data);
+  _writes.set(syncKey, write);
+  const result = await runWrite(syncKey, write, previous);
+  return result.ok;
+}
+
+/** One background retry of a failed save, using its original precondition. */
+export async function retrySyncData(syncKey) {
+  const write = _writes.get(syncKey);
+  if (!write) return;
+  const result = await write.promise;
+  if (!result.ok && _writes.get(syncKey) === write) await runWrite(syncKey, write);
+}
+
 async function deleteSyncData(syncKey) {
+  _refreshing?.add(syncKey);
+  const session = _session;
+  const previousSave = _lastSave.get(syncKey);
+  const pending = _writes.get(syncKey)?.promise;
+  _writes.delete(syncKey);
   _cache.delete(syncKey);
   _versions.delete(syncKey);
   try {
+    await pending;
+    if (session !== _session) return;
     await authenticatedFetch(`/v1/sync/${encodeURIComponent(syncKey)}`, { method: 'DELETE' });
+    if (session === _session) {
+      _refreshing?.add(syncKey);
+      if (!_writes.has(syncKey) && _lastSave.get(syncKey) === previousSave) {
+        _cache.delete(syncKey);
+        _versions.delete(syncKey);
+      }
+    }
   } catch { /* best effort */ }
 }
 
@@ -158,8 +273,25 @@ export async function getCourseProgress(courseId) {
   return fetchSyncData(`courseProgress:${courseId}`);
 }
 
-export async function saveCourseProgress(courseId, progress) {
-  return putSyncData(`courseProgress:${courseId}`, progress);
+/** Capture the unit note and revision together before asking the model. */
+export async function getCourseProgressSnapshot(courseId) {
+  const key = `courseProgress:${courseId}`;
+  await fetchSyncData(key);
+  return { data: _cache.get(key) ?? null, version: _versions.get(key) || 0 };
+}
+
+export async function saveCourseProgress(courseId, progress, expectedVersion) {
+  // A concurrent completion was summarized against a different lesson.
+  // Keep that newer note and add only the monotonic completion IDs.
+  function merge(current) {
+    if (!current || !Array.isArray(progress.completedLessonIds)) return null;
+    const priorIds = Array.isArray(current.completedLessonIds) ? current.completedLessonIds : [];
+    return {
+      ...current,
+      completedLessonIds: [...new Set([...priorIds, ...progress.completedLessonIds])],
+    };
+  }
+  return putSyncData(`courseProgress:${courseId}`, progress, { merge, expectedVersion });
 }
 
 export async function getActivityKB(activityId) {
@@ -250,15 +382,33 @@ export async function getLessonMessages(lessonId) {
 
 export async function saveLessonMessages(lessonId, msgs) {
   const key = `messages:${lessonId}`;
-  let all = _cache.get(key);
-  if (!Array.isArray(all)) all = await getLessonMessages(lessonId);
+  if (!_cache.has(key)) await getLessonMessages(lessonId);
+  // Another local append may have landed while the initial read was pending.
+  let all = Array.isArray(_cache.get(key)) ? _cache.get(key) : [];
   const withTimestamps = msgs.map(m => ({ ...m, timestamp: m.timestamp || Date.now() }));
-  all = fitMessages([...all, ...withTimestamps]);
-  _cache.set(key, all);
+  const combined = fitMessages([...all, ...withTimestamps]);
   // Past the budget even after trimming: the server would refuse it (413) on
   // this and every later turn. Don't send it; say why instead.
-  if (byteSize(all) > MESSAGES_BUDGET) return 'too_long';
-  return putSyncData(key, all);
+  if (byteSize(combined) > MESSAGES_BUDGET) {
+    _cache.set(key, combined);
+    return 'too_long';
+  }
+  function merge(current, previousInput) {
+    // When queued behind a known append, the optimistic prefix can become
+    // [first, remote, A] instead of [first, A]. Subsequent remote conflicts
+    // must also check the resolved prefix. An unrelated history still fails.
+    if (previousInput === all) all = current;
+    // Only append onto the same conversation. If another client replaced
+    // or reset its history there is no safe automatic ordering.
+    if (!Array.isArray(current) || current.length < all.length) return null;
+    if (!all.every((message, i) => sameJson(message, current[i]))) return null;
+    const extra = current.slice(all.length);
+    const alreadyAppended = extra.some((_, i) => withTimestamps.every((message, j) => sameJson(message, extra[i + j])));
+    if (alreadyAppended) return current;
+    const merged = fitMessages([...current, ...withTimestamps]);
+    return byteSize(merged) <= MESSAGES_BUDGET ? merged : null;
+  }
+  return putSyncData(key, combined, { merge });
 }
 
 // The conversation is one DynamoDB item (400 KB cap; the server refuses over

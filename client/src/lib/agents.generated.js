@@ -145,7 +145,8 @@ export const AGENTS = Object.freeze({
       "the learner’s profile summary"
     ],
     "writes": [
-      "the objectives and evidence the Coach and the Assessor use",
+      "the objective wording used by the Coach and the Assessor",
+      "descriptions for the Coach of what counts as evidence",
       "a copy of the exemplar",
       "a starting note on where the learner is"
     ]

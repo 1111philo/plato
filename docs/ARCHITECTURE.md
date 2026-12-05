@@ -444,6 +444,15 @@ is its own `screenshot:<key>` record, and the message stores only
   land on the admin's own account).
 - `putSyncData` returns a durability boolean and logs rejected/failed writes
   instead of swallowing them.
+- The client sends `conditional: true` on sync writes. Version zero creates a
+  missing item. A positive version updates only the matching existing item.
+  The single and batch endpoints still accept older clients' upsert requests.
+  After a 409, the client reads the current record consistently. Matching
+  content confirms a lost acknowledgment. A conversation append can be
+  applied to a history with the same prefix, and unit progress can combine
+  completed lesson IDs. A conflicting whole-record replacement leaves the
+  server copy intact and reports an unsuccessful save. A delayed retry keeps
+  the payload and version from its original request.
 - **One write per save (#451 scale review H2).** The `save*` helpers in
   `client/js/storage.js` PUT directly and return that boolean. A caller hands
   it to `syncIfUnsaved(saved, key)` (`client/src/lib/syncDebounce.js`), which
@@ -1371,6 +1380,11 @@ proven, bounded plumbing as `profileSummary`, not a new mechanism.
   `getLessonsInCourse`) and returns an updated summary with a **hard ~600-char
   cap**. This **incremental distillation** — never concatenating all sibling KBs
   — is what keeps both the agent's input and the injected note small.
+  The client records the completed lesson ID even when the agent returns an
+  empty or unreadable summary. In that case the previous summary stays in
+  place. If two devices complete lessons in the same unit concurrently, their
+  completion IDs are combined and the first saved summary takes precedence
+  over a summary generated from an older version.
 - **Inject** — `buildContext` takes an optional 5th `courseProgress` arg and, when
   present, attaches it as `context.unit.progress` (`context.course.progress`
 before #408). `startLesson`/`sendMessage`
@@ -1871,8 +1885,8 @@ The sync route (`completionRefusal` in `server/src/routes/sync.js`, single and
 batch paths) now refuses a write that **transitions** a lessonKB to
 `completed` unless the learner's `messages:<lessonId>` record exists and holds
 at least one coach (`role: 'assistant'`) message. The refusal is a 400 with
-`{ error, code: 'completion_without_conversation' }` (400, not 409: the client
-reads 409 as a version conflict and re-sends), logged as a Tier B warn with no
+`{ error, code: 'completion_without_conversation' }` (409 is reserved for
+version conflicts), logged as a Tier B warn with no
 ids or content. It isn't a completion rule (`applyCoachResponseToKB` still
 owns that); it only says a completion must come from a conversation.
 

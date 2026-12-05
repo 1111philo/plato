@@ -50,7 +50,7 @@ export const CONTEXT_FIELDS = Object.freeze({
   learnerName: { label: 'Your first name', source: 'person', from: 'Your account.' },
   lessonName: { label: 'Lesson name', source: 'person', from: 'The lesson, as its author wrote it.' },
   lessonDescription: { label: 'Lesson description', source: 'person', from: 'The lesson, as its author wrote it.' },
-  exemplar: { label: 'What finished work looks like', source: 'model', from: `The ${N.owner}’s copy of the author’s exemplar, made when the lesson started.` },
+  exemplar: { label: 'What finished work looks like', source: 'person', from: 'The exemplar in the lesson, as its author wrote it.' },
   lessonStatus: { label: 'Lesson status', source: 'code', from: 'Active, or completed.' },
   objectives: { label: 'Objectives and what counts as evidence', source: 'model', from: `The ${N.owner}’s version of the author’s objectives, made when the lesson started.` },
   objectivesMet: { label: 'Objectives checked off so far', source: 'code', from: 'Kept by plato’s code; an objective stays checked off once it is.' },
@@ -114,7 +114,7 @@ export const CHECKS = Object.freeze({
  */
 export const STEPS = Object.freeze({
   lesson: { stage: 'setup', title: 'The lesson', source: 'person', means: 'The lesson as its author wrote it, and when it was last edited.' },
-  planned: { stage: 'setup', title: `The ${N.owner}’s setup`, source: 'model', means: `The ${N.owner}, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the ${N.assessor} use this version, not the author’s wording.` },
+  planned: { stage: 'setup', title: `The ${N.owner}’s setup`, source: 'model', means: `The Coach gets the ${N.owner}’s objective wording and descriptions of what would count as evidence. The ${N.assessor} gets the objective wording and checks it against the learner’s work. Both get the author’s exemplar.` },
   validation: { stage: 'setup', title: `plato checked the ${N.owner}’s setup`, source: 'code', means: `plato’s code checked the setup had everything the coach and the ${N.assessor} need (the exact list is shown). If not, it asked once more and used the second answer.` },
   plugins: { stage: 'setup', title: 'Extra context from plugins', source: 'code', means: 'Plugins the classroom has turned on can add background for the coach when a lesson starts. Each plugin’s own work is listed with it: the AI calls it made, the outside requests it sent, and its notes.' },
   input: { stage: 'sent', title: 'What you sent', source: 'person', means: 'Your message, with any images and attached web pages.' },
@@ -162,10 +162,10 @@ export const STEPS = Object.freeze({
   noteScreened: { stage: 'checked', title: 'A note was held back', source: 'code', means: 'The note read like an instruction rather than information about the learner, so it wasn’t given to the agent.' },
   profileSaved: { stage: 'recorded', title: 'The learner profile was updated', source: 'code', means: 'plato’s code merged the agent’s result into the profile. Your own notes and your lesson lists are kept as they are.' },
   profileUnchanged: { stage: 'recorded', title: 'The learner profile was not changed', source: 'code', means: 'Nothing usable came back, so the profile stayed as it was.' },
-  unitNoteSaved: { stage: 'background', title: 'The unit note was updated', source: 'code', means: 'The short note the coach in this unit’s other lessons will see.' },
-  unitNoteUnchanged: { stage: 'background', title: 'The unit note was not changed', source: 'code', means: 'Nothing usable came back, so the note stayed as it was.' },
+  unitNoteSaved: { stage: 'background', title: 'The unit note was updated', source: 'code', means: 'The updater’s short note for the coach in this unit’s other lessons, and whether plato saved it.' },
+  unitNoteUnchanged: { stage: 'background', title: 'The unit note was not changed', source: 'code', means: 'Why plato kept the existing unit note.' },
   noteChange: { stage: 'sent', title: 'What you did', source: 'person', means: 'A note you added to or removed from your profile in Settings. Notes you add are kept word for word.' },
-  shown: { stage: 'recorded', title: 'What you were shown', source: 'code', means: 'The reply that was kept. If a later reply replaced the first, you watched the first one arrive before it changed.' },
+  shown: { stage: 'recorded', title: 'What you were shown', source: 'code', means: 'The reply you saw in the conversation. When plato replaced a reply, this step also shows the first version and says whether it appeared in the chat.' },
   error: { stage: 'recorded', title: 'This attempt failed', source: 'code', means: 'Nothing from this attempt was saved to the conversation.' },
 });
 

@@ -18,6 +18,7 @@ This is the second of three lessons in the "Getting Started with plato" course. 
 
 Explain these points when they fit the conversation:
 - They answer in the message box at the bottom of the screen. The hint under it shows the shortcut: Ctrl+Enter, or ⌘+Enter on a Mac, by default. In Settings, under Chat, "Send a message with" lets them pick "Enter" instead (then Shift+Enter adds a new line).
+- If Settings says their settings changed elsewhere, have them check which shortcut is selected and choose the one they want again if needed.
 - They can keep typing their next message while you're replying. The Send button waits until your reply finishes; then they send it.
 - "Attach images", the upload-arrow button below the message box, adds up to 4 images to a message. Pasting an image into the message box works too, and it's the same on phones. Images are saved with the lesson and you see them, so they should leave out anything private or sensitive.
 - "Attach a link", the chain-link button, adds up to 3 web pages to a message. plato reads each page and gives you its text for that reply. Only the page's title and address are saved in the chat. A page that needs a sign-in can't be read.

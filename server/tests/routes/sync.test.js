@@ -155,6 +155,59 @@ describe('PUT /v1/sync/:dataKey', () => {
   });
 });
 
+describe('conditional sync writes', () => {
+  it('reads the committed copy when a client checks a version conflict', async () => {
+    db.getUserById = async () => ({ userId: 'usr_test', role: 'user' });
+    const originalGet = db.getSyncData;
+    const reads = [];
+    db.getSyncData = async (_user, _key, options) => {
+      reads.push(options.consistent);
+      return { dataKey: 'preferences', data: {}, version: 2 };
+    };
+    try {
+      const app = new Hono();
+      app.route('/', sync);
+      for (const query of ['', '?consistent=1']) {
+        const res = await authedReq(app, 'GET', '/v1/sync/preferences' + query);
+        assert.equal(res.status, 200);
+      }
+      assert.deepEqual(reads, [false, true]);
+    } finally { db.getSyncData = originalGet; }
+  });
+
+  it('a competing first write cannot replace a record through either endpoint', async () => {
+    const rows = new Map();
+    const originalCreate = db.createSyncData;
+    const originalPut = db.putSyncData;
+    const originalGet = db.getSyncData;
+    db.getUserById = async () => ({ userId: 'usr_test', role: 'user' });
+    db.createSyncData = async (_userId, key, data) => {
+      if (rows.has(key)) throw Object.assign(new Error('exists'), { name: 'ConditionalCheckFailedException' });
+      rows.set(key, { data, version: 1 });
+      return { version: 1 };
+    };
+    db.putSyncData = async () => assert.fail('create-only writes must use an atomic create');
+    db.getSyncData = async (_userId, key) => rows.get(key);
+    const app = new Hono();
+    app.route('/', sync);
+    const first = { dataKey: 'preferences', version: 0, conditional: true, data: { theme: 'first' } };
+    const second = { ...first, data: { theme: 'second' } };
+    try {
+      const created = await authedReq(app, 'PUT', '/v1/sync/batch', { items: [first] });
+      assert.equal((await created.json()).results[0].status, 'ok');
+      const direct = await authedReq(app, 'PUT', '/v1/sync/preferences', second);
+      assert.equal(direct.status, 409);
+      const batch = await authedReq(app, 'PUT', '/v1/sync/batch', { items: [second] });
+      assert.equal((await batch.json()).results[0].status, 'conflict');
+      assert.deepEqual(rows.get('preferences').data, first.data);
+    } finally {
+      db.createSyncData = originalCreate;
+      db.putSyncData = originalPut;
+      db.getSyncData = originalGet;
+    }
+  });
+});
+
 describe('PUT /v1/sync/batch', () => {
   beforeEach(() => {
     db.getUserById = async () => ({ userId: 'usr_test', role: 'user' });

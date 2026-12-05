@@ -58,6 +58,60 @@ test('choosing Enter to send in Settings applies to the chat', async ({ page }) 
   await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
 });
 
+test('a send-key conflict preserves the other edit and lets the learner choose again', async ({ page, request }) => {
+  const { accessToken } = await (await request.post('/v1/auth/login', { data: LEARNER })).json();
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const endpoint = '/v1/sync/preferences';
+  const read = async () => (await request.get(endpoint + '?consistent=1', { headers })).json();
+  const original = await read();
+  await login(page, LEARNER);
+  await page.goto('/settings');
+  const chat = page.locator('[data-slot=card]', { has: page.getByText('Send a message with') });
+  const enter = chat.getByRole('radio', { name: /^Enter/ });
+  const mod = chat.getByRole('radio', { name: /^(⌘|Ctrl)\+Enter/ });
+  const wasEnter = original.data?.sendKey === 'enter';
+  const current = wasEnter ? enter : mod;
+  const desired = wasEnter ? mod : enter;
+  await expect(current).toBeChecked();
+
+  // A second client changes a different preference after the radio choice is
+  // made, but before its versioned write reaches the server.
+  const submitted = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  await page.route('**/v1/sync/preferences', async route => {
+    if (route.request().method() === 'PUT') {
+      submitted.resolve();
+      await release.promise;
+    }
+    await route.continue();
+  });
+  const remote = { ...original.data, traceScopes: [...(original.data?.traceScopes || []), 'e2e-conflict'] };
+  try {
+    await desired.click();
+    await submitted.promise;
+    await expect(current).toBeDisabled();
+    expect((await request.put(endpoint, { headers, data: { data: remote, version: original.version, conditional: true } })).ok()).toBe(true);
+    release.resolve();
+    await expect(chat.getByRole('status')).toContainText('Your settings changed elsewhere');
+    await expect(current).toBeChecked();
+    expect((await read()).data).toEqual(remote);
+
+    await desired.check();
+    await expect(chat.getByRole('status')).toHaveText('Saved.');
+    expect((await read()).data).toEqual({ ...remote, sendKey: wasEnter ? 'mod-enter' : 'enter' });
+    await page.reload();
+    await expect(desired).toBeChecked();
+  } finally {
+    release.resolve();
+    if (original.data) {
+      const latest = await read();
+      expect((await request.put(endpoint, { headers, data: { data: original.data, version: latest.version, conditional: true } })).ok()).toBe(true);
+    } else {
+      expect((await request.delete(endpoint, { headers })).ok()).toBe(true);
+    }
+  }
+});
+
 // #451 tester QA: a reply without its tags used to record nothing. The client
 // asks for the tags in a second call.
 test('a coach reply that comes back without its tags still records progress', async ({ page }) => {

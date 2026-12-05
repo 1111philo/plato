@@ -627,10 +627,18 @@ const db = {
     return rows.map(r => ({ ...r, data: JSON.parse(r.data) }));
   },
 
-  async putSyncData(userId, dataKey, data, expectedVersion) {
+  async putSyncData(userId, dataKey, data, expectedVersion, { mustExist = false } = {}) {
     const now = new Date().toISOString();
     const newVersion = (expectedVersion || 0) + 1;
     const jsonData = JSON.stringify(data);
+
+    if (mustExist) {
+      const result = sqlite.prepare(
+        'UPDATE sync_data SET data = ?, version = ?, updatedAt = ? WHERE userId = ? AND dataKey = ? AND version = ?',
+      ).run(jsonData, newVersion, now, userId, dataKey, expectedVersion);
+      if (result.changes === 0) throw conditionalCheckFailed('Version mismatch');
+      return { version: newVersion, updatedAt: now };
+    }
 
     if (expectedVersion) {
       // Optimistic locking: only update if version matches or item doesn't exist
