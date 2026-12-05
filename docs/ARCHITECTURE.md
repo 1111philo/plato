@@ -153,10 +153,23 @@ language directive). What follows is only what the code can't tell you.
   Feedback is kept verbatim as `{ text, at }` (last 10, ≤ 500 chars each),
   saved *before* the agent runs. Both profile agents must keep the profile
   consistent with them; a note beats any inference. Agents can't change them:
-  `mergeProfile` keeps the stored list. **Remove** also asks the update agent to
-  drop what the note said. Before this, the next completion rewrote the summary
-  and a correction like "this is a QA test account" vanished. Additive field,
-  no migration.
+  `mergeProfile` keeps the stored list. **Remove** (`source: 'learner-removed'`)
+  also asks the update agent to drop what the note said. Because `mergeProfile`
+  preserves omitted `preferences` keys by default, returning an empty map does
+  not retract a preference; for `learner-removed`, an explicit JSON `null` for
+  an existing preference key deletes that key if its stored value still matches
+  the snapshot sent to the updater (so a newer in-flight change is kept).
+  Deletion markers (`null`) are never stored, and ordinary learner feedback,
+  coach observations, and lesson completions keep the existing additive merge.
+  In one client, Add Feedback and Remove save the learner’s note edit
+  immediately. Their agent calls share the lesson profile update queue. Each
+  call reads the profile after the previous update has saved its preferences
+  and summary. If a note has been withdrawn before its add request starts,
+  the updater skips it. An older reply that echoes a deleted preference keeps
+  it absent.
+  Before `learnerNotes`, the next completion rewrote the summary and a
+  correction like "this is a QA test account" vanished. Additive field, no
+  migration.
 - **Notes that read as instructions don't reach the agents**
   (`client/js/learnerNoteFilter.js`, POST_LAUNCH "learnerNotes trust"), as
   defence in depth behind the prompts. The stored list is untouched, so the

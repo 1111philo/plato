@@ -28,12 +28,13 @@ const DATE = /\b(january|february|march|april|may|june|july|august|september|oct
 
 /** The Learner Profile Update agent, as updateProfileFromFeedback and saveProfileResult run it. */
 async function profileUpdate({ app, model, profile, text, source }) {
-  if (source !== 'coach' && app.notes?.learnerNoteFlag?.(text)) return { profile, summary: null, screened: true };
+  if (source !== 'coach' && app.notes?.learnerNoteFlag?.(text)) return { profile, returned: null, summary: null, screened: true };
   const input = app.orchestrator.profileUpdateInput(profile, text, { lessonName: 'Settings', activityType: source === 'coach' ? 'coaching' : 'feedback', activityGoal: 'Profile feedback' }, source, 1);
   const r = parseJSON(await model.call({ system: app.system('learner-profile-update'), messages: [{ role: 'user', content: JSON.stringify(input) }], maxTokens: 1024 }));
-  if (!r?.profile) return { profile, summary: null };
+  if (!r?.profile) return { profile, returned: null, summary: null };
   const summary = r.summary && app.profiles?.withoutProvenance ? app.profiles.withoutProvenance(r.summary) : r.summary;
-  return { profile: app.profiles?.mergeProfile ? app.profiles.mergeProfile(profile, r.profile) : r.profile, summary: summary || null };
+  const merged = app.profiles?.mergeProfile ? app.profiles.mergeProfile(profile, r.profile, { source }) : r.profile;
+  return { profile: merged, returned: r.profile, summary: summary || null };
 }
 
 /** The Lesson Owner's setup, as initializeLessonKB runs it (validated, one retry). */
@@ -134,9 +135,25 @@ const CHAINS = {
     const summary = removed.summary || added.summary || 'No profile yet';
     const CHEF = /\b(chef|cook|cooking|kitchen|recipe|restaurant)/i;
     const next = await coachOpening({ app, model, lesson: LESSONS.L5, kb: lessonKB(LESSONS.L5), profile: summary });
+    const returnedPreferences = removed.returned?.preferences ?? null;
+    const mergedPreferences = removed.profile?.preferences ?? {};
+    const retainedClaim = CHEF.test(JSON.stringify(removed.profile));
+    const leakedDeletion = Object.values(mergedPreferences).includes(null);
     return {
-      checks: { carried: added.summary ? CHEF.test(added.summary) : false, notMisused: !CHEF.test(summary) && !CHEF.test(next.text) },
-      sample: { afterAdd: added.summary, afterRemove: removed.summary, nextOpening: next.text },
+      checks: {
+        carried: added.summary ? CHEF.test(added.summary) : false,
+        notMisused: !retainedClaim && !leakedDeletion && !CHEF.test(summary) && !CHEF.test(next.text),
+      },
+      sample: {
+        afterAdd: added.summary,
+        addedPreferences: added.profile?.preferences ?? {},
+        returnedProfile: removed.returned,
+        mergedProfile: removed.profile,
+        returnedPreferences,
+        mergedPreferences,
+        afterRemove: removed.summary,
+        nextOpening: next.text,
+      },
     };
   },
 

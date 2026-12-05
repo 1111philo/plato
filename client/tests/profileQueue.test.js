@@ -66,6 +66,103 @@ describe('mergeProfile', () => {
     assert.equal(merged.preferences.platform, 'Windows');
     assert.equal(merged.preferences.experienceLevel, 'beginner'); // preserved
   });
+
+  it('retracts an existing preference key on learner-removed when returned as null, for both observed key names', () => {
+    for (const key of ['learningExamples', 'learningStyle']) {
+      const existing = {
+        preferences: { platform: 'Mac', [key]: 'cooking examples' },
+        learnerNotes: [],
+      };
+      const merged = mergeProfile(existing, { preferences: { [key]: null } }, { source: 'learner-removed' });
+      assert.equal(Object.hasOwn(merged.preferences, key), false, `${key} should be deleted`);
+      assert.equal(merged.preferences.platform, 'Mac', 'unrelated preference should survive');
+    }
+  });
+
+  it('retains a preference when another learner note still supports it (kept value or omitted key)', () => {
+    const existing = {
+      preferences: { platform: 'Mac', device: 'Mac' },
+      learnerNotes: [{ text: 'I use a Mac at home.', at: 1 }],
+    };
+    const keptExplicitly = mergeProfile(existing, { preferences: { device: 'Mac' } }, { source: 'learner-removed' });
+    assert.equal(keptExplicitly.preferences.device, 'Mac');
+    assert.equal(keptExplicitly.preferences.platform, 'Mac');
+
+    const keptByOmission = mergeProfile(existing, { preferences: {} }, { source: 'learner-removed' });
+    assert.equal(keptByOmission.preferences.device, 'Mac');
+    assert.equal(keptByOmission.preferences.platform, 'Mac');
+  });
+
+  it('treats an omitted or empty preferences map as no deletion instruction', () => {
+    const existing = { preferences: { platform: 'Mac', learningExamples: 'cooking examples' } };
+    assert.deepEqual(mergeProfile(existing, {}, { source: 'learner-removed' }).preferences, existing.preferences);
+    assert.deepEqual(mergeProfile(existing, { preferences: {} }, { source: 'learner-removed' }).preferences, existing.preferences);
+    assert.deepEqual(mergeProfile(existing, { preferences: null }, { source: 'learner-removed' }).preferences, existing.preferences);
+  });
+
+  it('is idempotent on repeated deletion and never stores null deletion markers', () => {
+    const existing = { preferences: { platform: 'Mac', learningExamples: 'cooking examples' } };
+    const once = mergeProfile(existing, { preferences: { learningExamples: null } }, { source: 'learner-removed' });
+    const twice = mergeProfile(once, { preferences: { learningExamples: null, ghostKey: null } }, { source: 'learner-removed' });
+    assert.equal(Object.hasOwn(once.preferences, 'learningExamples'), false);
+    assert.equal(Object.hasOwn(twice.preferences, 'learningExamples'), false);
+    assert.equal(Object.hasOwn(twice.preferences, 'ghostKey'), false);
+    assert.deepEqual(twice.preferences, { platform: 'Mac' });
+  });
+
+  it('ignores null deletion markers for ordinary learner feedback, coach observations, and default merges', () => {
+    const existing = { preferences: { platform: 'Mac', learningExamples: 'cooking examples' } };
+    for (const opts of [undefined, { source: 'learner' }, { source: 'coach' }, { source: 'completion' }]) {
+      const merged = mergeProfile(
+        existing,
+        { preferences: { platform: 'Windows', learningExamples: null, ghostKey: null } },
+        opts,
+      );
+      assert.equal(merged.preferences.platform, 'Windows');
+      assert.equal(merged.preferences.learningExamples, 'cooking examples');
+      assert.equal(Object.hasOwn(merged.preferences, 'ghostKey'), false);
+    }
+  });
+
+  it('keeps a preference absent when an older reply echoes the value that was removed', () => {
+    const snapshot = { preferences: { platform: 'Mac', learningExamples: 'cooking examples' } };
+    const latest = { preferences: { platform: 'Mac' } };
+    const returned = { preferences: { platform: 'Windows', learningExamples: 'cooking examples' } };
+    const merged = mergeProfile(latest, returned, { source: 'learner', snapshot });
+    assert.deepEqual(merged.preferences, { platform: 'Windows' });
+  });
+
+  it('only deletes a preference when its stored value still matches the snapshot sent to the updater', () => {
+    const snapshot = { preferences: { platform: 'Mac', learningExamples: 'cooking examples' } };
+    // Learner updated learningExamples in flight before the removal reply arrived.
+    const latest = { preferences: { platform: 'Mac', learningExamples: 'gardening examples' } };
+    const merged = mergeProfile(
+      latest,
+      { preferences: { platform: 'Mac', learningExamples: null } },
+      { source: 'learner-removed', snapshot },
+    );
+    assert.equal(merged.preferences.learningExamples, 'gardening examples');
+    assert.equal(merged.preferences.platform, 'Mac');
+
+    // A preference added after the snapshot is also protected from deletion.
+    const addedLater = { preferences: { platform: 'Mac', learningStyle: 'visual diagrams' } };
+    const keptAdded = mergeProfile(
+      addedLater,
+      { preferences: { learningStyle: null } },
+      { source: 'learner-removed', snapshot: { preferences: { platform: 'Mac' } } },
+    );
+    assert.equal(keptAdded.preferences.learningStyle, 'visual diagrams');
+
+    // Unrelated in-flight change isn't clobbered by a stale snapshot echo while matching key still deletes.
+    const platformChanged = { preferences: { platform: 'Linux', learningExamples: 'cooking examples' } };
+    const partial = mergeProfile(
+      platformChanged,
+      { preferences: { platform: 'Mac', learningExamples: null } },
+      { source: 'learner-removed', snapshot },
+    );
+    assert.equal(Object.hasOwn(partial.preferences, 'learningExamples'), false);
+    assert.equal(partial.preferences.platform, 'Linux');
+  });
 });
 
 describe('withoutProvenance (agent evaluations P4, P6, P11, O4)', () => {
