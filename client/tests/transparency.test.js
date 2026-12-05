@@ -11,8 +11,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join, relative, sep } from 'node:path';
 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.fetch = async () => ({ ok: false, status: 404 });
@@ -29,7 +29,10 @@ function walk(dir, out = []) {
   }
   return out;
 }
-const files = (...dirs) => dirs.flatMap((d) => walk(join(REPO, d))).map((f) => ({ path: relative(REPO, f), text: readFileSync(f, 'utf8') }));
+const files = (...dirs) => dirs.flatMap((d) => walk(join(REPO, d))).map((f) => ({
+  path: relative(REPO, f).replaceAll(sep, '/'),
+  text: readFileSync(f, 'utf8'),
+}));
 
 const { AGENTS, STEPS, RULES, THRESHOLDS, EVENTS, SERVICES, CONTEXT_FIELDS, PROMPT_PARTS, SOURCES } = await import('../src/lib/transparency.js');
 const { buildContext } = await import('../src/lib/lessonEngine.js');
@@ -233,7 +236,7 @@ describe('outside services', () => {
     const lists = SERVER_CODE.filter((f) => /^plugins\//.test(f.path) && /export const ALLOWED_HOSTS\b/.test(f.text));
     assert.ok(lists.some((f) => f.path === 'plugins/wordpress-info/server/sources.js'));
     for (const f of lists) {
-      const { ALLOWED_HOSTS } = await import(join(REPO, f.path));
+      const { ALLOWED_HOSTS } = await import(pathToFileURL(join(REPO, f.path)).href);
       for (const h of ALLOWED_HOSTS) assert.ok(SERVICES[HOSTS[h]], `${h} (${f.path}) isn't mapped to a described service`);
     }
   });

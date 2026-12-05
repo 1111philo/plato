@@ -35,12 +35,22 @@ describe('the prompt header is never sent', () => {
   const PROMPTS = new URL('../prompts/', import.meta.url);
   const files = readdirSync(PROMPTS).filter((f) => f.endsWith('.md'));
 
-  it('takes the header off and carries it beside the text', () => {
-    const [part] = systemPromptParts({ prompt: '<!--\n  AGENT: Tutor\n  PURPOSE: Helps.\n-->\n\nYou are the Tutor.' });
-    assert.equal(part.text, 'You are the Tutor.');
-    assert.equal(part.header.name, 'Tutor');
-    assert.equal(part.header.purpose, 'Helps.');
-  });
+  const headerLines = ['<!--', 'AGENT: Tutor', 'PURPOSE: Helps.', 'RUNS: Once.', 'READS: a; b', 'RETURNS: c', '-->'];
+  for (const [style, header] of [
+    ['LF', headerLines.join('\n')],
+    ['CRLF', headerLines.join('\r\n')],
+    ['mixed', headerLines.join('\r\n').replace('Tutor\r\n', 'Tutor\n')],
+  ]) {
+    it(`separates all header fields from the original prompt body with ${style} header lines`, () => {
+      const body = 'You are the Tutor.\r\n  Preserve indentation.\nLast line.\r\n';
+      const prompt = header + '\n\n' + body;
+      assert.deepEqual(systemPromptParts({ prompt }), [{
+        kind: 'prompt',
+        text: body,
+        header: { name: 'Tutor', purpose: 'Helps.', runs: 'Once.', reads: ['a', 'b'], returns: ['c'] },
+      }]);
+    });
+  }
 
   it('leaves a prompt without a header, or with an ordinary comment, as it was', () => {
     assert.deepEqual(splitHeader('You are the Tutor.'), { header: null, body: 'You are the Tutor.' });
