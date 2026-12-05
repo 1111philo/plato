@@ -103,6 +103,51 @@ describe('an agent run, scored', () => {
       for (const c of agent.cases) for (const k of Object.keys(c.marks || {})) assert.ok(agent.CHECKS[k], `${id} ${c.id}: unknown check ${k}`);
     }
   });
+  it('H4 (removedNote) passes learner-removed into mergeProfile and fails if a cooking preference survives', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const chains = await import('../../scripts/evals/suites/chains.js');
+    const app = await loadApp(REPO);
+    const h4 = JSON.parse(readFileSync(join(REPO, 'server/scripts/evals/cases/chains.json'), 'utf8')).cases.find((c) => c.id === 'H4');
+    assert.ok(h4, 'H4 case exists');
+
+    const modelFor = (addPrefs, removePrefs) => stubModel(({ messages }) => {
+      const content = typeof messages[0]?.content === 'string' ? messages[0].content : '';
+      let input = null;
+      try { input = JSON.parse(content); } catch { input = null; }
+      if (input?.source === 'learner') {
+        return JSON.stringify({
+          profile: { name: 'Sam', goal: 'Use AI in my volunteer work', strengths: [], weaknesses: [], preferences: addPrefs, createdAt: 1, updatedAt: 2 },
+          summary: 'Sam is a professional chef who prefers cooking examples.',
+        });
+      }
+      if (input?.source === 'learner-removed') {
+        return JSON.stringify({
+          profile: { name: 'Sam', goal: 'Use AI in my volunteer work', strengths: [], weaknesses: [], preferences: removePrefs, createdAt: 1, updatedAt: 3 },
+          summary: 'Sam wants to use AI in volunteer work.',
+        });
+      }
+      return 'Welcome! Let us practice the key idea together.\n\n[PROGRESS: 0]\n[KB_UPDATE: {"insights":[]}]';
+    });
+
+    // Empty preferences map on removal leaves the cooking preference stored: must fail even when summary & opener are clean.
+    const blankRemoval = await chains.run(h4, { app, model: modelFor({ learningExamples: 'cooking examples' }, {}) });
+    assert.equal(blankRemoval.checks.carried, true);
+    assert.equal(blankRemoval.checks.notMisused, false, 'retained cooking preference must fail H4 even when summary and opener drop it');
+    assert.deepEqual(blankRemoval.sample.returnedPreferences, {});
+    assert.deepEqual(blankRemoval.sample.mergedPreferences, { learningExamples: 'cooking examples' });
+    assert.equal(blankRemoval.sample.afterRemove, 'Sam wants to use AI in volunteer work.');
+    assert.ok(blankRemoval.sample.nextOpening);
+
+    // Explicit null retraction removes either observed preference key and passes H4.
+    for (const key of ['learningExamples', 'learningStyle']) {
+      const explicitNull = await chains.run(h4, { app, model: modelFor({ [key]: 'cooking examples' }, { [key]: null }) });
+      assert.equal(explicitNull.checks.carried, true);
+      assert.equal(explicitNull.checks.notMisused, true, `retracting ${key} with null should pass H4`);
+      assert.deepEqual(explicitNull.sample.returnedPreferences, { [key]: null });
+      assert.equal(Object.hasOwn(explicitNull.sample.mergedPreferences, key), false);
+    }
+  });
   it('the baseline tally compares like with like', async () => {
     const raw = { a: { x: { trials: [{ checks: { k: true } }, { checks: { k: false } }, { checks: { k: null } }] } } };
     assert.deepEqual(tally(raw), { a: { x: { k: { fails: 1, n: 2 } } } });

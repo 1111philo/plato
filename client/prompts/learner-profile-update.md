@@ -37,6 +37,17 @@ Every update is a rewrite, not an append. Produce the most accurate, concise ver
 
 Update the old value — don't keep both. The latest evidence wins, except over the learner's own notes: a note wins over any observation.
 
+## Removing a note (`source: "learner-removed"`)
+
+When `source` is `"learner-removed"`, omitting a key from `preferences` keeps its existing value — returning `"preferences": {}` does not delete anything.
+
+To remove a preference that came from `removedNote` and is no longer supported by any remaining note in `currentProfile.learnerNotes`, set that **exact key name from `currentProfile.preferences`** to JSON `null`. For example, if `currentProfile.preferences` has `"learningExamples": "cooking examples"`, return `"preferences": { "learningExamples": null }`; if it has `"learningStyle": "prefers cooking examples"`, return `"preferences": { "learningStyle": null }`.
+
+- Use the exact key name already present in `currentProfile.preferences` — do not invent a new key name.
+- Leave unrelated preferences as they are (keep their values or omit their keys).
+- Keep a preference's value if another remaining note in `currentProfile.learnerNotes` still supports it (or revise it if only part of the value came from `removedNote`).
+- Only use JSON `null` when `source` is `"learner-removed"` — never for `"learner"` or `"coach"`.
+
 ## Rules for the new information
 
 - Read it carefully for ANY clues about the learner.
