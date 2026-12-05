@@ -11,6 +11,7 @@ import {
   getUserLessonMarkdown, deleteUserLesson,
 } from '../../js/storage.js';
 import { invalidateLessonsCache, loadLessons } from '../../js/lessonOwner.js';
+import { loadAll } from '../../js/sync.js';
 import * as engine from '../lib/lessonEngine.js';
 
 import ChatArea from '../components/chat/ChatArea.jsx';
@@ -212,6 +213,17 @@ export default function LessonChat() {
     if (srRafRef.current) cancelAnimationFrame(srRafRef.current);
   }, []);
 
+  const refreshChangedLesson = useCallback(async () => {
+    try {
+      await loadAll();
+      const latest = await engine.resumeLesson(lessonGroupId);
+      if (lessonRef.current?.lessonId !== lessonGroupId) return;
+      setMessages(latest.messages);
+      setLessonKB(latest.lessonKB);
+      setPhase(latest.phase);
+    } catch { /* The draft remains available if the refresh fails. */ }
+  }, [lessonGroupId]);
+
   useEffect(() => {
     const lesson = lessonRef.current;
     if (!lesson) return;
@@ -253,13 +265,15 @@ export default function LessonChat() {
           pendingAfterStreamRef.current = { msgs: result.messages, p: result.phase };
           setStreamingText(null);
         } catch (e) {
+          if (cancelled) return;
+          if (e.code === 'lesson_changed') await refreshChangedLesson();
           if (!cancelled) { setError(e.message || 'Failed to start lesson.'); setLoading(''); setStreamingText(null); }
         }
       }
     })();
 
     return () => { cancelled = true; };
-  }, [lessonGroupId, lessonLoaded, impersonating]);
+  }, [lessonGroupId, lessonLoaded, impersonating, refreshChangedLesson]);
 
   const handleSend = useCallback(async ({ text, imageDataUrls, links }) => {
     const hasImages = Array.isArray(imageDataUrls) && imageDataUrls.length > 0;
@@ -295,7 +309,6 @@ export default function LessonChat() {
     } catch (e) {
       setError(e.message || 'Failed to send.');
       setStreamingText(null);
-      setLoading('');
       if (e.type === 'rate_limit' || e.type === 'overloaded') {
         const ms = Math.min(60_000, e.retryAfterMs || 10_000);
         const left = Math.ceil(ms / 1000);
@@ -312,6 +325,8 @@ export default function LessonChat() {
       if (Array.isArray(links) && links.length) {
         setComposeLinks((cur) => [...links, ...cur.filter((l) => !links.some((m) => m.url === l.url))].slice(0, 3)); // ComposeBar's caps
       }
+      if (e.code === 'lesson_changed') await refreshChangedLesson();
+      setLoading('');
       return;
     }
     // Outside the try: the turn is saved, so a failed refresh must not hand
@@ -319,7 +334,7 @@ export default function LessonChat() {
     try {
       setLessonKB(await getLessonKB(lessonGroupId));
     } catch { /* the next turn refreshes it */ }
-  }, [lessonGroupId, lesson, setComposeText, setComposeImages, setComposeLinks]);
+  }, [lessonGroupId, lesson, setComposeText, setComposeImages, setComposeLinks, refreshChangedLesson]);
 
   const isCustomLesson = lessonGroupId?.startsWith('custom-');
 

@@ -171,7 +171,13 @@ const LIMIT = { rate: 'too many AI calls in a minute for one person', in_flight:
 
 function saveSentence(s) {
   const what = { lessonKB: 'this lesson’s progress and notes', messages: 'the conversation' }[s.record] || s.record;
-  if (s.ok) return `Saved ${what}.${s.conflict ? ' Another device had saved a newer copy first; this one replaced it.' : ''}`;
+  if (s.ok) {
+    if (s.resolution === 'merged') return `Saved ${what} with the changes that were already on the server.`;
+    if (s.resolution === 'already_saved') return `The server already had this version of ${what}.`;
+    if (s.conflict) return `Saved ${what}. This copy replaced a newer copy on the server.`;
+    return `Saved ${what}.`;
+  }
+  if (s.code === 'version_conflict') return `A newer copy of ${what} was on the server. plato kept that copy. This change was not saved.`;
   const why = s.code === 'too_long' ? 'the conversation is past the size limit' : s.code === 'network' ? 'the network request failed' : s.code || (s.status ? `the server answered ${s.status}` : 'unknown reason');
   return `Saving ${what} failed (${why}). plato tries once more in the background.`;
 }
@@ -219,11 +225,11 @@ const DESCRIBE = {
     ],
   }),
   planned: (s) => ({
-    summary: `The ${N.owner} turned the author’s ${plural((s.authorObjectives || []).length, 'objective')} into ${(s.fromModel?.objectives || []).length}, each with what would count as evidence. The coach and the ${N.assessor} work from this version.`,
+    summary: `The ${N.owner} prepared ${plural((s.fromModel?.objectives || []).length, 'objective')} from the author’s lesson. The Coach gets the objective wording and descriptions of what counts as evidence. The ${N.assessor} gets the objective wording.`,
     details: [
       { label: `Objectives and evidence (the ${N.owner}’s version)`, text: (s.fromModel?.objectives || []).map((o, i) => `${i + 1}. ${o.objective}\n   Evidence: ${o.evidence || '(none given)'}`).join('\n') },
       { label: 'Objectives (the author’s wording)', text: (s.authorObjectives || []).map((o, i) => `${i + 1}. ${o}`).join('\n') },
-      ...(s.fromModel?.exemplar && s.fromModel.exemplar !== s.authorExemplar ? [{ label: `Exemplar (the ${N.owner}’s copy, which the coach uses)`, text: s.fromModel.exemplar }] : []),
+      ...(s.fromModel?.exemplar && s.fromModel.exemplar !== s.authorExemplar ? [{ label: `Exemplar returned by the ${N.owner}`, text: s.fromModel.exemplar }] : []),
       { label: `Everything the ${N.owner} returned`, text: pretty(s.fromModel) },
     ],
   }),
@@ -431,7 +437,11 @@ const DESCRIBE = {
     ],
   }),
   profileUnchanged: (s) => ({ summary: `Your profile wasn’t changed: ${s.why}.` }),
-  unitNoteSaved: (s) => ({ summary: 'The unit note was rewritten.', change: { before: s.before || '(no note yet)', after: s.after } }),
+  unitNoteSaved: (s) => s.saved === false ? {
+    title: 'The unit note save was unconfirmed',
+    summary: 'The updater proposed a new unit note. plato could not confirm that it was saved.',
+    details: [{ label: 'Proposed unit note', text: s.after }],
+  } : { summary: 'The unit note was rewritten.', change: { before: s.before || '(no note yet)', after: s.after } },
   unitNoteUnchanged: (s) => ({ summary: `The unit note wasn’t changed: ${s.why}.` }),
   noteChange: (s) => ({
     summary: `You ${s.action === 'removed' ? 'removed' : 'added'} a note: “${clip(s.text, 120)}”. ${s.action === 'removed' ? 'It was taken off your profile' : 'It was kept with your profile, word for word'}${s.saved ? '' : ', and plato is still saving that'}.`,
@@ -518,8 +528,9 @@ function noteFor(s) {
     }
     case 'save':
       if (!s.ok) return problem(saveSentence(s));
-      if (s.conflict) return problem('Another device had saved a newer copy of this lesson; this one replaced it.');
+      if (s.conflict && !s.resolution) return problem(saveSentence(s));
       return null;
+    case 'unitNoteSaved': return s.saved === false ? problem(DESCRIBE.unitNoteSaved(s).summary) : null;
     case 'profileUnchanged': case 'unitNoteUnchanged': return problem(DESCRIBE[s.type](s).summary);
     case 'noteScreened': return changed('plato held this note back from the AI model.');
     default: return null;

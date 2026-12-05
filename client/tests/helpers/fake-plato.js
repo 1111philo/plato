@@ -91,7 +91,7 @@ globalThis.fetch = async (url, opts = {}) => {
     const key = decodeURIComponent(m[1]);
     if (method === 'PUT') {
       const current = versions.get(key) || 0;
-      if (body.version && body.version !== current) return json({}, 409);
+      if ((body.conditional || body.version) && body.version !== current) return json({}, 409);
       store.set(key, body.data);
       versions.set(key, current + 1);
       return json({ version: current + 1 });

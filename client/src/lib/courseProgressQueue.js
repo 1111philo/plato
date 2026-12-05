@@ -10,7 +10,7 @@
  */
 
 import { tracedFollowUp } from './traceSession.js';
-import { getCourseProgress, saveCourseProgress } from '../../js/storage.js';
+import { getCourseProgress, getCourseProgressSnapshot, saveCourseProgress } from '../../js/storage.js';
 import { getLessonsInCourse } from '../../js/lessonOwner.js';
 import * as orchestrator from '../../js/orchestrator.js';
 import { syncIfUnsaved } from './syncDebounce.js';
@@ -58,38 +58,54 @@ export function updateCourseProgressOnCompletionInBackground(lessonKB, lesson) {
   // lessonEngine already gates on lesson.course?.id).
   if (!courseId || !lesson?.lessonId) return Promise.resolve();
   return queueCourseProgressUpdate(() => tracedFollowUp(lesson.lessonId, 'course-progress-update', 'the lesson was completed and belongs to a unit', async (trace) => {
-    const prior = await getCourseProgress(courseId);
+    const { data: prior, version } = await getCourseProgressSnapshot(courseId);
     const lessonsInCourse = await getLessonsInCourse(courseId);
     const completedLesson = {
       name: lesson.name,
       learnerPosition: lessonKB?.learnerPosition || '',
       insights: lessonKB?.insights || [],
     };
-    const result = await orchestrator.updateCourseProgress(
-      lesson.course.name,
-      lessonsInCourse,
-      prior?.summary || '',
-      completedLesson,
-      prior?.completedLessonIds || [],
-      trace ? { trace } : undefined,
-    );
-    if (!result?.summary) {
-      console.error('[plato] Course progress agent returned no summary:', result);
-      trace?.step('unitNoteUnchanged', { why: 'the agent returned no summary, so nothing was saved (this lesson is not added to the unit’s completed list)' });
-      return;
+    let result;
+    let failure;
+    try {
+      result = await orchestrator.updateCourseProgress(
+        lesson.course.name,
+        lessonsInCourse,
+        prior?.summary || '',
+        completedLesson,
+        prior?.completedLessonIds || [],
+        trace ? { trace } : undefined,
+      );
+    } catch (error) {
+      failure = error;
     }
+    const summary = typeof result?.summary === 'string' ? result.summary.trim() : '';
     const completedLessonIds = mergeCompletedLessonIds(
       prior?.completedLessonIds,
-      result.completedLessonIds,
+      summary ? result.completedLessonIds : undefined,
       lesson.lessonId,
     );
     const saved = await saveCourseProgress(courseId, {
       courseId,
-      summary: result.summary,
+      summary: summary || prior?.summary || '',
       completedLessonIds,
       updatedAt: Date.now(),
-    });
+    }, version);
     syncIfUnsaved(saved, `courseProgress:${courseId}`);
-    trace?.step('unitNoteSaved', { call: trace.lastCall(), before: prior?.summary || '', after: result.summary, completedLessonIds, saved });
+    if (!summary) {
+      const why = saved
+        ? 'no usable summary came back. The completed lesson was recorded'
+        : 'no usable summary came back. Saving the completed lesson could not be confirmed';
+      trace?.step('unitNoteUnchanged', { why, saved });
+      if (failure) throw failure;
+      console.error('[plato] Course progress agent returned no summary:', result);
+    } else if (trace) {
+      const stored = saved ? await getCourseProgress(courseId) : null;
+      if (stored && stored.summary !== summary) {
+        trace.step('unitNoteUnchanged', { why: 'a newer unit note was kept and the completed lesson was recorded', saved });
+      } else {
+        trace.step('unitNoteSaved', { call: trace.lastCall(), before: prior?.summary || '', after: summary, completedLessonIds: stored?.completedLessonIds ?? completedLessonIds, saved });
+      }
+    }
   }));
 }

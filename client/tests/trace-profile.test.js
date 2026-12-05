@@ -236,7 +236,8 @@ describe('the size limit beyond lessons', () => {
     await settle();
     const first = traceBytes('profile');
     assert.ok(first > 0);
-    store.clear(); clearCache();
+    reset(); // The second learner has their own records and sync versions.
+    clearCache();
     localStorage.setItem('plato_auth', JSON.stringify({ accessToken: 't', refreshToken: 'r', user: { userId: 'usr_other', firstName: 'Bo' } }));
     await savePreferences({ name: '', traceScopes: SCOPES });
     await addLearnerNote('Hi.');

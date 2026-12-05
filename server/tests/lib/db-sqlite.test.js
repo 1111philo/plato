@@ -291,6 +291,17 @@ describe('db-sqlite', () => {
   describe('sync data', () => {
     const userId = 'usr_sync_test';
 
+    it('a conditional update requires the exact existing revision, including after deletion', async () => {
+      const key = 'conditional';
+      await db.createSyncData(userId, key, { value: 1 });
+      const update = (version) => db.putSyncData(userId, key, { value: 2 }, version, { mustExist: true });
+      assert.equal((await update(1)).version, 2);
+      await assert.rejects(update(1), { name: 'ConditionalCheckFailedException' });
+      await db.deleteSyncData(userId, key);
+      await assert.rejects(update(2), { name: 'ConditionalCheckFailedException' });
+      assert.equal(await db.getSyncData(userId, key), null);
+    });
+
     it('getSyncDataExcept skips one key prefix (GET /v1/sync leaves screenshots out)', async () => {
       const u = 'usr_except_test';
       await db.putSyncData(u, 'profile', { a: 1 }, 0);

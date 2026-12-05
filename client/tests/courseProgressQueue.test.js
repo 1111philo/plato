@@ -5,21 +5,14 @@
  * agent returned an empty array (`[] || x` is truthy), and for double-counting.
  */
 
-import { describe, it } from 'node:test';
+import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { reset, settle, traces } from './helpers/fake-plato.js';
+import mockAi from '../../server/src/lib/ai-mock.js';
 
-// courseProgressQueue imports storage/orchestrator, which touch these globals
-// at import time (mirrors lesson-context.test.js).
-globalThis.localStorage = {
-  _store: {},
-  getItem(k) { return this._store[k] ?? null; },
-  setItem(k, v) { this._store[k] = v; },
-  removeItem(k) { delete this._store[k]; },
-  clear() { this._store = {}; },
-};
-globalThis.fetch = async () => ({ ok: false, status: 404 });
-
-const { mergeCompletedLessonIds } = await import('../src/lib/courseProgressQueue.js');
+const { mergeCompletedLessonIds, updateCourseProgressOnCompletionInBackground } = await import('../src/lib/courseProgressQueue.js');
+const { clearCache, getCourseProgress, saveCourseProgress, savePreferences } = await import('../js/storage.js');
+const { resetTraceSession } = await import('../src/lib/traceSession.js');
 
 describe('mergeCompletedLessonIds', () => {
   it('adds the just-completed lesson to an empty prior list', () => {
@@ -52,5 +45,40 @@ describe('mergeCompletedLessonIds', () => {
 
   it('tolerates malformed (non-array) prior / returned values', () => {
     assert.deepEqual(mergeCompletedLessonIds(null, null, 'A'), ['A']);
+  });
+});
+
+describe('recording a completion when the unit note cannot be rewritten', () => {
+  const course = { id: 'orientation', name: 'Orientation' };
+  const lesson = { lessonId: 'sharing', name: 'Sharing', course };
+  const complete = () => updateCourseProgressOnCompletionInBackground({}, lesson);
+  beforeEach(() => { reset(); clearCache(); resetTraceSession(); });
+
+  it('keeps the previous note and records the new lesson exactly once after an empty reply', async (t) => {
+    await saveCourseProgress(course.id, { courseId: course.id, summary: 'Chosen a shortcut.', completedLessonIds: ['welcome'] });
+    await savePreferences({ traceScopes: [lesson.lessonId] });
+    t.mock.method(mockAi, 'invoke', async () => ({ content: [{ type: 'text', text: '{"summary":"   "}' }] }));
+    await complete();
+    await complete();
+    await settle();
+    clearCache();
+    const stored = await getCourseProgress(course.id);
+    assert.equal(stored.summary, 'Chosen a shortcut.');
+    assert.deepEqual(stored.completedLessonIds, ['welcome', 'sharing']);
+    for (const row of traces(lesson.lessonId).b) {
+      const unchanged = row.steps.find(s => s.type === 'unitNoteUnchanged');
+      assert.equal(unchanged.saved, true);
+      assert.match(unchanged.why, /completed lesson was recorded/);
+    }
+    assert.equal(traces(lesson.lessonId).b.length, 2);
+  });
+
+  it('records the first completion even when the updater reply cannot be parsed', async (t) => {
+    t.mock.method(mockAi, 'invoke', async () => ({ content: [{ type: 'text', text: 'unreadable' }] }));
+    await complete();
+    clearCache();
+    const stored = await getCourseProgress(course.id);
+    assert.equal(stored.summary, '');
+    assert.deepEqual(stored.completedLessonIds, ['sharing']);
   });
 });

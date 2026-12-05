@@ -3,24 +3,7 @@
  * Individual writes are handled directly by storage.js via putSyncData.
  */
 
-import { authenticatedFetch } from './auth.js';
-import { clearCache, _populateCache } from './storage.js';
-
-/**
- * Load all data from the server and populate the in-memory cache.
- * Called on login and when the app returns to foreground.
- */
-export async function loadAll() {
-  const res = await authenticatedFetch('/v1/sync');
-  if (!res.ok) return;
-
-  const items = await res.json();
-  clearCache();
-
-  for (const { dataKey, data, version } of items) {
-    _populateCache(dataKey, data, version);
-  }
-}
+export { refreshSyncCache as loadAll } from './storage.js';
 
 /**
  * Save a key to the server.

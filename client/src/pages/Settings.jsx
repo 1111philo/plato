@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import {
-  savePreferences,
+  getPreferences, savePreferences, lastSaveResult,
   getLearnerProfileSummary, getLearnerProfile,
 } from '../../js/storage.js';
 import { updateProfile, getMyFields, authenticatedFetch } from '../../js/auth.js';
@@ -525,20 +525,33 @@ function ProfileFeedbackDialog({ open, onOpenChange, onDone }) {
 function ChatPreferences() {
   const { state, dispatch } = useApp();
   const [feedback, setFeedback] = useState('');
+  const [saving, setSaving] = useState(false);
   const prefs = state.preferences || {};
   const sendKey = sendKeyOf(prefs);
   const mod = isMacLike() ? '⌘' : 'Ctrl';
 
-  async function update(patch) {
-    const next = { ...prefs, ...patch };
-    dispatch({ type: 'SET_PREFERENCES', preferences: next });
+  async function update(sendKey) {
+    if (saving) return;
+    setSaving(true);
+    setFeedback('');
     try {
-      syncIfUnsaved(await savePreferences(next), 'preferences');
-      setFeedback('Saved.');
+      const next = { ...await getPreferences(), sendKey };
+      dispatch({ type: 'SET_PREFERENCES', preferences: next });
+      const saved = await savePreferences(next);
+      if (saved) {
+        setFeedback('Saved.');
+      } else if (lastSaveResult('preferences')?.conflict) {
+        dispatch({ type: 'SET_PREFERENCES', preferences: await getPreferences() });
+        setFeedback('Your settings changed elsewhere. Check the current shortcut and choose again if needed.');
+      } else {
+        syncIfUnsaved(saved, 'preferences');
+        setFeedback('Couldn’t confirm that your shortcut was saved.');
+      }
     } catch {
       setFeedback('Couldn’t save. Try again.');
+    } finally {
+      setSaving(false);
     }
-    setTimeout(() => setFeedback(''), 2000);
   }
 
   const option = 'flex items-start gap-2 text-sm';
@@ -548,16 +561,16 @@ function ChatPreferences() {
         <CardTitle>Chat</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <fieldset className="space-y-2">
+        <fieldset className="space-y-2" disabled={saving}>
           <legend className="text-sm font-medium mb-1">Send a message with</legend>
           <label className={option}>
             <input type="radio" name="send-key" className="mt-0.5 accent-primary" checked={sendKey === SEND_KEYS.MOD_ENTER}
-              onChange={() => update({ sendKey: SEND_KEYS.MOD_ENTER })} />
+              onChange={() => update(SEND_KEYS.MOD_ENTER)} />
             <span>{mod}+Enter <span className="text-muted-foreground">(Enter adds a new line)</span></span>
           </label>
           <label className={option}>
             <input type="radio" name="send-key" className="mt-0.5 accent-primary" checked={sendKey === SEND_KEYS.ENTER}
-              onChange={() => update({ sendKey: SEND_KEYS.ENTER })} />
+              onChange={() => update(SEND_KEYS.ENTER)} />
             <span>Enter <span className="text-muted-foreground">(Shift+Enter adds a new line)</span></span>
           </label>
         </fieldset>

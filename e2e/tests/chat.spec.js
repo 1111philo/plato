@@ -1,7 +1,9 @@
 // Composing while the coach replies, and the send-key preference (#247).
 import { test, expect } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { login, expectAccessible } from '../helpers.js';
 import { ADMIN, LEARNER, LESSONS } from '../fixtures.js';
+import { DB_PATH } from '../playwright.config.js';
 
 const MOD = process.platform === 'darwin' ? 'Meta' : 'Control';
 
@@ -56,6 +58,60 @@ test('choosing Enter to send in Settings applies to the chat', async ({ page }) 
   await page.goto('/settings');
   await page.getByRole('radio', { name: /^(⌘|Ctrl)\+Enter/ }).check();
   await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+});
+
+test('a send-key conflict preserves the other edit and lets the learner choose again', async ({ page, request }) => {
+  const { accessToken } = await (await request.post('/v1/auth/login', { data: LEARNER })).json();
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const endpoint = '/v1/sync/preferences';
+  const read = async () => (await request.get(endpoint + '?consistent=1', { headers })).json();
+  const original = await read();
+  await login(page, LEARNER);
+  await page.goto('/settings');
+  const chat = page.locator('[data-slot=card]', { has: page.getByText('Send a message with') });
+  const enter = chat.getByRole('radio', { name: /^Enter/ });
+  const mod = chat.getByRole('radio', { name: /^(⌘|Ctrl)\+Enter/ });
+  const wasEnter = original.data?.sendKey === 'enter';
+  const current = wasEnter ? enter : mod;
+  const desired = wasEnter ? mod : enter;
+  await expect(current).toBeChecked();
+
+  // A second client changes a different preference after the radio choice is
+  // made, but before its versioned write reaches the server.
+  const submitted = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  await page.route('**/v1/sync/preferences', async route => {
+    if (route.request().method() === 'PUT') {
+      submitted.resolve();
+      await release.promise;
+    }
+    await route.continue();
+  });
+  const remote = { ...original.data, traceScopes: [...(original.data?.traceScopes || []), 'e2e-conflict'] };
+  try {
+    await desired.click();
+    await submitted.promise;
+    await expect(current).toBeDisabled();
+    expect((await request.put(endpoint, { headers, data: { data: remote, version: original.version, conditional: true } })).ok()).toBe(true);
+    release.resolve();
+    await expect(chat.getByRole('status')).toContainText('Your settings changed elsewhere');
+    await expect(current).toBeChecked();
+    expect((await read()).data).toEqual(remote);
+
+    await desired.check();
+    await expect(chat.getByRole('status')).toHaveText('Saved.');
+    expect((await read()).data).toEqual({ ...remote, sendKey: wasEnter ? 'mod-enter' : 'enter' });
+    await page.reload();
+    await expect(desired).toBeChecked();
+  } finally {
+    release.resolve();
+    if (original.data) {
+      const latest = await read();
+      expect((await request.put(endpoint, { headers, data: { data: original.data, version: latest.version, conditional: true } })).ok()).toBe(true);
+    } else {
+      expect((await request.delete(endpoint, { headers })).ok()).toBe(true);
+    }
+  }
 });
 
 // #451 tester QA: a reply without its tags used to record nothing. The client
@@ -138,6 +194,65 @@ test('a failed turn comes back ahead of a draft typed meanwhile', async ({ page 
   await composer.fill('ok');
   await expect(page.getByRole('alert').filter({ hasText: 'The reply was cut off' })).toBeVisible({ timeout: 20_000 });
   await expect(composer).toHaveValue('MOCK_SLOW MOCK_TRUNCATE my long answer\n\nok');
+});
+
+test('a late coach completion cannot overwrite progress refreshed from another client', async ({ page, request }) => {
+  const learner = { email: `late-turn-${Date.now()}@example.com`, password: 'test-pass-123' };
+  execFileSync(process.execPath, ['scripts/create-dev-user.js', learner.email, learner.password], {
+    cwd: new URL('../../server/', import.meta.url),
+    env: { ...process.env, DB_BACKEND: 'sqlite', SQLITE_PATH: DB_PATH }, stdio: 'ignore',
+  });
+  const session = await (await request.post('/v1/auth/login', { data: learner })).json();
+  const headers = { Authorization: `Bearer ${session.accessToken}` };
+  const lessonId = LESSONS[0].id;
+  const row = key => '/v1/sync/' + encodeURIComponent(`${key}:${lessonId}`);
+  const read = async key => (await request.get(row(key) + '?consistent=1', { headers })).json();
+  const release = Promise.withResolvers();
+  try {
+    await login(page, learner);
+    await page.goto(`/lessons/${lessonId}`);
+    const composer = page.getByRole('textbox', { name: 'Your message' }).last();
+    await expect(page.locator('[data-chat-message="assistant"]')).toHaveCount(1, { timeout: 20_000 });
+    await expect(composer).toHaveAccessibleDescription(/Enter to send/, { timeout: 20_000 });
+    const before = await read('lessonKB');
+    const opener = await read('messages');
+    const answer = 'MOCK_COMPLETE I applied both ideas to my own example.';
+    const waiting = Promise.withResolvers();
+    await page.route('**/v1/ai/messages', async route => {
+      if (route.request().postDataJSON().stream) {
+        waiting.resolve();
+        await release.promise;
+      }
+      await route.continue();
+    });
+    await composer.fill(answer);
+    await composer.press(`${MOD}+Enter`);
+    await waiting.promise;
+
+    const newer = { ...before.data, progress: 7, learnerPosition: 'Progress from the other client' };
+    const saved = await request.put(row('lessonKB'), { headers, data: { data: newer, version: before.version, conditional: true } });
+    expect(saved.ok()).toBe(true);
+    // Foreground sync is throttled for five minutes. Wait for the lessons
+    // request that follows loadAll(), so the new KB revision is in the tab.
+    await page.clock.setFixedTime(new Date(Date.now() + 6 * 60_000));
+    const refreshed = page.waitForRequest(req => req.method() === 'GET' && new URL(req.url()).pathname === '/v1/lessons');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await refreshed;
+    release.resolve();
+
+    await expect(page.getByRole('alert')).toContainText('This lesson changed while the coach was replying');
+    await expect(composer).toHaveValue(answer);
+    await expect(page.getByRole('progressbar').first()).toHaveAttribute('aria-valuenow', '70');
+    await expect(page.locator('[data-chat-message="user"]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Continue to next lesson/i })).toHaveCount(0);
+    expect((await read('lessonKB')).data).toEqual(newer);
+    expect((await read('messages')).data).toEqual(opener.data);
+  } finally {
+    release.resolve();
+    await page.close();
+    const admin = await (await request.post('/v1/auth/login', { data: ADMIN })).json();
+    expect((await request.delete(`/v1/admin/users/${session.user.userId}`, { headers: { Authorization: `Bearer ${admin.accessToken}` } })).ok()).toBe(true);
+  }
 });
 
 // Tester feedback on #451: after "Continue to Next Lesson" the previous

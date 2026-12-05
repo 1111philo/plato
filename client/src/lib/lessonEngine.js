@@ -9,9 +9,9 @@
 
 import {
   getLearnerProfileSummary, getPreferences, getAuthUser,
-  getLessonKB, saveLessonKB, getCourseProgress, lastSaveResult,
+  getLessonKB, getLessonKBSnapshot, saveLessonKBAtVersion, getCourseProgress, lastSaveResult,
   saveScreenshot, getScreenshot,
-  saveLessonMessages, getLessonMessages, replaceLessonMessages,
+  saveLessonMessages, getLessonMessages, getLessonMessagesSnapshot, replaceLessonMessages,
 } from '../../js/storage.js';
 import * as orchestrator from '../../js/orchestrator.js';
 import { authenticatedFetch } from '../../js/auth.js';
@@ -372,6 +372,23 @@ export function cleanStream(onStream) {
 
 // -- Lesson lifecycle ---------------------------------------------------------
 
+function lessonChanged(opening) {
+  const message = opening ? 'This lesson changed while it was opening.'
+    : 'This lesson changed while the coach was replying. Your message is back in the composer.';
+  return Object.assign(new Error(message), { code: 'lesson_changed' });
+}
+
+async function saveTurnProgress(lessonId, kb, version, trace, { opening = false, applied } = {}) {
+  const saved = await saveLessonKBAtVersion(lessonId, kb, version);
+  const stale = !saved.ok && saved.conflict;
+  if (!stale && applied) trace?.step('applied', applied);
+  trace?.step('save', { record: 'lessonKB', ...saved });
+  if (stale) throw lessonChanged(opening);
+  if (saved.code === 'session_changed') throw new Error('Your session changed while this lesson was open.');
+  syncIfUnsaved(saved.ok, `lessonKB:${lessonId}`);
+  return saved.version ?? version;
+}
+
 /**
  * Start a new lesson: Lesson Owner generates KB, Coach opens conversation.
  *
@@ -383,11 +400,13 @@ export function cleanStream(onStream) {
  */
 export async function startLesson(lessonId, lesson, onStream, onProgress) {
   assertNotImpersonating('start a lesson');
+  const snapshot = await getLessonKBSnapshot(lessonId);
+  if (snapshot.data?.status === 'completed') throw lessonChanged(true);
   // Trace mode (#595): a recorder when it's on, else undefined. A start that
   // fails still leaves its trace.
   const trace = await openTrace(lessonId, 'start');
   try {
-    return await startLessonTraced(lessonId, lesson, onStream, onProgress, trace);
+    return await startLessonTraced(lessonId, lesson, onStream, onProgress, trace, snapshot.version);
   } catch (e) {
     trace?.fail(e);
     throw e;
@@ -396,7 +415,7 @@ export async function startLesson(lessonId, lesson, onStream, onProgress) {
   }
 }
 
-async function startLessonTraced(lessonId, lesson, onStream, onProgress, trace) {
+async function startLessonTraced(lessonId, lesson, onStream, onProgress, trace, version) {
   await ensureProfileExists();
   const profileSummary = await getLearnerProfileSummary();
   trace?.step('lesson', lessonForTrace(lesson));
@@ -456,8 +475,7 @@ async function startLessonTraced(lessonId, lesson, onStream, onProgress, trace) 
   // and after the plugins have seen the KB: it's about the recording, not
   // the lesson).
   if (trace) lessonKB.trace = { since: lessonKB.startedAt };
-  syncIfUnsaved(await saveLessonKB(lessonId, lessonKB), `lessonKB:${lessonId}`);
-  trace?.step('save', { record: 'lessonKB', ...lastSaveResult(`lessonKB:${lessonId}`) });
+  const openingVersion = await saveTurnProgress(lessonId, lessonKB, version, trace, { opening: true });
 
   if (onProgress) onProgress('starting');
   const name = await learnerFirstName();
@@ -495,8 +513,9 @@ async function startLessonTraced(lessonId, lesson, onStream, onProgress, trace) 
   trace?.step('applied', { opener: true, modelProgress: progress, progress: openingScore ?? lessonKB.progress, rules: openingScore != null && progress != null && openingScore !== progress ? ['openerCap'] : [] });
   if (openingScore != null && openingScore !== lessonKB.progress) {
     lessonKB.progress = openingScore;
-    syncIfUnsaved(await saveLessonKB(lessonId, lessonKB), `lessonKB:${lessonId}`);
-    trace?.step('save', { record: 'lessonKB', ...lastSaveResult(`lessonKB:${lessonId}`) });
+    await saveTurnProgress(lessonId, lessonKB, openingVersion, trace, { opening: true });
+  } else if ((await getLessonKBSnapshot(lessonId)).version !== openingVersion) {
+    throw lessonChanged(true);
   }
 
   const messages = [
@@ -557,7 +576,9 @@ export function buildUserParts(text, imageDataUrls = [], links = []) {
  */
 export async function sendMessage(lessonId, lesson, text, imageDataUrl, links, onStream) {
   assertNotImpersonating('send a message');
-  let lessonKB = await getLessonKB(lessonId);
+  const snapshot = await getLessonKBSnapshot(lessonId);
+  let lessonKB = snapshot.data;
+  if (!lessonKB) throw lessonChanged(false);
   // Trace mode (#595): a recorder when it's on, else undefined. A lesson that
   // started before it was turned on is recorded from here and marked partial.
   const trace = await openTrace(lessonId, 'turn', { partial: !lessonKB?.trace || !!lessonKB.trace.partial, used: lessonKB?.trace?.bytes });
@@ -571,7 +592,7 @@ export async function sendMessage(lessonId, lesson, text, imageDataUrl, links, o
     }
   }
   try {
-    return await sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, onStream, lessonKB, trace);
+    return await sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, onStream, lessonKB, trace, snapshot.version);
   } catch (e) {
     trace?.fail(e);
     throw e;
@@ -580,7 +601,7 @@ export async function sendMessage(lessonId, lesson, text, imageDataUrl, links, o
   }
 }
 
-async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, onStream, lessonKB, trace) {
+async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, onStream, lessonKB, trace, version) {
   const profileSummary = await getLearnerProfileSummary();
   // Events the server logs (a code and the lesson id only), noted in the trace too.
   const report = (code) => { orchestrator.reportEvent(code, { lessonId }); trace?.step('event', { code }); };
@@ -873,10 +894,8 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     if (failures || lessonKB.gradingCheckFailures) lessonKB = { ...lessonKB, gradingCheckFailures: failures };
   }
   const { achieved, phase } = applied;
-  trace?.step('applied', rulesApplied({ before: kbBeforeFull, after: lessonKB, modelProgress: firstParse.progress, replyProgress: coachReply.progress, parsed, assessment, achieved, newlyMet }));
-
-  syncIfUnsaved(await saveLessonKB(lessonId, lessonKB), `lessonKB:${lessonId}`);
-  trace?.step('save', { record: 'lessonKB', ...lastSaveResult(`lessonKB:${lessonId}`) });
+  const appliedStep = trace && rulesApplied({ before: kbBeforeFull, after: lessonKB, modelProgress: firstParse.progress, replyProgress: coachReply.progress, parsed, assessment, achieved, newlyMet });
+  await saveTurnProgress(lessonId, lessonKB, version, trace, { applied: appliedStep });
 
   // The profile is updated from the coach's explicit [PROFILE_UPDATE] only
   // (and on completion). Treating every turn's KB insights as a profile
@@ -968,7 +987,7 @@ export async function hydrateMessageImages(messages) {
  * message embedded so the next resume retries it rather than dropping data.
  * Returns the (possibly migrated) message array.
  */
-export async function migrateLegacyImages(lessonId, messages) {
+export async function migrateLegacyImages(lessonId, messages, version) {
   let changed = false;
   const migrated = [];
 
@@ -1008,18 +1027,21 @@ export async function migrateLegacyImages(lessonId, messages) {
     }
   }
 
-  if (changed) await replaceLessonMessages(lessonId, migrated);
+  if (changed && !await replaceLessonMessages(lessonId, migrated, version)) {
+    return getLessonMessages(lessonId);
+  }
   return changed ? migrated : messages;
 }
 
 export async function resumeLesson(lessonId) {
-  let messages = await getLessonMessages(lessonId);
+  const { data, version } = await getLessonMessagesSnapshot(lessonId);
+  let messages = Array.isArray(data) ? data : [];
   // Heal pre-#193 conversations whose embedded base64 images bloated the
   // record. Never while impersonating — `resumeLesson` is read-only for the
   // admin "View as User" audit, and these writes (lacking `?asUserId`) would
   // land on the admin's own account, not the learner's.
   if (!isImpersonating()) {
-    messages = await migrateLegacyImages(lessonId, messages);
+    messages = await migrateLegacyImages(lessonId, messages, version);
   }
   messages = await hydrateMessageImages(messages);
   const lessonKB = await getLessonKB(lessonId);

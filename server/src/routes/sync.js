@@ -193,7 +193,9 @@ sync.get('/v1/sync/:dataKey', async (c) => {
     return c.json({ error: 'Invalid dataKey' }, 400);
   }
 
-  const item = await db.getSyncData(resolved.userId, dataKey);
+  // A client resolving a conflict may confirm that an earlier response was
+  // lost without making another PUT. That read needs the committed copy.
+  const item = await db.getSyncData(resolved.userId, dataKey, { consistent: c.req.query('consistent') === '1' });
   if (!item) {
     return c.json({ dataKey, data: null, version: 0 });
   }
@@ -204,6 +206,14 @@ sync.get('/v1/sync/:dataKey', async (c) => {
     updatedAt: item.updatedAt,
   });
 });
+
+// Version zero historically meant an unconditional upsert. Clients doing
+// optimistic locking opt into create-if-absent at zero and an exact match
+// thereafter, including when another device has deleted the record.
+function writeItem(userId, { dataKey, data, version, conditional }) {
+  if (conditional === true && !version) return db.createSyncData(userId, dataKey, data);
+  return db.putSyncData(userId, dataKey, data, version || 0, { mustExist: conditional === true });
+}
 
 // PUT /v1/sync/batch — batch upsert (must be before :dataKey route)
 sync.put('/v1/sync/batch', async (c) => {
@@ -241,7 +251,7 @@ sync.put('/v1/sync/batch', async (c) => {
       const oldStatus = await readOldLessonKBStatus(userId, item.dataKey);
       const refusal = await completionRefusal(userId, item.dataKey, oldStatus, item.data);
       if (refusal) return { dataKey: item.dataKey, status: 'error', ...refusal };
-      const result = await db.putSyncData(userId, item.dataKey, item.data, item.version || 0);
+      const result = await writeItem(userId, item);
       await applyActivityEffects(userId, item.dataKey, oldStatus, item.data);
       return { dataKey: item.dataKey, status: 'ok', version: result.version };
     } catch (err) {
@@ -270,7 +280,7 @@ sync.put('/v1/sync/:dataKey', async (c) => {
     return c.json({ error: 'Invalid dataKey' }, 400);
   }
 
-  const { data, version } = await c.req.json();
+  const { data, version, conditional } = await c.req.json();
   if (data === undefined) {
     return c.json({ error: 'data is required' }, 400);
   }
@@ -297,10 +307,10 @@ sync.put('/v1/sync/:dataKey', async (c) => {
 
   try {
     const oldStatus = await readOldLessonKBStatus(userId, dataKey);
-    // 400, not 409: the client treats 409 as a version conflict and re-sends.
+    // 409 is reserved for version conflicts.
     const refusal = await completionRefusal(userId, dataKey, oldStatus, data);
     if (refusal) return c.json(refusal, 400);
-    const result = await db.putSyncData(userId, dataKey, data, version || 0);
+    const result = await writeItem(userId, { dataKey, data, version, conditional });
     await applyActivityEffects(userId, dataKey, oldStatus, data);
     return c.json({ dataKey, version: result.version, updatedAt: result.updatedAt });
   } catch (err) {

@@ -103,7 +103,7 @@ Sets up this learner’s copy of the lesson: restates each objective with what w
 
 - **Runs:** Once, when the lesson starts.
 - **Is given:** the lesson as the author wrote it; the learner’s profile summary.
-- **Returns:** the objectives and evidence the Coach and the Assessor use; a copy of the exemplar; a starting note on where the learner is.
+- **Returns:** the objective wording used by the Coach and the Assessor; descriptions for the Coach of what counts as evidence; a copy of the exemplar; a starting note on where the learner is.
 
 ## What an agent’s instructions are made of
 
@@ -123,7 +123,7 @@ Sets up this learner’s copy of the lesson: restates each objective with what w
 | Your first name (`learnerName`) | A person | Your account. |
 | Lesson name (`lessonName`) | A person | The lesson, as its author wrote it. |
 | Lesson description (`lessonDescription`) | A person | The lesson, as its author wrote it. |
-| What finished work looks like (`exemplar`) | The AI model | The Lesson Owner’s copy of the author’s exemplar, made when the lesson started. |
+| What finished work looks like (`exemplar`) | A person | The exemplar in the lesson, as its author wrote it. |
 | Lesson status (`lessonStatus`) | **plato**’s code | Active, or completed. |
 | Objectives and what counts as evidence (`objectives`) | The AI model | The Lesson Owner’s version of the author’s objectives, made when the lesson started. |
 | Objectives checked off so far (`objectivesMet`) | **plato**’s code | Kept by **plato**’s code; an objective stays checked off once it is. |
@@ -192,7 +192,7 @@ With Trace on for a conversation, each exchange of it is recorded step by step. 
 | Step | Stage | Decided by | Meaning |
 |---|---|---|---|
 | The lesson (`lesson`) | **plato** set up the lesson | A person | The lesson as its author wrote it, and when it was last edited. |
-| The Lesson Owner’s setup (`planned`) | **plato** set up the lesson | The AI model | The Lesson Owner, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the Assessor use this version, not the author’s wording. |
+| The Lesson Owner’s setup (`planned`) | **plato** set up the lesson | The AI model | The Coach gets the Lesson Owner’s objective wording and descriptions of what would count as evidence. The Assessor gets the objective wording and checks it against the learner’s work. Both get the author’s exemplar. |
 | **plato** checked the Lesson Owner’s setup (`validation`) | **plato** set up the lesson | **plato**’s code | **plato**’s code checked the setup had everything the coach and the Assessor need (the exact list is shown). If not, it asked once more and used the second answer. |
 | Extra context from plugins (`plugins`) | **plato** set up the lesson | **plato**’s code | Plugins the classroom has turned on can add background for the coach when a lesson starts. Each plugin’s own work is listed with it: the AI calls it made, the outside requests it sent, and its notes. |
 | What you sent (`input`) | You sent | A person | Your message, with any images and attached web pages. |
@@ -235,10 +235,10 @@ With Trace on for a conversation, each exchange of it is recorded step by step. 
 | A note was held back (`noteScreened`) | **plato** checked the answer | **plato**’s code | The note read like an instruction rather than information about the learner, so it wasn’t given to the agent. |
 | The learner profile was updated (`profileSaved`) | **plato** recorded the result | **plato**’s code | **plato**’s code merged the agent’s result into the profile. Your own notes and your lesson lists are kept as they are. |
 | The learner profile was not changed (`profileUnchanged`) | **plato** recorded the result | **plato**’s code | Nothing usable came back, so the profile stayed as it was. |
-| The unit note was updated (`unitNoteSaved`) | In the background | **plato**’s code | The short note the coach in this unit’s other lessons will see. |
-| The unit note was not changed (`unitNoteUnchanged`) | In the background | **plato**’s code | Nothing usable came back, so the note stayed as it was. |
+| The unit note was updated (`unitNoteSaved`) | In the background | **plato**’s code | The updater’s short note for the coach in this unit’s other lessons, and whether **plato** saved it. |
+| The unit note was not changed (`unitNoteUnchanged`) | In the background | **plato**’s code | Why **plato** kept the existing unit note. |
 | What you did (`noteChange`) | You sent | A person | A note you added to or removed from your profile in Settings. Notes you add are kept word for word. |
-| What you were shown (`shown`) | **plato** recorded the result | **plato**’s code | The reply that was kept. If a later reply replaced the first, you watched the first one arrive before it changed. |
+| What you were shown (`shown`) | **plato** recorded the result | **plato**’s code | The reply you saw in the conversation. When **plato** replaced a reply, this step also shows the first version and says whether it appeared in the chat. |
 | This attempt failed (`error`) | **plato** recorded the result | **plato**’s code | Nothing from this attempt was saved to the conversation. |
 
 ## What is reported to the server’s logs
