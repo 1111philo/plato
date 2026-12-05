@@ -8,7 +8,7 @@ The combined candidate `7097d65` already passed 671 client tests, 1,013 server t
 
 **Owner:** evaluation tooling contributor on [draft #651](https://github.com/1111philo/plato/pull/651). This can start immediately, alongside arranging the runner in step 2.
 
-- [ ] Promote the existing local `evals/scratch/qwen-getting-started-comparison/` sources to `scripts/qwen-getting-started-comparison/` on #651. Include `run.mjs`, `fixtures.mjs`, `multi-child.mjs`, `runtime.mjs`, `records.mjs`, `records.test.mjs`, `scripted.mjs`, `summarize.mjs`, and the README. Keep generated trials in ignored `evals/scratch/`. Update the repo-root defaults in the runner and its tests, the output-directory default, and the README’s ZIP and companion paths. Retain the predeclared H3 scoring rubric.
+- [x] The [comparison runner and tests](../../../scripts/qwen-getting-started-comparison/README.md) are included with the plan. Its default output goes under the tooling checkout’s ignored `evals/scratch/` directory. The fixture retains the predeclared H3 scoring rubric.
 - [ ] From a fresh clone, use the worktree setup in the [original plan](2026-12-04-getting-started-follow-up.md). In the #651 worktree run the following after installing the profile checkout’s server dependencies. Use Node 24 and a new output directory for this rehearsal.
 
 ```sh
