@@ -152,7 +152,9 @@ describe('an agent run, scored', () => {
       assert.equal(explicitNull.sample.mergedPreferences.platform, 'Mac');
     }
 
-    // Even after the preference is deleted, the merge can keep the same claim elsewhere.
+    // Empty strings and lists currently preserve these fields on removal. This
+    // captures the merge gap so H4 must flag it. If removal starts clearing a
+    // field, expect it to be cleared here and H4 to pass for that case.
     for (const [field, claim, empty] of [
       ['strengths', ['Professional chef'], []],
       ['weaknesses', ['Scaling recipes'], []],
