@@ -269,7 +269,8 @@ export function rulesApplied({ before = {}, after = {}, modelProgress = null, re
   // After tag repair: a score recovered by asking again was recorded.
   if (asked == null) rules.push('noProgressTag');
   if (asked != null && (!Number.isInteger(asked) || asked < 0 || asked > MAX_PROGRESS)) rules.push('clamped');
-  if (assessment?.held) rules.push('heldAt8');
+  if (assessment?.imageHeld) rules.push('imageRequired');
+  else if (assessment?.held) rules.push('heldAt8');
   if (assessment?.failed && !assessment.failedOpen) rules.push('checkFailedNothingCounted');
   if (assessment?.failedOpen) rules.push('checkFailedTwiceGradingStood');
   if (assessment?.unverified) rules.push('objectivesNotBackedUp');

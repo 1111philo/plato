@@ -852,7 +852,10 @@ const SAMPLE = new RegExp(String.raw`\s*\(\s*${LEAD}[,:]?\s*${QUOTE}(?:\s*(?:or|
  * question and the rest of the reply stay. Pure.
  */
 export function withoutVoiceSamples(text, learnerTexts = [], { exampleAsked = false } = {}) {
-  return exampleAsked ? String(text || '') : punctuate(tidyCuts(cutVoiceSamples(String(text || ''), learnerTexts)));
+  const original = String(text || '');
+  if (exampleAsked) return original;
+  const cut = cutVoiceSamples(original, learnerTexts);
+  return cut === original ? original : punctuate(tidyCuts(cut));
 }
 
 // Where a passage was cut, until tidyCuts has cleaned up around it.

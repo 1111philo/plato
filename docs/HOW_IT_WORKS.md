@@ -148,6 +148,7 @@ The model suggests; **plato**’s code decides what is recorded. These apply wha
 - **`openerCap`** The opening message can’t finish a lesson: its score is capped at 9.
 - **`cappedAt9`** A score of 10 completes the lesson only when every objective is checked off. Until then it is recorded as 9.
 - **`heldAt8`** The coach scored 10, but the Assessor couldn’t find every objective in the learner’s own words. Completion was held and the score recorded as at most 8.
+- **`imageRequired`** The lesson requires a screenshot or image. Completion was held and the score capped at 8 until the learner shares one.
 - **`objectivesNotBackedUp`** The coach checked off an objective the Assessor couldn’t back up with the learner’s own words, so it wasn’t checked off.
 - **`checkFailedNothingCounted`** The Assessor couldn’t run this turn, so nothing new was checked off and a completion waits for the next turn.
 - **`checkFailedTwiceGradingStood`** The Assessor couldn’t run on two completing turns in a row, so the coach’s grading was accepted.
@@ -248,7 +249,7 @@ A code and the lesson’s id. Never conversation text.
 - `coach_tags_recovered`: The coach’s reply was missing its tags and **plato** got them on a second ask.
 - `coach_tags_unrecovered`: The coach’s reply was missing its tags and the second ask didn’t supply them.
 - `conversation_too_long`: The conversation passed the size limit and can no longer be saved.
-- `coach_completion_held`: A completion was held by the Assessor.
+- `coach_completion_held`: **plato** kept the lesson open for outstanding objectives or a required image.
 - `coach_objectives_unverified`: An objective the coach checked off wasn’t backed up.
 - `coach_assessment_failed`: The Assessor couldn’t run.
 - `coach_assessment_failed_open`: The Assessor couldn’t run twice in a row and the coach’s grading stood.

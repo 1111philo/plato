@@ -195,7 +195,7 @@ export function deriveRules(steps) {
   const rules = [];
   if (asked == null) rules.push('noProgressTag');
   if (asked != null && (!Number.isInteger(asked) || asked < 0 || asked > MAX_PROGRESS)) rules.push('clamped');
-  if (verdict?.held) rules.push('heldAt8');
+  if (verdict?.held) rules.push(has('imageRequired') ? 'imageRequired' : 'heldAt8');
   if (has('gradingStood')) rules.push('checkFailedTwiceGradingStood');
   else if (has('gradingFailed')) rules.push('checkFailedNothingCounted');
   if (verdict?.unverified?.length) rules.push('objectivesNotBackedUp');
@@ -330,7 +330,7 @@ const DESCRIBE = {
     summary: s.failed ? `plato asked the coach to answer your message, which failed (${s.failed}), so plato replied itself.` : s.used ? 'plato showed the coach’s second reply, which answers what you said.' : 'The second reply still called your words the coach’s, so plato replied itself.',
     change: s.used && s.after ? { before: s.before, after: s.after } : null,
   }),
-  imageRequired: (s) => ({ summary: `Held: the exemplar asks for a screenshot, and none was sent in this lesson. The score stayed at ${s.progressAfter}.`, details: [{ label: 'The exemplar', text: s.exemplar }] }),
+  imageRequired: (s) => ({ summary: `The exemplar requires a screenshot or image. Until you share one, the score is capped at ${s.progressAfter}.`, details: [{ label: 'The exemplar', text: s.exemplar }] }),
   exampleRewrite: (s) => ({
     summary: s.failed ? `plato asked for an example about someone else, which failed (${s.failed}), so the first example was kept.` : s.used ? 'plato showed an example about someone else in place of one written as you.' : 'The second example was still written as you, so plato kept the first.',
     change: s.used && s.after ? { before: s.before, after: s.after } : null,
@@ -346,7 +346,9 @@ const DESCRIBE = {
     change: s.used && s.after ? { before: s.before, after: s.after } : null,
   }),
   gradingPlan: (s) => ({
-    summary: !s.ran ? 'Not needed: the coach didn’t check off a new objective or score 10.' : `The coach ${s.completionClaimed ? 'scored 10' : 'checked off an objective'}, so plato checked ${plural(s.check.length, 'objective')}: ${s.check.join(', ')}.`,
+    summary: s.ran
+      ? `The coach ${s.completionClaimed ? 'scored 10' : 'checked off an objective'}, so plato checked ${plural(s.check.length, 'objective')}: ${s.check.join(', ')}.`
+      : s.completionClaimed ? 'Every objective was already checked off, so no assessor call was needed.' : 'The coach claimed no new objective on this turn.',
   }),
   gradingRetry: (s) => ({ summary: `The ${N.assessor}’s first answer couldn’t be read (${s.why}); plato asked again.` }),
   verdict: (s) => ({
@@ -369,7 +371,8 @@ const DESCRIBE = {
   gradingStood: () => ({ summary: 'Two failed checks in a row on a completing turn: the coach’s grading was accepted so the learner isn’t stuck.' }),
   verdictApplied: (s) => ({
     summary: list([
-      s.held ? `Completion was held: ${plural(s.outstanding.length, 'objective')} not yet shown in your own words (${s.outstanding.join(', ')})` : null,
+      s.held && s.outstanding.length ? `Completion was held: ${plural(s.outstanding.length, 'objective')} not yet shown in your own words (${s.outstanding.join(', ')})` : null,
+      s.held && !s.outstanding.length ? 'All objectives are checked off. The lesson is still open' : null,
       s.unverified.length ? `${plural(s.unverified.length, 'objective')} the coach checked off ${s.unverified.length === 1 ? 'was' : 'were'} taken back off (${s.unverified.join(', ')})` : null,
       !s.held && !s.unverified.length ? 'The check agreed with the coach' : null,
     ]) + '.',
@@ -500,8 +503,9 @@ function noteFor(s) {
     case 'scriptCheck': return s.mixed ? changed('the reply mixed in another language, so plato asked the coach to rewrite it.') : null;
     case 'gradingFailed': return problem(`The ${N.assessor} couldn’t run, so nothing new was checked off this time.`);
     case 'gradingStood': return changed('plato accepted the coach’s grading without the check, so you weren’t stuck.');
+    case 'imageRequired': return changed('plato kept the lesson open for the required screenshot or image.');
     case 'verdictApplied':
-      if (s.held) return changed('plato held the lesson open: the coach scored 10, but not every objective was shown in your own words.');
+      if (s.held && s.outstanding?.length) return changed('plato held the lesson open: the coach scored 10, but not every objective was shown in your own words.');
       if (s.unverified?.length) return changed('plato took back an objective the coach checked off, because it wasn’t in your own words.');
       return null;
     case 'replyReplaced': return changed('plato replaced the coach’s reply with a standard message: what you saw isn’t what the model wrote.');
@@ -541,7 +545,7 @@ function flagsFor(record) {
   return flags;
 }
 
-const CODE_RULES = new Set(['cappedAt9', 'heldAt8', 'clamped', 'objectivesNotBackedUp', 'checkFailedNothingCounted', 'checkFailedTwiceGradingStood', 'replyReplaced', 'frozenAfterCompletion', 'openerCap']);
+const CODE_RULES = new Set(['cappedAt9', 'heldAt8', 'imageRequired', 'clamped', 'objectivesNotBackedUp', 'checkFailedNothingCounted', 'checkFailedTwiceGradingStood', 'replyReplaced', 'frozenAfterCompletion', 'openerCap']);
 
 /** Who shaped what the person saw this turn: the model, plato's instructions, or plato's code. */
 function verdictFor(record) {
