@@ -162,50 +162,56 @@ export async function recoverMissingTags(parsed, repair) {
  * lesson is done, plato's own held message replaces it, put into the
  * learner's language by `localize(addendum)` when one is given.
  *
- * Never throws. If the check itself fails, the coach's grading stands, as it
- * did before: a completing turn checks off every objective, so the
- * every-objective rule in applyCoachResponseToKB still lets it complete.
- * Returns `{ parsed, assessment }`; `assessment` is null when nothing was checked.
+ * A completing turn also needs any image required by the exemplar, even if
+ * all objectives were checked off earlier. If the assessor fails twice in
+ * a row, the coach's grading can stand subject to that same image requirement.
+ * Returns `{ parsed, assessment }`; `assessment` is null when no check is needed.
  */
 export async function checkGrading({ lesson, kb, parsed, messages, imageParts = [], imageSent = false, assess, regenerate, judgeClaim, localize, onStep }) {
   // `onStep(type, data)` (Trace mode) hears each decision as it is made. It
   // changes nothing: the result is the same with or without it.
   const note = (type, data) => { try { onStep?.(type, data); } catch { /* never breaks grading */ } };
-  const confirms = confirmingCounts(kb);
-  const ground = (verdict, tr, check) => groundVerdict(verdict, tr, check, { imageThisTurn, confirms, ...(onStep ? { evidence: true } : {}) });
   const plan = assessmentPlan(kb, parsed);
-  note('gradingPlan', { ...plan, ran: plan.check.length > 0 });
-  if (!plan.check.length) return { parsed, assessment: null };
+  const checkObjectives = plan.check.length > 0;
   const imageThisTurn = imageParts.length > 0;
-  const transcript = assessmentTranscript(messages);
-  const input = assessmentInput({ lesson, kb, transcript, check: plan.check, imageThisTurn });
-  let grounded = null;
-  try {
-    // A reply that isn't JSON gets one retry that says so (at temperature 0
-    // the same request returns the same reply). Busy errors are retried by
-    // orchestrator.callApi.
-    let verdict;
-    try { verdict = parseVerdict(await assess(input, imageParts, { purpose: 'grading check' })); } catch (e) {
-      note('gradingRetry', { why: String(e?.message || e) });
-      verdict = parseVerdict(await assess(assessmentInput({ lesson, kb, transcript, check: plan.check, imageThisTurn, note: FORMAT_NOTE }), imageParts, { temperature: RETRY_TEMPERATURE, purpose: 'grading check, second try (the first reply could not be read)' }));
-    }
-    grounded = ground(verdict, transcript, plan.check);
-    note('verdict', { transcript, verdict, ...grounded });
-    // A "shown" whose quote wasn't the learner's (often the coach's paraphrase
-    // when the learner's own words were there too, measured on prod): ask once
-    // more about just those, saying why. A failed recheck keeps the first answer.
-    if (grounded.ungrounded.length) {
-      try {
-        const recheck = grounded.ungrounded.map((n) => ({ n, problem: grounded.missing[n] }));
-        const againVerdict = parseVerdict(await assess(assessmentInput({ lesson, kb, transcript, check: grounded.ungrounded, imageThisTurn, recheck }), imageParts, { purpose: 'grading check, asked again about quotes that were not the learner’s' }));
-        const again = ground(againVerdict, transcript, grounded.ungrounded);
-        note('recheck', { asked: recheck, verdict: againVerdict, ...again });
-        const missing = { ...grounded.missing };
-        for (const n of again.shown) delete missing[n];
-        grounded = { ...grounded, shown: [...grounded.shown, ...again.shown].sort((a, b) => a - b), missing };
-      } catch (e) { note('recheck', { asked: grounded.ungrounded, failed: String(e?.message || e) }); /* keep the first answer */ }
-    }
-  } catch (e) { note('gradingFailed', { why: String(e?.message || e), failuresBefore: kb.gradingCheckFailures || 0 }); grounded = null; }
+  const exemplar = lesson?.exemplar || kb?.exemplar || '';
+  const imageNeeded = plan.completionClaimed && !imageSent && !imageThisTurn && exemplarAsksForImage(exemplar);
+  note('gradingPlan', { ...plan, ran: checkObjectives });
+  if (!checkObjectives && !imageNeeded) return { parsed, assessment: null };
+
+  let grounded = { shown: [], missing: {}, ungrounded: [] };
+  if (checkObjectives) {
+    const confirms = confirmingCounts(kb);
+    const ground = (verdict, tr, check) => groundVerdict(verdict, tr, check, { imageThisTurn, confirms, ...(onStep ? { evidence: true } : {}) });
+    const transcript = assessmentTranscript(messages);
+    const input = assessmentInput({ lesson, kb, transcript, check: plan.check, imageThisTurn });
+    try {
+      // A reply that isn't JSON gets one retry that says so (at temperature 0
+      // the same request returns the same reply). Busy errors are retried by
+      // orchestrator.callApi.
+      let verdict;
+      try { verdict = parseVerdict(await assess(input, imageParts, { purpose: 'grading check' })); } catch (e) {
+        note('gradingRetry', { why: String(e?.message || e) });
+        verdict = parseVerdict(await assess(assessmentInput({ lesson, kb, transcript, check: plan.check, imageThisTurn, note: FORMAT_NOTE }), imageParts, { temperature: RETRY_TEMPERATURE, purpose: 'grading check, second try (the first reply could not be read)' }));
+      }
+      grounded = ground(verdict, transcript, plan.check);
+      note('verdict', { transcript, verdict, ...grounded });
+      // A "shown" whose quote wasn't the learner's (often the coach's paraphrase
+      // when the learner's own words were there too, measured on prod): ask once
+      // more about just those, saying why. A failed recheck keeps the first answer.
+      if (grounded.ungrounded.length) {
+        try {
+          const recheck = grounded.ungrounded.map((n) => ({ n, problem: grounded.missing[n] }));
+          const againVerdict = parseVerdict(await assess(assessmentInput({ lesson, kb, transcript, check: grounded.ungrounded, imageThisTurn, recheck }), imageParts, { purpose: 'grading check, asked again about quotes that were not the learner’s' }));
+          const again = ground(againVerdict, transcript, grounded.ungrounded);
+          note('recheck', { asked: recheck, verdict: againVerdict, ...again });
+          const missing = { ...grounded.missing };
+          for (const n of again.shown) delete missing[n];
+          grounded = { ...grounded, shown: [...grounded.shown, ...again.shown].sort((a, b) => a - b), missing };
+        } catch (e) { note('recheck', { asked: grounded.ungrounded, failed: String(e?.message || e) }); /* keep the first answer */ }
+      }
+    } catch (e) { note('gradingFailed', { why: String(e?.message || e), failuresBefore: kb.gradingCheckFailures || 0 }); grounded = null; }
+  }
 
   // Fail closed: when the check can't run, nothing new is checked off and a
   // completion waits for a turn it can (playground, 2026-11-21: failing open
@@ -214,11 +220,6 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   // in the replay) would leave that learner unable to finish. On the second
   // completing turn in a row that can't be checked, the coach's grading
   // stands, as before #584, and it's logged for review.
-  // An exemplar that asks for a screenshot needs one in this lesson before it
-  // completes: the objectives often don't name it, so words alone finished
-  // AI Leadership 5 (playground, 2026-11-30).
-  const exemplar = lesson?.exemplar || kb?.exemplar || '';
-  const imageNeeded = plan.completionClaimed && !imageSent && !imageThisTurn && exemplarAsksForImage(exemplar);
   const failed = !grounded;
   if (failed && plan.completionClaimed && !imageNeeded && (kb.gradingCheckFailures || 0) >= 1) {
     const all = (kb.objectives || []).map((_, i) => i + 1);
@@ -308,6 +309,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
       shown: grounded.shown.length,
       unverified: applied.unverified.length,
       held: applied.held,
+      ...(applied.imageHeld ? { imageHeld: true } : {}),
       regenerated,
       ...(replaced ? { replaced } : {}),
       ...(failed ? { failed } : {}),

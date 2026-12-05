@@ -57,6 +57,24 @@ describe('Trace off', () => {
 });
 
 describe('Trace on', () => {
+  it('preserves Markdown spacing without reporting a sample cut or asking the coach for a rewrite', async (t) => {
+    await lesson([], { trace: true });
+    const formatted = 'Look at the first row.  \nWhat  changed between the columns ?';
+    const fetch = globalThis.fetch;
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+      if (new URL(url, 'http://localhost').pathname === '/v1/ai/messages' && JSON.parse(options.body).stream) {
+        return Response.json({ content: [{ type: 'text', text: formatted + '\n[PROGRESS: 3]\n[KB_UPDATE: {}]' }], stop_reason: 'end_turn' });
+      }
+      return fetch(url, options);
+    });
+    await sendMessage(ID, LESSON, 'I compared the columns.', null, [], noop);
+    await settle();
+    const { steps } = traces(ID).t.find(r => r.kind === 'turn');
+    assert.equal(steps.find(s => s.type === 'shown').text, formatted);
+    assert.equal(steps.filter(s => s.type === 'call' && s.agent === 'coach').length, 1);
+    assert.ok(!steps.some(s => s.type === 'samplesRemoved' || s.type === 'draftGuard'));
+  });
+
   const SCRIPT = ['My first answer.', 'MOCK_NOTAGS A second thought.', 'MOCK_COMPLETE MOCK_UNBACKED done?', 'MOCK_COMPLETE I applied it to my garden plan.'];
 
   it('sends the same requests in the same order as with Trace off (plus `trace: true`)', async () => {

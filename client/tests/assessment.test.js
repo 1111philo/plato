@@ -4,6 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 globalThis.localStorage = {
   _store: {}, getItem(k) { return this._store[k] ?? null; }, setItem(k, v) { this._store[k] = v; },
@@ -18,6 +19,7 @@ const {
 } = await import('../src/lib/assessment.js');
 const { applyCoachResponseToKB, checkGrading, nextGradingFailures } = await import('../src/lib/lessonEngine.js');
 const { mergeObjectivesMet } = await import('../src/lib/lessonWork.js');
+const { parseLessonPrompt } = await import('../js/lessonOwner.js');
 // What sendMessage does with a graded reply: merge the checklist, then apply.
 const finish = (k, parsed) => applyCoachResponseToKB(mergeObjectivesMet(k, parsed.kbUpdate), parsed);
 
@@ -271,7 +273,7 @@ describe('checkGrading', () => {
     assert.equal(finish(kb(), parsed).achieved, true);
   });
 
-  it('an exemplar that asks for a screenshot waits for one, even with every objective shown (AI Leadership 5, playground, 2026-11-30)', async () => {
+  it('a required screenshot still holds the next completion attempt after every checkmark is saved', async (t) => {
     const shotLesson = { exemplar: 'A screenshot of their final AI prompt, with a short reflection on what they changed and why.' };
     const genuine = [...coachDrafted.slice(0, 4), { role: 'user', content: 'I care about fairness because I grew up translating for my parents. Hi all, I’m Sam: I’m the one who asks the question nobody asked yet.' }];
     const allShown = async () => JSON.stringify({ objectives: [
@@ -288,9 +290,27 @@ describe('checkGrading', () => {
     assert.equal(held.assessment.held, true);
     assert.equal(held.parsed.progress, HELD_PROGRESS);
     assert.match(addendum, /screenshot or image/);
-    assert.equal(finish(kb(), held.parsed).achieved, false);
+    const first = finish(kb(), held.parsed);
+    assert.equal(first.achieved, false);
     // The objectives the learner showed stay checked off.
     assert.deepEqual(held.parsed.kbUpdate.objectivesMet, [2, 3]);
+    assert.deepEqual(first.lessonKB.objectivesMet, [0, 1, 2]);
+    const assessAgain = t.mock.fn(allShown);
+    const nextTurn = {
+      lesson: shotLesson, kb: first.lessonKB,
+      messages: [...genuine, { role: 'assistant', content: held.parsed.text }, { role: 'user', content: 'I still have just the written reflection.' }],
+      parsed: { text: 'Your exemplar is complete.', progress: 10, kbUpdate: {} },
+      assess: assessAgain,
+    };
+    const retry = await checkGrading(nextTurn);
+    assert.equal(finish(first.lessonKB, retry.parsed).achieved, false);
+    assert.equal(retry.parsed.progress, HELD_PROGRESS);
+    assert.equal(retry.parsed.text, IMAGE_HELD_REPLY);
+    for (const image of [{ imageParts: [{ type: 'image' }] }, { imageSent: true }]) {
+      const withImage = await checkGrading({ ...nextTurn, ...image });
+      assert.equal(finish(first.lessonKB, withImage.parsed).achieved, true);
+    }
+    assert.equal(assessAgain.mock.callCount(), 0, 'already verified objectives do not need another assessor call');
     // Still saying it's done after the second try: plato's own message.
     const stubborn = await checkGrading({
       lesson: shotLesson, kb: kb(), messages: genuine,
@@ -317,6 +337,24 @@ describe('checkGrading', () => {
     assert.equal(exemplarAsksForImage('Shares a photo of the finished poster and explains one choice.'), true);
     assert.equal(exemplarAsksForImage('A Slack message that reflects who they are.'), false);
     assert.equal(exemplarAsksForImage('A short intro message. They may add a photo or a link, if they’d like.'), false);
+  });
+
+  it('Sharing accepts its text alternative on the first attempt when the assessor backs each objective', async () => {
+    const id = 'getting-started-sharing';
+    const sharing = parseLessonPrompt(id, readFileSync(new URL(`../prompts/lessons/${id}.md`, import.meta.url), 'utf8'));
+    const state = kb({ objectives: sharing.learningObjectives.map(objective => ({ objective })), objectivesMet: [] });
+    const quotes = [
+      'I chose Enter in Chat settings.',
+      'I would paste a photo of my sketch showing the layout.',
+      'I would use Attach a link so the coach gets the page text for this reply.',
+    ];
+    const { parsed } = await checkGrading({
+      lesson: sharing, kb: state,
+      messages: [{ role: 'user', content: '{}' }, { role: 'assistant', content: 'Ready.' }, { role: 'user', content: quotes.join(' ') }],
+      parsed: { text: 'Well done.', progress: 10, kbUpdate: {} },
+      assess: async () => JSON.stringify({ objectives: quotes.map((quote, i) => ({ n: i + 1, shown: true, quote })) }),
+    });
+    assert.equal(finish(state, parsed).achieved, true);
   });
 
   it('fails closed when the check can’t run: nothing new is checked off and the lesson stays open (playground 2026-11-21)', async () => {

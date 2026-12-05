@@ -1659,7 +1659,12 @@ earlier, a completing turn is held the same way: the coach is asked again
 (`imageHeldAddendum`), the score stays at the held cap, and a reply that still
 says it's done becomes **plato**'s own (`IMAGE_HELD_REPLY`). It's checked in
 code, from the stored messages' `imageKeys`, so it holds even on the turn the
-check fails open.
+check fails open. The image requirement is checked on every completion
+attempt, including after all objective checkmarks have been saved. On those
+later attempts the assessor can be skipped. The Data Trace identifies the
+missing image as the reason the lesson stayed open. In the bundled *Sharing
+your work* lesson, the exemplar and objectives allow a text description when
+the learner can't attach their work.
 
 **Fail closed.** A malformed reply is repaired first (the model copies a
 learner's curly ” as the end of a JSON string), then retried once with a note
@@ -1706,6 +1711,11 @@ feedback plus a question (`DRAFT_ADDENDUM`), in one question and 2-4
 sentences (its rewrites asked several questions most of the time; agent
 evaluations). The rewrite is kept even if it still drafts: on playground it
 still drafted 21 of 26 times.
+
+Removing a sample written in the learner's voice also requests a rewrite.
+When the sample check leaves a reply intact, it preserves the original
+spacing, including Markdown line breaks. The Data Trace records a sample
+removal only when that check changes the reply.
 
 **A short sample in the learner's voice is a draft too** (Blake's trace,
 2026-11-25): the coach's "examples" were his answers ("e.g., 'Tuesday 6–7 PM

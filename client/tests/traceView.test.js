@@ -5,6 +5,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { store, LESSON, reset, signIn, settle } from './helpers/fake-plato.js';
+import { LESSONS } from '../../server/scripts/evals/fixtures/lessons.js';
 
 const { clearCache, savePreferences } = await import('../js/storage.js');
 const { startLesson, sendMessage } = await import('../src/lib/lessonEngine.js');
@@ -12,16 +13,38 @@ const { describeTrace, traceToText, technologyFor } = await import('../src/lib/t
 const { STEPS, STAGES } = await import('../src/lib/transparency.js');
 
 const ID = LESSON.lessonId;
-async function record(messages) {
+async function record(messages, lesson = LESSON) {
   reset(); clearCache(); signIn();
-  await savePreferences({ name: '', traceScopes: [ID] });
-  await startLesson(ID, LESSON, () => {});
-  for (const text of messages) { try { await sendMessage(ID, LESSON, text, null, [], () => {}); } catch { /* a failed turn is part of the script */ } }
+  const id = lesson.lessonId;
+  await savePreferences({ name: '', traceScopes: [id] });
+  await startLesson(id, lesson, () => {});
+  for (const text of messages) { try { await sendMessage(id, lesson, text, null, [], () => {}); } catch { /* a failed turn is part of the script */ } }
   await settle();
-  return describeTrace([...store.keys()].filter((k) => k.startsWith(`trace:${ID}:`)).map((dataKey) => ({ dataKey, data: store.get(dataKey) })));
+  return describeTrace([...store.keys()].filter((k) => k.startsWith(`trace:${id}:`)).map((dataKey) => ({ dataKey, data: store.get(dataKey) })));
 }
 
 describe('describeTrace', () => {
+  it('explains the missing screenshot on both completion attempts, including when all objectives were already checked', async () => {
+    const view = await record([
+      'MOCK_COMPLETE My checklist covers privacy, fact checks, disclosure, review and consent.',
+      'MOCK_COMPLETE Privacy protects clients. Fact checks catch bad advice.',
+    ], LESSONS.L6);
+    const turns = view.exchanges.filter(e => e.kind === 'turn');
+    assert.equal(turns.length, 2);
+    for (const turn of turns) {
+      assert.match(turn.verdict.text, /screenshot|image/i);
+      assert.ok(turn.steps.some(s => s.type === 'imageRequired'));
+      const verdict = turn.steps.find(s => s.type === 'verdictApplied');
+      const applied = turn.steps.find(s => s.type === 'applied');
+      assert.doesNotMatch([verdict.summary, verdict.note?.text, ...applied.rules.map(r => r.text)].join(' '),
+        /0 objectives|\(\)|not every objective|couldn’t find every objective/i);
+    }
+    assert.match(turns[1].steps.find(s => s.type === 'gradingPlan').summary, /already checked/i);
+    const saved = store.get(`lessonKB:${LESSONS.L6.lessonId}`);
+    assert.deepEqual(saved.objectivesMet, [0, 1]);
+    assert.equal(saved.status, 'active');
+  });
+
   it('every step of a full lesson reads as a sentence, with who decided and the exact text behind it', async () => {
     const view = await record(['My first answer.', 'MOCK_NOTAGS A second thought.', 'MOCK_COMPLETE MOCK_UNBACKED done?', 'MOCK_COMPLETE I applied it to my garden plan.']);
     const seen = new Set();
