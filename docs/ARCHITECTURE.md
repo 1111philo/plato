@@ -743,8 +743,9 @@ A request the trace can't reproduce means the trace is missing something.
   - **A step with no wording here** is shown by its recorded fields, never
     blank.
   - **The header is not sent to the model** (`js/promptAssembly.js` strips
-    it, #614), so rewording a description can't change behaviour. A trace
-    from before reads the header from the instructions sent.
+    it, #614), so rewording a description can't change behaviour. The parser
+    accepts LF and CRLF on each header line and preserves line endings in the
+    prompt body. Older traces read the header from the instructions sent.
   - Exact text is always in a `<pre>`, never rendered as markdown. A long
     message or instruction already shown in an earlier exchange says "the
     same as in exchange N".

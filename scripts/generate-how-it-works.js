@@ -93,13 +93,18 @@ export function render() {
   return brandMarkdown(out.join('\n'));
 }
 
+/** Git can check out generated text files with CRLF even though the generator writes LF. */
+export function readGeneratedFile(path) {
+  return readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = [[AGENTS_OUT, renderAgents()], [OUT, render()]];
   if (process.argv.includes('--check')) {
     let stale = false;
     for (const [path, next] of files) {
       let current = '';
-      try { current = readFileSync(path, 'utf8'); } catch { /* missing */ }
+      try { current = readGeneratedFile(path); } catch { /* missing */ }
       if (current !== next) { console.error(`${path.slice(ROOT.length + 1)} is out of date. Run: npm run docs:how-it-works`); stale = true; }
     }
     if (stale) process.exit(1);

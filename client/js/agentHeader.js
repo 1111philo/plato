@@ -26,7 +26,7 @@ export function parseAgentHeader(text) {
   const m = String(text ?? '').match(/^\s*<!--([\s\S]*?)-->/);
   if (!m) return null;
   const fields = {};
-  for (const line of m[1].split('\n')) {
+  for (const line of m[1].split(/\r?\n/)) {
     const f = line.match(FIELD);
     if (f) fields[f[1]] = f[2].trim();
   }

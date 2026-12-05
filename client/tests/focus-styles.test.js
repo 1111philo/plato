@@ -7,7 +7,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // [file, a substring of the exact class list allowed, reason]. Per class
 // list, not per file, so a new control in the same file is still checked.
@@ -35,10 +36,10 @@ function files(dir) {
 }
 
 describe('focus styles', () => {
-  const root = new URL('..', import.meta.url).pathname;
+  const root = fileURLToPath(new URL('..', import.meta.url));
   const sources = ['src', '../plugins'].flatMap((d) => files(join(root, d)))
     .filter((f) => !f.includes('node_modules'))
-    .map((f) => ({ rel: f.slice(root.length), text: readFileSync(f, 'utf8') }));
+    .map((f) => ({ rel: relative(root, f).replaceAll(sep, '/'), text: readFileSync(f, 'utf8') }));
 
   it('no class list removes the outline without a visible focus style of its own', () => {
     const bad = [];
