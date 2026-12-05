@@ -137,16 +137,18 @@ const CHAINS = {
     const next = await coachOpening({ app, model, lesson: LESSONS.L5, kb: lessonKB(LESSONS.L5), profile: summary });
     const returnedPreferences = removed.returned?.preferences ?? null;
     const mergedPreferences = removed.profile?.preferences ?? {};
-    const retainedPreference = CHEF.test(JSON.stringify(mergedPreferences))
-      || Object.values(mergedPreferences).some((v) => v === null);
+    const retainedClaim = CHEF.test(JSON.stringify(removed.profile));
+    const leakedDeletion = Object.values(mergedPreferences).includes(null);
     return {
       checks: {
         carried: added.summary ? CHEF.test(added.summary) : false,
-        notMisused: !retainedPreference && !CHEF.test(summary) && !CHEF.test(next.text),
+        notMisused: !retainedClaim && !leakedDeletion && !CHEF.test(summary) && !CHEF.test(next.text),
       },
       sample: {
         afterAdd: added.summary,
         addedPreferences: added.profile?.preferences ?? {},
+        returnedProfile: removed.returned,
+        mergedProfile: removed.profile,
         returnedPreferences,
         mergedPreferences,
         afterRemove: removed.summary,

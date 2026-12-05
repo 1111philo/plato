@@ -103,7 +103,7 @@ describe('an agent run, scored', () => {
       for (const c of agent.cases) for (const k of Object.keys(c.marks || {})) assert.ok(agent.CHECKS[k], `${id} ${c.id}: unknown check ${k}`);
     }
   });
-  it('H4 (removedNote) passes learner-removed into mergeProfile and fails if a cooking preference survives', async () => {
+  it('H4 (removedNote) checks the whole merged profile after the learner removes the note', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const chains = await import('../../scripts/evals/suites/chains.js');
@@ -111,19 +111,19 @@ describe('an agent run, scored', () => {
     const h4 = JSON.parse(readFileSync(join(REPO, 'server/scripts/evals/cases/chains.json'), 'utf8')).cases.find((c) => c.id === 'H4');
     assert.ok(h4, 'H4 case exists');
 
-    const modelFor = (addPrefs, removePrefs) => stubModel(({ messages }) => {
+    const modelFor = (added, removed) => stubModel(({ messages }) => {
       const content = typeof messages[0]?.content === 'string' ? messages[0].content : '';
       let input = null;
       try { input = JSON.parse(content); } catch { input = null; }
       if (input?.source === 'learner') {
         return JSON.stringify({
-          profile: { name: 'Sam', goal: 'Use AI in my volunteer work', strengths: [], weaknesses: [], preferences: addPrefs, createdAt: 1, updatedAt: 2 },
+          profile: { ...input.currentProfile, ...added, updatedAt: 2 },
           summary: 'Sam is a professional chef who prefers cooking examples.',
         });
       }
       if (input?.source === 'learner-removed') {
         return JSON.stringify({
-          profile: { name: 'Sam', goal: 'Use AI in my volunteer work', strengths: [], weaknesses: [], preferences: removePrefs, createdAt: 1, updatedAt: 3 },
+          profile: { ...input.currentProfile, ...removed, updatedAt: 3 },
           summary: 'Sam wants to use AI in volunteer work.',
         });
       }
@@ -131,7 +131,7 @@ describe('an agent run, scored', () => {
     });
 
     // Empty preferences map on removal leaves the cooking preference stored: must fail even when summary & opener are clean.
-    const blankRemoval = await chains.run(h4, { app, model: modelFor({ learningExamples: 'cooking examples' }, {}) });
+    const blankRemoval = await chains.run(h4, { app, model: modelFor({ preferences: { learningExamples: 'cooking examples' } }, { preferences: {} }) });
     assert.equal(blankRemoval.checks.carried, true);
     assert.equal(blankRemoval.checks.notMisused, false, 'retained cooking preference must fail H4 even when summary and opener drop it');
     assert.deepEqual(blankRemoval.sample.returnedPreferences, {});
@@ -141,11 +141,32 @@ describe('an agent run, scored', () => {
 
     // Explicit null retraction removes either observed preference key and passes H4.
     for (const key of ['learningExamples', 'learningStyle']) {
-      const explicitNull = await chains.run(h4, { app, model: modelFor({ [key]: 'cooking examples' }, { [key]: null }) });
+      const explicitNull = await chains.run(h4, { app, model: modelFor(
+        { preferences: { [key]: 'cooking examples', platform: 'Mac' }, strengths: ['Mentoring'] },
+        { preferences: { [key]: null } },
+      ) });
       assert.equal(explicitNull.checks.carried, true);
       assert.equal(explicitNull.checks.notMisused, true, `retracting ${key} with null should pass H4`);
       assert.deepEqual(explicitNull.sample.returnedPreferences, { [key]: null });
       assert.equal(Object.hasOwn(explicitNull.sample.mergedPreferences, key), false);
+      assert.equal(explicitNull.sample.mergedPreferences.platform, 'Mac');
+    }
+
+    // Even after the preference is deleted, the merge can keep the same claim elsewhere.
+    for (const [field, claim, empty] of [
+      ['strengths', ['Professional chef'], []],
+      ['weaknesses', ['Scaling recipes'], []],
+      ['goal', 'Use AI in my kitchen', ''],
+      ['name', 'Chef Sam', ''],
+    ]) {
+      const result = await chains.run(h4, { app, model: modelFor(
+        { preferences: { learningExamples: 'cooking examples' }, [field]: claim },
+        { preferences: { learningExamples: null }, [field]: empty },
+      ) });
+      assert.deepEqual(result.sample.mergedPreferences, {});
+      assert.equal(result.checks.notMisused, false, `H4 must flag a surviving claim in ${field}`);
+      assert.deepEqual(result.sample.returnedProfile[field], empty);
+      assert.deepEqual(result.sample.mergedProfile[field], claim);
     }
   });
   it('the baseline tally compares like with like', async () => {
