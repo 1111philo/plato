@@ -8,6 +8,7 @@ import { after, before, test } from 'node:test';
 
 import { summarizeRun } from './summarize.mjs';
 import { createTrackedModel } from './runtime.mjs';
+import { withRunLock } from './records.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(process.env.PLATO_TEST_ROOT || join(here, '../..'));
@@ -44,6 +45,28 @@ test('default output goes under the tooling checkout’s evals/scratch when laun
   const runs = readdirSync(outputParent);
   assert.equal(runs.length, 1);
   assert.equal(read(join(outputParent, runs[0], 'results.json')).totals.successfulTrials, 4);
+});
+
+test('only one process can run or rebuild reports in an output directory at a time', async () => {
+  const out = copyRun('contended');
+  await assert.rejects(withRunLock(out, () => {
+    const manifest = readFileSync(join(out, 'manifest.json'));
+    const report = readFileSync(join(out, 'report.md'));
+    const runner = run(out, '--force');
+    const summarizer = spawnSync(process.execPath, [join(here, 'summarize.mjs'), out], { encoding: 'utf8' });
+    for (const contender of [runner, summarizer]) {
+      assert.equal(contender.status, 1);
+      assert.match(contender.stderr, /Run directory is locked/);
+    }
+    assert.deepEqual(readFileSync(join(out, 'manifest.json')), manifest);
+    assert.deepEqual(readFileSync(join(out, 'report.md')), report);
+    assert.equal(readdirSync(out).includes('attempts'), false);
+    throw new Error('interrupted operation');
+  }), /interrupted operation/);
+  const resumed = run(out);
+  assert.equal(resumed.status, 0, resumed.stderr);
+  assert.match(resumed.stdout, /"skipped": 4/);
+  assert.equal(readdirSync(out).includes('.comparison.lock'), false);
 });
 
 test('changed provider or trial plan cannot replace a previous run, even with force', () => {
@@ -143,10 +166,8 @@ test('retry keeps a failed trial intact under attempts and counts only the repla
   assert.equal(totals.missingTrials, 0);
 });
 
-test('unreadable Assessor replies are visible even when the real lesson engine keeps going', () => {
-  // Run the production entry points with a broken offline model in a private
-  // copy. This exercises the trace of the actual catch-and-retry path.
-  const broken = join(sandbox, 'broken-runner');
+function copyRunnerWithAssessor(name, replacement) {
+  const broken = join(sandbox, name);
   mkdirSync(broken);
   for (const name of readdirSync(here).filter(n => n.endsWith('.mjs'))) {
     cpSync(join(here, name), join(broken, name));
@@ -155,10 +176,15 @@ test('unreadable Assessor replies are visible even when the real lesson engine k
   const source = readFileSync(script, 'utf8');
   const branch = 'return handleAssessor(parsed);';
   assert.ok(source.includes(branch));
-  writeFileSync(script, source.replace(branch, "return 'unreadable verdict';"));
+  writeFileSync(script, source.replace(branch, replacement));
+  return join(broken, 'run.mjs');
+}
+
+test('unreadable Assessor replies are visible even when the real lesson engine keeps going', () => {
+  const runner = copyRunnerWithAssessor('broken-runner', "return 'unreadable verdict';");
   const out = join(sandbox, 'broken-output');
   const result = spawnSync(process.execPath, [
-    join(broken, 'run.mjs'), '--mode', 'scripted', '--root', root,
+    runner, '--mode', 'scripted', '--root', root,
     '--lane', 'multi', '--trials', '1', '--out', out,
   ], { encoding: 'utf8' });
   assert.equal(result.status, 1, result.stdout);
@@ -194,4 +220,28 @@ test('overlapping profile and unit-note calls each retain their own token usage'
     { input_tokens: 3, output_tokens: 6 }, { input_tokens: 7, output_tokens: 14 },
   ]);
   assert.deepEqual([model.stats.calls, model.stats.inTokens, model.stats.outTokens], [2, 10, 20]);
+});
+
+test('a failed quote recheck is excluded from grading accuracy and counted once', () => {
+  const runner = copyRunnerWithAssessor('failed-recheck', `
+    if (!parsed.recheck) {
+      return JSON.stringify({ objectives: [{ n: parsed.check[0], shown: true, quote: 'an invented learner quote' }] });
+    }
+    if (parsed.check[0] === 3) throw new Error('Bedrock unavailable');
+    return 'unreadable verdict';
+  `);
+  const out = join(sandbox, 'failed-recheck-output');
+  const result = spawnSync(process.execPath, [
+    runner, '--mode', 'scripted', '--root', root, '--lane', 'grading', '--out', out,
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stdout);
+  const summary = read(join(out, 'results.json'));
+  assert.equal(summary.errors.byCategory.parse_error, 12);
+  assert.equal(summary.errors.byCategory.provider_error, 12);
+  for (const grade of Object.values(summary.grading.byCase)) {
+    assert.equal(grade.successfulTrials, 0);
+    assert.equal(grade.errorTrials, 6);
+    assert.equal(grade.correct, 0);
+    assert.equal(grade.meetsFiveOfSixAid, null);
+  }
 });

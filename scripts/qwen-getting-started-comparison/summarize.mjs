@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { H3_RUBRIC } from './fixtures.mjs';
 import { writeJSONAtomic } from './runtime.mjs';
-import { readTrials } from './records.mjs';
+import { readTrials, withRunLock } from './records.mjs';
 
 const count = (arr, fn) => arr.filter(fn).length;
 
@@ -372,7 +372,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
     console.error('Usage: node summarize.mjs <runDir>');
     process.exit(2);
   }
-  const summary = summarizeRun(target);
+  const summary = await withRunLock(resolve(target), () => summarizeRun(target));
   console.log(JSON.stringify({
     runDir: resolve(target),
     totals: summary.totals,

@@ -13,7 +13,7 @@
  *                [--trials N] [--concurrency N] [--region us-east-2] [--out DIR]
  */
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -39,7 +39,7 @@ import {
   safeParseJSON,
   writeJSONAtomic,
 } from './runtime.mjs';
-import { ALL_LANES, archiveAttempt, openManifest, plannedJobs, readTrials, runnerFingerprint, trialFileName } from './records.mjs';
+import { ALL_LANES, archiveAttempt, openManifest, plannedJobs, readTrials, runnerFingerprint, trialFileName, withRunLock } from './records.mjs';
 import { scriptedReply } from './scripted.mjs';
 import { summarizeRun } from './summarize.mjs';
 
@@ -190,13 +190,15 @@ async function runGradingTrial({ caseDef, app, root, model }) {
 
   // Explicitly surface failed grading / parse errors that checkGrading catches internally,
   // avoiding duplicate entries when model.call already recorded a provider error.
-  const failedSteps = steps.filter((s) => s.type === 'gradingFailed');
+  // The engine keeps the first verdict when its follow-up on an ungrounded
+  // quote fails. That trial still had an error in the comparison.
+  const failedSteps = steps.filter((s) => s.type === 'gradingFailed' || (s.type === 'recheck' && s.failed));
   const retrySteps = steps.filter((s) => s.type === 'gradingRetry');
   if (!model.errors.length && (!model.calls.length || !res.assessment || res.assessment.failed || failedSteps.length)) {
-    for (const fs of failedSteps) {
+    for (const step of failedSteps) {
       model.errors.push({
         sequence: model.calls.length,
-        ...classifyError(new Error(`gradingFailed: ${fs.why || 'unknown'}`)),
+        ...classifyError(new Error(step.failed || `gradingFailed: ${step.why || 'unknown'}`)),
       });
     }
     if (!failedSteps.length) {
@@ -635,8 +637,20 @@ async function main() {
   const revisions = resolveRevisions(opts);
   const fixtureVersion = computeFixtureVersion(revisions);
 
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const outDir = resolve(opts.out || join(HOST_REPO, 'evals', 'scratch', 'qwen-getting-started-comparison', `${opts.mode}-${stamp}`));
+  let outDir;
+  if (opts.out) {
+    outDir = resolve(opts.out);
+    mkdirSync(outDir, { recursive: true });
+  } else {
+    const parent = join(HOST_REPO, 'evals', 'scratch', 'qwen-getting-started-comparison');
+    mkdirSync(parent, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    outDir = mkdtempSync(join(parent, `${opts.mode}-${stamp}-`));
+  }
+  await withRunLock(outDir, () => runComparison(opts, lanes, revisions, fixtureVersion, outDir));
+}
+
+async function runComparison(opts, lanes, revisions, fixtureVersion, outDir) {
   const trialsDir = join(outDir, 'trials');
   mkdirSync(trialsDir, { recursive: true });
 
@@ -809,7 +823,10 @@ async function main() {
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(opts.concurrency, Math.max(1, jobs.length)) }, worker));
+  // Keep the lock until every in-flight child or model call has finished writing.
+  const workers = await Promise.allSettled(Array.from({ length: Math.min(opts.concurrency, jobs.length) }, worker));
+  const rejected = workers.find(result => result.status === 'rejected');
+  if (rejected) throw rejected.reason;
 
   if (completed + failures || !manifest.finishedAt) {
     manifest.finishedAt = new Date().toISOString();

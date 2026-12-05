@@ -70,11 +70,15 @@ Each H3 trial runs the native H3 chain (`note`, `relatedWithNote`, `unrelatedWit
 By default, each run gets a new directory under `evals/scratch/qwen-getting-started-comparison/` in the tooling checkout. The runner prints the absolute path as `outDir`. Supply `--out <directory>` to choose another location. Paths passed on the command line resolve from the current working directory.
 
 - `manifest.json` records the planned trials, provider, model, region, revisions, fixture and runner fingerprints.
-- `trials/*.json` contains the transcript, calls, grading decisions, and final state for every trial. Execution errors are classified separately.
+- `trials/*.json` contains the transcript, calls, grading decisions, and final state for every trial. If the Assessor’s quote recheck fails, the report counts an execution error and excludes that trial from grading accuracy.
 - `results.json` and `report.md` summarize the latest attempts, including missing trials. A trial may run successfully and produce an incorrect grading decision.
 - `attempts/` holds earlier records replaced on a retry or forced rerun.
 
-To resume, repeat the original command with `--out` pointing to its directory. The runner validates existing records against the manifest, keeps completed trials, and retries missing, unreadable, or failed ones. `--force` repeats completed trials as well. To regenerate the report without model calls, run the following command with the output path.
+To resume, repeat the original command with `--out` pointing to its directory. The runner validates existing records against the manifest, keeps completed trials, and retries missing, unreadable, or failed ones. `--force` repeats completed trials as well.
+
+Use a separate `--out` for each parallel invocation. The runner and standalone summarizer both lock their output directory while writing. If an abrupt stop leaves `.comparison.lock`, read its host and process ID and confirm the process and its trial children have stopped. Then remove that lock file and resume using the same output directory.
+
+To regenerate the report without model calls, run the following command with the output path.
 
 ```sh
 node scripts/qwen-getting-started-comparison/summarize.mjs <directory>

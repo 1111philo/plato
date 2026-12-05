@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { G2_G5_CASES, MULTI_SCRIPTS } from './fixtures.mjs';
@@ -47,6 +48,24 @@ export function plannedJobs({ lanes, revisions, trialsOverride }) {
 
 export function trialFileName({ caseId, role, rev, trial }) {
   return caseId + '__' + role + '-' + rev.shortSha + '__trial-' + trial + '.json';
+}
+
+export async function withRunLock(dir, work) {
+  const path = join(dir, '.comparison.lock');
+  let file;
+  try {
+    file = openSync(path, 'wx');
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    throw new Error(`Run directory is locked: ${path}. Use a different --out directory or see the README to resume an interrupted run.`);
+  }
+  try {
+    writeFileSync(file, JSON.stringify({ host: hostname(), pid: process.pid, startedAt: new Date().toISOString() }) + '\n');
+    return await work();
+  } finally {
+    closeSync(file);
+    unlinkSync(path);
+  }
 }
 
 export function runnerFingerprint() {
