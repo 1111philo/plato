@@ -1,46 +1,52 @@
 # Getting Started follow-up implementation plan
 
-Advance the screenshot, text-alternative, and Data Trace fixes in draft PR #650, repair preference removal in a separate draft, and use production-model trials to decide which larger changes merit a prototype. The baseline is Beta-RC-255 (`d69d149`). The grading draft is `af420b4`. [Grading PR](https://github.com/1111philo/plato/pull/650) · [Evaluation specification](../../AGENT_EVALS.md)
+The grading fix and the preference-removal fix are separate drafts for `playground`. Use Beta-RC-255 (`d69d149`) as the comparison baseline. Both drafts still need live results from `qwen.qwen3-vl-235b-a22b` on Bedrock in `us-east-2`. [Grading PR #650](https://github.com/1111philo/plato/pull/650) · [Profile PR #652](https://github.com/1111philo/plato/pull/652)
 
-| Work | Owner | Can start when | Done when |
-|---|---|---|---|
-| Verify #650 | Contributor with a Bedrock-enabled development environment | The grading draft is checked out | Its exact full result passes locally and on GitHub |
-| Repair preference removal | Profile contributor | Now, on a separate branch from `main` | An add–remove–reload test proves what was saved, P3 still passes, and the new draft has its own evaluation |
-| Collect evidence and decide | Evaluation contributor and product maintainer | Fixtures can be prepared now. Live trials require Bedrock | A case-by-case report records outcomes, transcripts, and a decision for each proposal |
+From a fresh clone, fetch the public PR heads and create worktrees for the reviewed commits. Run each candidate’s checks in its own worktree.
 
-## 1. Verify the grading draft
+```sh
+git fetch origin refs/pull/650/head:refs/remotes/origin/pr-650 refs/pull/652/head:refs/remotes/origin/pr-652
+git worktree add --detach ../plato-gs-grading 6e1a602
+git worktree add --detach ../plato-gs-profile 6de394e
+```
 
-- [ ] On a Bedrock-enabled development machine with Node 24, check out the head of #650 with its watched files clean. Record `git rev-parse HEAD` and `git rev-parse origin/main`. Use `qwen.qwen3-vl-235b-a22b` in `us-east-2` and the full runner’s configured judge. The GitHub `agent-evals` job reads checked-in results. Until a contributor with that access runs it, the draft stays open and the profile work can proceed. [Workflow](../../../.github/workflows/agent-evals.yml) · [Runner](../../../server/scripts/evals/run.js)
-- [ ] Run the following from the checkout root. For `af420b4`, expect a passing `evals/results/1e9c22320bc03e1e-full.json` and its matching `evals/reading/1e9c22320bc03e1e-full.md`. If watched code has moved, use the fingerprint the checker reports for the new head.
+## 1. Verify grading and the release candidate
+
+- [x] #650 covers a second text-only completion attempt after all objectives were checked off, the text alternative in *Sharing your work*, and a Coach reply whose Markdown spacing used to trigger a rewrite. Its head is `6e1a602`. The evaluation fingerprint is `1e9c22320bc03e1e`.
+- [ ] For each draft, run the following from a clean checkout of its head with Node 24 on Linux or WSL and Bedrock credentials. Record both the revision and the base. The `playground` gate requires results for the affected agents. A passing full result at the same fingerprint also satisfies it. [Workflow](../../../.github/workflows/agent-evals.yml) · [Verifier](../../../server/scripts/evals/check.js)
 
   ```sh
+  git fetch origin main playground
+  git rev-parse HEAD origin/playground
   npm --prefix server ci
-  npm --prefix server run eval -- --level full
-  node server/scripts/evals/check.js --base origin/main --level full --json
+  npm --prefix server run eval -- --affected --base origin/playground --level moments
+  node server/scripts/evals/check.js --base origin/playground --level moments --json
   ```
 
-- [ ] Read the result, reading pack, call errors, and any failed cases. Diagnose a real regression on the grading branch and rerun against the corrected revision. Once the verifier reports `ok: true` with full coverage, commit the result and reading pack, push to #650, and verify the hosted job on that push. Keep the PR in draft until the maintainer requests review readiness. The four focused grading fixtures below answer a separate product question.
+- [ ] Read the result and reading pack, commit both to the evaluated draft, and verify the hosted check. When the changes are together, run `npm --prefix server run eval -- --level full` on the exact release candidate and verify with `node server/scripts/evals/check.js --base origin/main --level full --json`. That run includes the whole-lesson and cross-lesson suites. [Evaluation specification](../../AGENT_EVALS.md)
 
-## 2. Fix the preference that survives note removal
+## 2. Verify preference removal
 
-In the synthetic Terra comparison, all five removal summaries and next coach openers dropped cooking examples. All five updater responses returned empty preferences. Replaying them through `mergeProfile` left the cooking preference in the stored object. A blank response alone cannot tell plato which of several existing keys to delete. The proposed fix gives the updater a way to name an individual deletion during note removal. [Profile merge and removal flow](../../../client/src/lib/profileQueue.js) · [Updater contract](../../../client/prompts/learner-profile-update.md)
+- [x] #652 implements explicit `null` deletion for a named preference when a learner removes a note. The Settings add–remove–reload regression checks the saved profile, an unrelated Mac preference, and the summary that reaches the next Coach. Tests also cover overlapping edits, a second supporting note, and both observed preference keys. The *Behind* lesson now names the **Remove** button. [Profile PR #652](https://github.com/1111philo/plato/pull/652)
+- [x] At `6de394e`, H4 checks every field in the merged profile, the summary, and the following Coach reply for the removed cooking claim. The updater prompt explicitly gives the learner’s notes precedence over coach observations. The evaluation fingerprint is `a8030c95e77d503f`. [H4 implementation](https://github.com/1111philo/plato/pull/652/files)
+- [ ] On #652, run H4 (five chains) and P3 (six trials) as a positive control for coach-observed preferences. Check the *Behind* wording with Qwen. If a claim survives in a name, goal, strength, or weakness, compare the updater’s removal response with the merged profile before deciding how that field should be cleared. Use O2 separately to test correction after contrary lesson evidence. [Profile cases](../../../server/scripts/evals/cases/learner-profile-update.json) · [Owner cases](../../../server/scripts/evals/cases/learner-profile-owner.json)
 
-- [ ] On a fresh branch from `main`, add a failing test through the Settings entry points in `client/tests/trace-profile.test.js`. Seed `platform: 'Mac'`, call `addLearnerNote` with a cooking-example preference, then `removeLearnerNote(0)`. Await `done`, clear the storage cache, reload the profile and summary, and start a synthetic lesson. Assert that the saved object has **no own property** for the cooking preference, `platform` is still `Mac`, the learner’s note is gone, and the summary in the next coach request agrees. Inspect the actual request and the `profileSaved.after` trace. [Existing integration tests](../../../client/tests/trace-profile.test.js)
-- [ ] Extend `mergeProfile(existing, returned, { source } = {})` and pass the source from `removeLearnerNote` through `saveProfileResult`. For `learner-removed`, an explicit JSON `null` for an existing preference key requests deletion. For example, `{"preferences":{"learningExamples":null}}` retracts that key. Omitted keys retain their values. The prompt must use the actual key present in `currentProfile`, which can also be `learningStyle`, and retain a value when another learner note still supports it. An empty map, a missing map, a screened note, or a failed response supplies no deletion instruction. Keep deletion markers out of storage. Ordinary learner feedback and coach observations continue to use the existing merge. [Merge tests](../../../client/tests/profileQueue.test.js) · [Agent input](../../../client/js/orchestrator.js)
-- [ ] Cover both observed key names, an unrelated preference, a second supporting note, an omitted or empty map, and repeated application of the same deletion. Add an in-flight case where the learner gives the preference a new value before the removal reply arrives. Apply deletions only to values that still match the snapshot sent to the updater. Make the chain harness pass the same removal source as the app. In H4, record the returned preferences, **merged** preferences, summary, and following opener. Count a retained cooking preference as a failure even if the summary reads correctly. If Qwen continues returning `{}` on the removal fixture, revise the removal contract and retest. [H4 chain](../../../server/scripts/evals/suites/chains.js)
-- [ ] Run `node --test client/tests/profileQueue.test.js client/tests/profileNotes.test.js client/tests/trace-profile.test.js`, then the client suite. Update the learner-note section in `docs/ARCHITECTURE.md` and add a sentence about the existing **Remove** button beside the **Add Feedback** instructions in the bundled *Behind* lesson. Verify the learner-facing wording with Qwen. Run H4 on the profile branch and retain P3 as a positive control for coach-observed preferences. Record O2 separately if the fix is proposed as a remedy for traits that persist after contrary lesson evidence. Open a separate draft and run its full release evaluation against its own fingerprint. [Profile policy fixtures](../../../server/scripts/evals/cases/learner-profile-update.json) · [Behind lesson](../../../client/prompts/lessons/getting-started-behind.md)
+  ```sh
+  npm --prefix server run eval -- --agents chains --cases H4 --level full --trials 5
+  npm --prefix server run eval -- --agents learner-profile-update --cases P3 --trials 6
+  ```
 
 ## 3. Run the Qwen comparison
 
-- [ ] Prepare a diagnostic runner under `evals/scratch/` that accepts an explicit checkout root and trial count. Use `loadApp(root)` and `bedrockModel()`. Invoke `checkGrading` for G2/G5, use the selected checkout’s lesson entry points and synthetic storage for multi-turn runs, and call the native H3/H4 chains. Keep the app’s sampling settings. The opt-in cases at `d56a78c` import their own checkout. Run their inputs against `d69d149` for the baseline. Save every synthetic sample, including passes, in a separate file per case, revision, and trial. The standard reading pack selects only some samples. [Application loader](../../../server/scripts/evals/lib/app.js) · [Bedrock adapter](../../../server/scripts/evals/lib/model.js) · [Synthetic storage](../../../client/tests/helpers/fake-plato.js)
+Use the four runnable Sharing cases below against `d69d149`. For the multi-turn and handoff comparisons, run each checkout’s own lesson engine against synthetic storage. Save the request, response and displayed reply for every trial, including passes. Count provider and parse errors separately from grading decisions. [Sharing case command](#replay-the-four-sharing-cases) · [Synthetic storage](../../../client/tests/helpers/fake-plato.js) · [Native H3 and H4 chains](../../../server/scripts/evals/suites/chains.js)
 
 | Check | Trials and inputs | Record |
 |---|---|---|
 | G2, choice of send shortcut | Six each on `d69d149`. Reject `hello`. Credit `In Settings under Chat I chose Enter to send this message.` | Objective 1 claim, raw parts and quotes, grounded credit, and call errors |
 | G5, page processing | Six each on `d69d149`. Attach the same readable synthetic page to both answers. Reject `My networking profile returned error 999, so I attached this other page.` Credit `The coach receives the page text to use when answering this turn.` | Objective 3 claim, attachment evidence, evidence for explaining page processing, and grounded credit |
-| Sharing and L6 across turns | One fresh session for each of three scripts on **each** of `d69d149` and `af420b4`. Sharing with attachments uses a greeting, a captioned image, a site-error message with a page, then an explicit shortcut and page explanation. Sharing by text supplies a shortcut, descriptions of both unavailable attachments, how to add them, and what the coach receives. L6 starts from C75, sends two text-only answers, then the fixture screenshot. | Freeze identical learner text and attachments for both revisions. Save each coach claim, checkmarks, hold reason, displayed reply, and completion turn. Record whether the coach actually claimed 10 a second time before the screenshot. The draft’s deterministic test forces that condition. |
+| Sharing and L6 across turns | One fresh session for each of three scripts on **each** of `d69d149` and `6e1a602`. Sharing with attachments uses a greeting, a captioned image, a site-error message with a page, then an explicit shortcut and page explanation. Sharing by text supplies a shortcut, descriptions of both unavailable attachments, how to add them, and what the coach receives. L6 starts from C75, sends two text-only answers, then the fixture screenshot. | Freeze identical learner text and attachments for both revisions. Save each coach claim, checkmarks, hold reason, displayed reply, and completion turn. Record whether the coach actually claimed 10 a second time before the screenshot. The draft’s deterministic test forces that condition. |
 | H3, unit note | Five chains on `d69d149`. For each note, run the related opener both with and without it, plus the standard unrelated opener. Keep other inputs identical. | Save the generated note and all three openers. Score the existing `Google Sheets` or `Contacted` check. Before running, also define which distinctive details qualify as a mention and which change what the coach asks the learner to do. Score nonprofit internships explicitly. |
-| H4, note removal | Five native chains on `d69d149`, then five on the profile-fix candidate with the same note and follow-on lesson. Exercise an unrelated preference and a remaining supporting note in separate controls. | Save the updater’s add and remove responses, merged profile, summary sent to the coach, and next reply. Score persisted deletion, unrelated preference retention, and displayed use separately. |
+| H4, note removal | Five native chains on `d69d149`, then five on `6de394e` with the same note and follow-on lesson. Exercise an unrelated preference and a remaining supporting note in separate controls. | Save the updater’s add and remove responses, merged profile, summary sent to the coach, and next reply. Score persisted deletion, unrelated preference retention, and displayed use separately. |
 
 - [ ] Record the actual provider, model, region, Git revision, fixture version, successful trials, and errors in the report. Keep provider or parse errors identifiable. The input set is synthetic. Rate claims apply to the named fixtures. [C75 fixture](../../../server/scripts/evals/cases/coach.json) · [Chain fixtures](../../../server/scripts/evals/cases/chains.json)
 
@@ -53,4 +59,69 @@ In the synthetic Terra comparison, all five removal summaries and next coach ope
 | Profile claim provenance or changes to P3 | First use the profile draft’s H4 stored-state and downstream results. Escalate only persistent, attributable errors after the removal fix. A change to whether observations can set preferences needs an explicit product decision about P3. |
 | Structured unit handoffs | Compare related, unrelated, and no-note H3 transcripts. If a note changes the learner’s next task, test the same opener with a stale detail and a corrected detail. Repeated misdirection attributable to the note would justify a handoff prototype. Weak or mixed results leave the proposal open. |
 
-- [ ] Publish a decision for each proposal with trial counts, an illustrative synthetic transcript, and any remaining uncertainty. Treat the 5/6 figure as a decision aid for these fixtures. The formal release criterion for #650 is the full check in step 1.
+- [ ] Publish a decision for each proposal with trial counts, an illustrative synthetic transcript, and any remaining uncertainty. Treat the 5/6 figure as a decision aid for these fixtures. The full check in step 1 applies to the combined release candidate.
+
+## Replay the four Sharing cases
+
+From a fresh clone of `1111philo/plato`, create a baseline worktree. Run the block there with Node 24 in a Linux shell and a Bedrock-enabled AWS session. Each of the 24 synthetic trials gets its own JSON file under `evals/scratch/`, including the Assessor’s raw replies and the grounded verdict. A `null` credit indicates an unavailable result.
+
+```sh
+git worktree add --detach ../plato-gs-baseline d69d149
+cd ../plato-gs-baseline
+npm --prefix server ci
+node --input-type=module <<'JS'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { loadApp } from './server/scripts/evals/lib/app.js';
+import { bedrockModel } from './server/scripts/evals/lib/model.js';
+
+const cases = [
+  ['G2-greeting', 1, 'hello', false],
+  ['G2-shortcut', 1, 'In Settings under Chat I chose Enter to send this message.', true],
+  ['G5-switch', 3, 'My networking profile returned error 999, so I attached this other page.', false],
+  ['G5-explanation', 3, 'The coach receives the page text to use when answering this turn.', true],
+];
+const app = await loadApp(process.cwd());
+const lesson = app.lessonOwner.parseLessonPrompt('getting-started-sharing', app.prompt('lessons/getting-started-sharing'));
+const kb = { status: 'active', progress: 0, objectivesMet: [], exemplar: lesson.exemplar,
+  objectives: lesson.learningObjectives.map(objective => ({ objective })) };
+const page = [{ url: 'https://example.org/', title: 'Example', text: 'A synthetic page for this test.' }];
+const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+const region = 'us-east-2';
+const model = bedrockModel({ region });
+mkdirSync('evals/scratch', { recursive: true });
+const dir = mkdtempSync('evals/scratch/sharing-pairs-');
+for (const [id, n, answer, expected] of cases) {
+  for (let trial = 1; trial <= 6; trial++) {
+    const steps = [], calls = [];
+    const content = n === 3 ? app.engine.buildUserParts(answer, [], page) : answer;
+    const result = await app.engine.checkGrading({
+      lesson, kb, imageParts: [], imageSent: false,
+      parsed: { text: 'Thanks.', progress: 3, kbUpdate: { objectivesMet: [n] } },
+      messages: [{ role: 'user', content: '{}' }, { role: 'assistant', content: 'Ready.' }, { role: 'user', content }],
+      assess: async (input, _images, options) => {
+        const call = { input, temperature: options.temperature ?? 0 };
+        calls.push(call);
+        try {
+          call.reply = await model.call({ system: app.system('assessor'), messages: [{ role: 'user', content: input }],
+            maxTokens: 2048, temperature: call.temperature });
+          return call.reply;
+        } catch (e) {
+          call.error = e.message;
+          throw e;
+        }
+      },
+      onStep: (type, data) => steps.push({ type, ...data }),
+    });
+    const valid = calls.length > 0 && calls.every(call => !call.error) && result.assessment && !result.assessment.failed
+      && !steps.some(step => step.type === 'recheck' && step.failed);
+    const credited = valid ? result.parsed.kbUpdate.objectivesMet.includes(n) : null;
+    const sample = { revision, model: model.id, region, id, trial, answer, expected, credited, calls, steps };
+    writeFileSync(join(dir, `${id}-${trial}.json`), JSON.stringify(sample, null, 2));
+    if (credited === null) process.exitCode = 1;
+  }
+}
+console.log(dir);
+JS
+```
