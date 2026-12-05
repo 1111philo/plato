@@ -1,6 +1,6 @@
 # Getting Started verification and release plan
 
-**Goal.** Verify the grading and profile fixes on plato’s production model, determine whether the observed errors warrant architecture changes, and attach passing evidence to the exact code proposed for release.
+**Goal.** Verify the grading and profile fixes on **plato**’s production model, determine whether the observed errors warrant architecture changes, and attach passing evidence to the exact code proposed for release.
 
 The combined candidate `7097d65` already passed 671 client tests, 1,013 server tests, 157 mock-provider browser tests, and the 12 scripted profile checks. The original exports establish two instances of incorrect grading and show that later Coach inputs included the notes. The live work below measures recurrence and influence. [Combined candidate](https://github.com/henryperkins/plato/commit/7097d65dd3acf1681dce171ae94d5265c7e76852) · [Original fixtures and decision criteria](2026-12-04-getting-started-follow-up.md)
 

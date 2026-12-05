@@ -1,6 +1,6 @@
 # Getting Started Qwen comparison
 
-Compare plato’s grading, lesson completion, unit notes, and learner profile updates on three pinned revisions. The runner uses each checkout’s lesson engine, synthetic storage, and evaluation chains. It records the calls, displayed replies, and persisted state for each synthetic trial. [Verification and release plan](../../docs/superpowers/plans/2026-12-05-getting-started-verification-and-release.md)
+Compare **plato**’s grading, lesson completion, unit notes, and learner profile updates on three pinned revisions. The runner uses each checkout’s lesson engine, synthetic storage, and evaluation chains. It records the calls, displayed replies, and persisted state for each synthetic trial. [Verification and release plan](../../docs/superpowers/plans/2026-12-05-getting-started-verification-and-release.md)
 
 | Checkout | Revision | Cases |
 |---|---|---|
