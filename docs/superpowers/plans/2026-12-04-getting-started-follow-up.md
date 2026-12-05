@@ -1,5 +1,7 @@
 # Getting Started follow-up implementation plan
 
+For the current branch verification order, the two follow-up fixes, and the release checklist, see the [verification and release plan](2026-12-05-getting-started-verification-and-release.md).
+
 The grading fix and the preference-removal fix are separate drafts for `playground`. Use Beta-RC-255 (`d69d149`) as the comparison baseline. Both drafts still need live results from `qwen.qwen3-vl-235b-a22b` on Bedrock in `us-east-2`. [Grading PR #650](https://github.com/1111philo/plato/pull/650) · [Profile PR #652](https://github.com/1111philo/plato/pull/652)
 
 From a fresh clone, fetch the public PR heads and create worktrees for the reviewed commits and the companion in this plan. Run each candidate’s checks in its own worktree.
