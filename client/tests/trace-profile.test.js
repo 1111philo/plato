@@ -10,10 +10,11 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { store, ai, LESSON, reset, signIn, traces, settle } from './helpers/fake-plato.js';
 
-const { clearCache, savePreferences, getLearnerProfile, saveLearnerProfile, getLearnerProfileSummary } = await import('../js/storage.js');
-const { addLearnerNote, removeLearnerNote } = await import('../src/lib/profileQueue.js');
+const { clearCache, savePreferences, getLearnerProfile, saveLearnerProfile, getLearnerProfileSummary, saveLearnerProfileSummary } = await import('../js/storage.js');
+const { addLearnerNote, removeLearnerNote, queueProfileUpdate } = await import('../src/lib/profileQueue.js');
 const { startLesson } = await import('../src/lib/lessonEngine.js');
 const { resetTraceSession, storedTraceBytes, traceBytes, traceFull, openTrace } = await import('../src/lib/traceSession.js');
 const { rebuildRequest, storableBody, MAX_SCOPE_BYTES } = await import('../src/lib/lessonTrace.js');
@@ -374,7 +375,7 @@ describe('Settings preference removal end to end', () => {
     }
   });
 
-  it('keeps a preference updated in flight before a removal reply arrives', async () => {
+  it('keeps an independently saved preference and summary when a removal reply arrives', async () => {
     await fresh({ trace: true });
     await saveLearnerProfile({
       name: 'Ada',
@@ -420,20 +421,6 @@ describe('Settings preference removal end to end', () => {
             summary: 'Ada uses a Mac.',
           });
         }
-        if (input?.source === 'learner') {
-          return profileAiResponse(body, {
-            profile: {
-              name: 'Ada',
-              goal: 'Use AI at work',
-              strengths: ['Clear writer'],
-              weaknesses: [],
-              preferences: { platform: 'Mac', learningExamples: 'gardening examples' },
-              createdAt: 1,
-              updatedAt: 3,
-            },
-            summary: 'Ada uses a Mac and prefers gardening examples.',
-          });
-        }
       }
       return realFetch(url, opts);
     };
@@ -442,8 +429,15 @@ describe('Settings preference removal end to end', () => {
       const removal = await removeLearnerNote(0, { onSummary: (s) => summaryUpdates.push(s) });
       await removalStarted;
 
-      // While the removal reply is still in flight, the learner replaces the preference.
-      await addLearnerNote('Please use gardening examples instead.');
+      // Seed a completed write while the removal request still holds its old
+      // snapshot. Edits from this Settings session share the updater queue.
+      const latest = await getLearnerProfile();
+      await saveLearnerProfile({
+        ...latest,
+        learnerNotes: [{ text: 'Please use gardening examples instead.', at: 3 }],
+        preferences: { ...latest.preferences, learningExamples: 'gardening examples' },
+      });
+      await saveLearnerProfileSummary('Ada uses a Mac and prefers gardening examples.');
 
       finishRemoval();
       await removal.done;
@@ -462,6 +456,109 @@ describe('Settings preference removal end to end', () => {
       finishRemoval?.();
       globalThis.fetch = realFetch;
     }
+  });
+
+  // Both model replies are valid for their own inputs. A fast feedback reply
+  // gets the first chance to finish in one case, the removal in the other.
+  for (const fastReply of ['feedback', 'removal']) {
+    it('keeps the device change and the removal when the fast reply is ' + fastReply, async (t) => {
+      await fresh({ trace: true });
+      const cooking = 'I use cooking examples to learn.';
+      const windows = 'I now use Windows at work.';
+      await saveLearnerProfile({
+        name: 'Ada', preferences: { platform: 'Mac', learningExamples: 'cooking examples' },
+        learnerNotes: [{ text: cooking, at: 1 }],
+      });
+      const removalStarted = Promise.withResolvers();
+      const noteStored = Promise.withResolvers();
+      const finishRemoval = Promise.withResolvers();
+      const finishFeedback = Promise.withResolvers();
+      const realFetch = globalThis.fetch;
+      t.mock.method(globalThis, 'fetch', async (url, opts) => {
+        if (String(url).endsWith('/v1/sync/profile') && opts?.method === 'PUT') {
+          const response = await realFetch(url, opts);
+          if (JSON.parse(opts.body).data.learnerNotes?.some(n => n.text === windows)) noteStored.resolve();
+          return response;
+        }
+        if (String(url).endsWith('/v1/ai/messages')) {
+          const body = JSON.parse(opts.body);
+          const input = JSON.parse(body.messages[0].content);
+          if (input.source === 'learner-removed') {
+            removalStarted.resolve();
+            await finishRemoval.promise;
+            const { platform } = input.currentProfile.preferences;
+            return profileAiResponse(body, {
+              profile: { preferences: { platform, learningExamples: null } },
+              summary: 'Ada uses ' + platform + '.',
+            });
+          }
+          if (input.source === 'learner') {
+            await finishFeedback.promise;
+            const preferences = { ...input.currentProfile.preferences, platform: 'Windows' };
+            return profileAiResponse(body, {
+              profile: { preferences },
+              summary: preferences.learningExamples ? 'Ada uses Windows and prefers cooking examples.' : 'Ada uses Windows.',
+            });
+          }
+        }
+        return realFetch(url, opts);
+      });
+
+      const removed = await removeLearnerNote(0);
+      await removalStarted.promise;
+      const added = addLearnerNote(windows);
+      try {
+        await noteStored.promise;
+        if (fastReply === 'feedback') finishFeedback.resolve();
+        // Let a ready reply finish its in-memory requests before releasing removal.
+        await nextTurn();
+        finishRemoval.resolve();
+        await removed.done;
+      } finally {
+        finishRemoval.resolve();
+        finishFeedback.resolve();
+        await Promise.all([removed.done, added]);
+      }
+      await settle();
+      clearCache();
+      const profile = await getLearnerProfile();
+      assert.deepEqual(profile.learnerNotes.map(n => n.text), [windows]);
+      assert.deepEqual(profile.preferences, { platform: 'Windows' });
+      assert.equal(await getLearnerProfileSummary(), 'Ada uses Windows.');
+      await startLesson(LESSON.lessonId, LESSON, () => {});
+      await settle();
+      const opener = ai.find(call => call.stream);
+      assert.equal(JSON.parse(opener.messages[0].content).learnerProfile, 'Ada uses Windows.');
+    });
+  }
+
+  it('skips an added note that was withdrawn while its profile update was queued', async (t) => {
+    await fresh();
+    const gate = Promise.withResolvers();
+    const noteSaved = Promise.withResolvers();
+    const note = 'Please use cooking examples.';
+    const realFetch = globalThis.fetch;
+    t.mock.method(globalThis, 'fetch', async (url, opts) => {
+      const response = await realFetch(url, opts);
+      if (String(url).endsWith('/v1/sync/profile') && opts?.method === 'PUT') {
+        if (JSON.parse(opts.body).data.learnerNotes?.some(n => n.text === note)) noteSaved.resolve();
+      }
+      return response;
+    });
+    const priorUpdate = queueProfileUpdate(() => gate.promise);
+    const add = addLearnerNote(note);
+    let removal;
+    try {
+      await noteSaved.promise;
+      removal = await removeLearnerNote(0);
+    } finally {
+      gate.resolve();
+      await Promise.all([priorUpdate, add, removal?.done]);
+    }
+    const sources = ai.map(call => JSON.parse(call.messages[0].content).source);
+    assert.deepEqual(sources, ['learner-removed']);
+    clearCache();
+    assert.deepEqual((await getLearnerProfile()).learnerNotes, []);
   });
 
   it('supplies no deletion instruction when a removal response fails or a note is screened', async () => {

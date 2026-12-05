@@ -124,6 +124,14 @@ describe('mergeProfile', () => {
     }
   });
 
+  it('keeps a preference absent when an older reply echoes the value that was removed', () => {
+    const snapshot = { preferences: { platform: 'Mac', learningExamples: 'cooking examples' } };
+    const latest = { preferences: { platform: 'Mac' } };
+    const returned = { preferences: { platform: 'Windows', learningExamples: 'cooking examples' } };
+    const merged = mergeProfile(latest, returned, { source: 'learner', snapshot });
+    assert.deepEqual(merged.preferences, { platform: 'Windows' });
+  });
+
   it('only deletes a preference when its stored value still matches the snapshot sent to the updater', () => {
     const snapshot = { preferences: { platform: 'Mac', learningExamples: 'cooking examples' } };
     // Learner updated learningExamples in flight before the removal reply arrived.

@@ -161,6 +161,12 @@ language directive). What follows is only what the code can't tell you.
   the snapshot sent to the updater (so a newer in-flight change is kept).
   Deletion markers (`null`) are never stored, and ordinary learner feedback,
   coach observations, and lesson completions keep the existing additive merge.
+  In one client, Add Feedback and Remove save the learner’s note edit
+  immediately. Their agent calls share the lesson profile update queue. Each
+  call reads the profile after the previous update has saved its preferences
+  and summary. If a note has been withdrawn before its add request starts,
+  the updater skips it. An older reply that echoes a deleted preference keeps
+  it absent.
   Before `learnerNotes`, the next completion rewrote the summary and a
   correction like "this is a QA test account" vanished. Additive field, no
   migration.

@@ -32,11 +32,14 @@ export function withoutLearnerNote(profile, index) {
   return { ...profile, learnerNotes: notes.filter((_, i) => i !== index) };
 }
 
-export function queueProfileUpdate(fn) {
-  _profileUpdateQueue = _profileUpdateQueue.then(fn).catch(e => {
-    console.error('[plato] Profile update failed:', e?.message || e, e?.stack);
+export function queueProfileUpdate(fn, { background = true } = {}) {
+  const update = _profileUpdateQueue.then(fn);
+  // Later updates must run even if this one fails. Settings handles its own
+  // error so it can tell the learner that their note is already saved.
+  _profileUpdateQueue = update.catch(e => {
+    if (background) console.error('[plato] Profile update failed:', e?.message || e, e?.stack);
   });
-  return _profileUpdateQueue;
+  return background ? _profileUpdateQueue : update;
 }
 
 function defaultProfile() {
@@ -117,11 +120,10 @@ export function mergeProfile(existing, returned, { source, snapshot } = {}) {
         // Keep deletion markers out of storage for every source.
         continue;
       }
-      // If a concurrent update already changed this preference after the
-      // snapshot was taken, don't let a stale snapshot echo overwrite it.
+      // An echo from an older snapshot must also respect a key that a
+      // subsequent write deleted.
       if (
         snapshot
-        && Object.hasOwn(preferences, key)
         && Object.hasOwn(snapshotPrefs, key)
         && !samePreferenceValue(preferences[key], snapshotPrefs[key])
         && samePreferenceValue(value, snapshotPrefs[key])
@@ -193,16 +195,28 @@ async function saveProfileResult(existing, result, trace, { source } = {}) {
  * agent call fails; the note itself is already saved by then.
  */
 export async function addLearnerNote(text) {
+  const feedback = String(text ?? '').trim();
+  if (!feedback) return;
   const trace = await openTrace('profile', 'profile');
   try {
-    const profile = withLearnerNote(await ensureProfileExists(), text);
+    const profile = withLearnerNote(await ensureProfileExists(), feedback);
+    const added = profile.learnerNotes.at(-1);
     const saved = await saveLearnerProfile(profile);
     syncIfUnsaved(saved, 'profile');
-    trace?.step('noteChange', { action: 'added', text: String(text).trim(), saved: saved === true });
-    const result = await orchestrator.updateProfileFromFeedback(profile, String(text).trim(), {
-      lessonName: 'Settings', activityType: 'feedback', activityGoal: 'User-provided profile feedback',
-    }, 'learner', trace ? { trace } : undefined);
-    await saveProfileResult(profile, result, trace, { source: 'learner' });
+    trace?.step('noteChange', { action: 'added', text: feedback, saved: saved === true });
+    // A pending removal or completion may change both the profile and its
+    // summary. Give the agent the state after that update has finished.
+    await queueProfileUpdate(async () => {
+      const current = await ensureProfileExists();
+      if (!current.learnerNotes?.some(note => note.at === added.at && note.text === added.text)) {
+        trace?.step('profileUnchanged', { why: 'the note was no longer saved when the profile update began' });
+        return;
+      }
+      const result = await orchestrator.updateProfileFromFeedback(current, feedback, {
+        lessonName: 'Settings', activityType: 'feedback', activityGoal: 'User-provided profile feedback',
+      }, 'learner', trace ? { trace } : undefined);
+      await saveProfileResult(current, result, trace, { source: 'learner' });
+    }, { background: false });
   } catch (e) {
     trace?.fail(e);
     throw e;
