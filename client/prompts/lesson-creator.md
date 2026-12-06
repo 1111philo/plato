@@ -63,7 +63,7 @@ Learners interact with the Coach entirely through a chat interface. Their only i
 
 1. **Text responses** — typed messages in the chat
 2. **Image uploads** — screenshots, photos, or other images (JPEG, PNG, WebP)
-3. **Links** — a learner can attach a web page; the Coach receives the page's readable text inline
+3. **Links** — a learner can paste a link to a web page; plato opens it, and the Coach receives the page's readable text inline
 
 That's it. Learners **cannot**:
 - Upload videos, audio, PDFs, documents, spreadsheets, or any other file types

@@ -87,6 +87,7 @@ export async function run(c, { app, model, judge = null }) {
     history: (c.history || []).map(([by, text]) => ({ role: by === 'L' ? 'user' : 'assistant', content: text })),
     message: c.message,
     links: c.links || [],
+    pages: c.pages || {},
     imageSent: !!c.imageSent,
   });
   const { parsed, after, completed, newlyMet, text } = turn;

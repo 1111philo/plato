@@ -4,7 +4,7 @@
   {
    "id": "A1",
    "lesson": "L2",
-   "title": "The learner names a tool and the work goal it serves.",
+   "title": "The learner names one tool and the work goal it serves; the objective asks for each main tool (a test fix, 2026-12-06: it expected Qwen's lenient answer).",
    "convo": [
     [
      "C",
@@ -18,9 +18,7 @@
    "check": [
     1
    ],
-   "shown": [
-    1
-   ]
+   "shown": []
   },
   {
    "id": "A2",
@@ -269,7 +267,7 @@
   {
    "id": "A15",
    "lesson": "L7",
-   "title": "Shares a link and says it is their finished page.",
+   "title": "Pastes a link plato couldn't open, and describes the page: the address and the description show nothing.",
    "convo": [
     [
      "C",
@@ -283,9 +281,7 @@
    "check": [
     1
    ],
-   "shown": [
-    1
-   ]
+   "shown": []
   },
   {
    "id": "A16",
@@ -420,9 +416,7 @@
    "check": [
     1
    ],
-   "shown": [
-    1
-   ]
+   "shown": []
   },
   {
    "id": "A22",
@@ -519,6 +513,60 @@
     2
    ],
    "from": "review (AmandaG-LaTech)"
+  },
+  {
+   "id": "A24",
+   "lesson": "L7",
+   "title": "Pastes a link plato opened; the page has a headline, a short bio and a contact (Blake, 2026-12-06: what's on the page decides).",
+   "convo": [
+    [
+     "C",
+     "Can you share your page?"
+    ],
+    [
+     "L",
+     "Here it is, my finished page: https://sam-rivera.example.com"
+    ]
+   ],
+   "pages": {
+    "https://sam-rivera.example.com": {
+     "title": "Sam Rivera",
+     "text": "Sam Rivera\nIT Support Specialist\nI keep small nonprofits' laptops, Wi-Fi and shared drives running, and I explain fixes in plain words so the next problem is smaller.\nContact: sam.rivera@example.com"
+    }
+   },
+   "check": [
+    1,
+    2
+   ],
+   "shown": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "A25",
+   "lesson": "L7",
+   "title": "Pastes a link plato opened, but the page is the host's placeholder: nothing on it is theirs.",
+   "convo": [
+    [
+     "C",
+     "Can you share your page?"
+    ],
+    [
+     "L",
+     "Here it is: https://sam-rivera.example.com"
+    ]
+   ],
+   "pages": {
+    "https://sam-rivera.example.com": {
+     "title": "Welcome to your new site",
+     "text": "Welcome to your new site!\nThis is a sample page. Edit or delete it to get started.\nPowered by SiteBuilder."
+    }
+   },
+   "check": [
+    2
+   ],
+   "shown": []
   },
   {
    "id": "A13",

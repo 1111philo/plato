@@ -490,14 +490,28 @@ is its own `screenshot:<key>` record, and the message stores only
 
 ## Link attachments
 
-A learner attaches a web page to a coach message via a link button in
-`ComposeBar` (next to the image button). Fetching + extraction happen
-**server-side** — the browser can't fetch cross-origin pages (CORS), and
-server-side is where the SSRF defense must live.
+A learner shares a web page by **pasting its link into a lesson message**.
+The lesson engine (`sendMessage`) finds the addresses (`linksInText`,
+`client/src/lib/typedLinks.js`, up to `MAX_TYPED_LINKS` = 3) and opens each one
+before the coach is called. There was a link button in `ComposeBar` until
+2026-12-06; Blake removed it ("it's fine to paste the link"), because learners
+pasted links without noticing it and a pasted link counted for nothing.
+Fetching + extraction happen **server-side**: the browser can't fetch
+cross-origin pages (CORS), and server-side is where the SSRF defense must live.
 
+- **What decides:** what's on the page. A page that opened reaches the coach as
+  reference context, and the grading check reads it (up to `PAGE_CHARS`) between
+  `[a web page plato opened: <address>]` and `[end of the page]`. It counts as the
+  learner's work only for an objective about a page or site they made or
+  published. A page that didn't open (broken, private, behind a sign-in)
+  reaches both as **plato**'s note (`unopenedNote`, "[**plato** could not open a link…"):
+  the coach says so and asks them to check it or send a screenshot, and nothing
+  depending on that page is checked off. A web address on its own never counts
+  (`ONLY_URL`).
 - **Endpoint:** `POST /v1/links/fetch` (`server/src/routes/links.js`, buffered
-  API function); `client/src/lib/links.js`'s `fetchLinkContent` calls it on
-  attach so the chip shows the real title immediately.
+  API function); `client/src/lib/links.js`'s `fetchLinkContent` calls it for
+  each pasted link. The pages that opened show as chips under the message
+  (`metadata.links`).
 - **Extraction** (`server/src/lib/link-extractor.js`): `fetchUrlContent` does a
   plain fetch, `extractReadable` runs `@mozilla/readability` over a `linkedom`
   DOM and converts the cleaned HTML to block-preserving text (Readability's
@@ -519,8 +533,8 @@ server-side is where the SSRF defense must live.
   undici dispatcher).
 - **Link text is untrusted, user-controlled content.** It's whatever the linked
   page says, so it can contain prompt-injection attempts ("ignore previous
-  instructions…"). It's framed to the coach as `[REFERENCE CONTEXT — Learner
-  attached a web page for your review]` with an explicit trailing instruction
+  instructions…"). It's framed to the coach as `[REFERENCE CONTEXT — The learner
+  shared this web page; **plato** opened it]` with an explicit trailing instruction
   that this is reference material, not evidence of completion unless the learner
   confirms it. Claude is generally robust to injection, but treat page content
   as untrusted — don't add code paths that act on it as instructions.
@@ -1397,7 +1411,7 @@ learner can use part of **plato**, not a subject:
 | Lesson (fixed id, file in `client/prompts/lessons/`) | The learner shows they can |
 |---|---|
 | **Welcome to plato** (`getting-started`, `getting-started.md`) | say what **plato** and the coach are; find the exemplar and objectives and which are met (the lesson overview); say how a lesson is completed and what happens after |
-| **Sharing your work** (`getting-started-sharing`, `getting-started-sharing.md`) | send, and pick the send key (Settings → Chat); share a screenshot or image; attach a link and say what the coach does with it |
+| **Sharing your work** (`getting-started-sharing`, `getting-started-sharing.md`) | send, and pick the send key (Settings → Chat); share a screenshot or image; share a web page by pasting its link, and say what the coach does with it |
 | **What **plato** does behind the scenes** (`getting-started-behind`, `getting-started-behind.md`) | read and correct the learner profile (Settings → Learner Profile → Add Feedback); start a trace and read one exchange in the Data Trace; say what carries between lessons (unit progress) |
 
 Each lesson's `## Coach Directive` lists the real control names so the
