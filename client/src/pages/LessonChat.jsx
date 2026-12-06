@@ -130,7 +130,6 @@ export default function LessonChat() {
   const composeAnchorRef = useRef(null);
   const [composeText, setComposeText] = useState('');
   const [composeImages, setComposeImages] = useState([]);
-  const [composeLinks, setComposeLinks] = useState([]);
 
   // Pin header when its top edge reaches the viewport top
   useEffect(() => {
@@ -287,6 +286,15 @@ export default function LessonChat() {
         lessonGroupId, lesson, text, imageDataUrls, links,
         (partial) => setStreamingText(partial)
       );
+      // Links pasted into the message are opened by the engine: show a chip
+      // for each page it opened on the message just sent.
+      const sentLinks = result.messages.find(m => m.role === 'user')?.metadata?.links;
+      if (Array.isArray(sentLinks) && sentLinks.length) {
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          return last?.role === 'user' ? [...prev.slice(0, -1), { ...last, metadata: { ...(last.metadata || {}), links: sentLinks } }] : prev;
+        });
+      }
       const assistantMsg = result.messages.find(m => m.role === 'assistant');
       pendingAfterStreamRef.current = { msgs: assistantMsg ? [assistantMsg] : [], p: result.phase, confetti: result.achieved };
       if (result.saveFailed === 'too_long') setError('This conversation is too long to save any more of it. Your progress is still saved; copy anything you need from new replies.');
@@ -309,9 +317,6 @@ export default function LessonChat() {
       if (Array.isArray(imageDataUrls) && imageDataUrls.length) {
         setComposeImages((cur) => [...imageDataUrls.map((dataUrl, i) => ({ dataUrl, name: `image-${i + 1}.png` })), ...cur].slice(0, 4));
       }
-      if (Array.isArray(links) && links.length) {
-        setComposeLinks((cur) => [...links, ...cur.filter((l) => !links.some((m) => m.url === l.url))].slice(0, 3)); // ComposeBar's caps
-      }
       return;
     }
     // Outside the try: the turn is saved, so a failed refresh must not hand
@@ -319,7 +324,7 @@ export default function LessonChat() {
     try {
       setLessonKB(await getLessonKB(lessonGroupId));
     } catch { /* the next turn refreshes it */ }
-  }, [lessonGroupId, lesson, setComposeText, setComposeImages, setComposeLinks]);
+  }, [lessonGroupId, lesson, setComposeText, setComposeImages]);
 
   const isCustomLesson = lessonGroupId?.startsWith('custom-');
 
@@ -584,13 +589,10 @@ export default function LessonChat() {
             sendDisabled={sendBlocked}
             sendDisabledHint={!busy && cooldown.left > 0 ? 'Send when plato is ready again' : undefined}
             allowImages
-            allowLinks
             text={composeText}
             onTextChange={setComposeText}
             images={composeImages}
             onImagesChange={setComposeImages}
-            links={composeLinks}
-            onLinksChange={setComposeLinks}
           />
         </div>
       )}
@@ -605,14 +607,11 @@ export default function LessonChat() {
             sendDisabled={sendBlocked}
             sendDisabledHint={!busy && cooldown.left > 0 ? 'Send when plato is ready again' : undefined}
             allowImages
-            allowLinks
             elevated
             text={composeText}
             onTextChange={setComposeText}
             images={composeImages}
             onImagesChange={setComposeImages}
-            links={composeLinks}
-            onLinksChange={setComposeLinks}
           />
         </div>
       )}

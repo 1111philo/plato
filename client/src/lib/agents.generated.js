@@ -38,7 +38,7 @@ export const AGENTS = Object.freeze({
       "the learner’s profile summary",
       "this lesson’s notes and progress",
       "the last 40 messages",
-      "this message’s images and attached pages"
+      "this message’s images and the pages plato opened from its links"
     ],
     "writes": [
       "the reply the learner reads",

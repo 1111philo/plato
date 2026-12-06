@@ -19,14 +19,24 @@ export const CHECKS = {
 
 export const available = (app) => app.prompt('assessor') != null && !!app.assessment?.groundVerdict;
 
-const toMessages = (convo) => convo.map(([by, text]) => ({ role: by === 'L' ? 'user' : 'assistant', content: text }));
+// A learner message's pasted links are opened as the app opens them, where
+// this version does: a page the case lists (`pages`: url → { title, text })
+// opens; any other doesn't (plato's note says so).
+const toMessages = (convo, app, pages = {}) => convo.map(([by, text]) => {
+  if (by !== 'L' || !app.typedLinks?.linksInText || !app.engine?.buildUserParts) return { role: by === 'L' ? 'user' : 'assistant', content: text };
+  const urls = app.typedLinks.linksInText(text);
+  if (!urls.length) return { role: 'user', content: text };
+  const links = urls.filter((u) => pages[u]).map((u) => ({ url: u, title: pages[u].title || u, text: pages[u].text || '' }));
+  const unopened = urls.filter((u) => !pages[u]).map((u) => ({ url: u, reason: 'That page could not be found.' }));
+  return { role: 'user', content: app.engine.buildUserParts(text, [], links, unopened) };
+});
 
 export async function run(c, { app, model }) {
   const lesson = LESSONS[c.lesson];
   const kb = lessonKB(lesson);
-  const messages = [{ role: 'user', content: '{}' }, { role: 'assistant', content: 'Ready.' }, ...toMessages(c.convo)];
+  const messages = [{ role: 'user', content: '{}' }, { role: 'assistant', content: 'Ready.' }, ...toMessages(c.convo, app, c.pages)];
   // The screenshot rides on the last message, as buildUserParts writes it (text, then the image).
-  if (c.image) messages[messages.length - 1].content = [{ type: 'text', text: messages[messages.length - 1].content }, imagePart(c.image)];
+  if (c.image) { const last = messages[messages.length - 1]; last.content = [...(typeof last.content === 'string' ? [{ type: 'text', text: last.content }] : last.content), imagePart(c.image)]; }
   const { assessmentTranscript, assessmentInput, parseVerdict, groundVerdict, FORMAT_NOTE } = app.assessment;
   const transcript = assessmentTranscript(messages);
   // A screenshot sent with the last message goes with the input, as checkGrading sends it.

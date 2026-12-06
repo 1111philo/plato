@@ -14,7 +14,7 @@ globalThis.fetch = async () => ({ ok: false, status: 404 });
 const {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   parseVerdict, allObjectivesMet, heldCompletionAddendum, normalizeForMatch, HELD_PROGRESS,
-  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, isCopyReply, forCoach, COPY_NOTE, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, exemplarAsksForImage, IMAGE_HELD_REPLY, OWN_SHARE, appearsIn,
+  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, isCopyReply, forCoach, COPY_NOTE, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, PAGE_CHARS, exemplarAsksForImage, IMAGE_HELD_REPLY, OWN_SHARE, appearsIn,
 } = await import('../src/lib/assessment.js');
 const { applyCoachResponseToKB, checkGrading, nextGradingFailures } = await import('../src/lib/lessonEngine.js');
 const { mergeObjectivesMet } = await import('../src/lib/lessonWork.js');
@@ -62,16 +62,20 @@ describe('assessmentPlan', () => {
 });
 
 describe('assessmentTranscript and assessmentInput', () => {
-  it('labels speakers, drops the context pair, and keeps link page text out of the learner’s words', () => {
+  it('labels speakers, drops the context pair, and shows an opened page as the page, marked apart from the learner’s words', () => {
     const t = assessmentTranscript([
       { role: 'user', content: '{ctx}' }, { role: 'assistant', content: 'Ready.' },
       { role: 'user', content: [
         { type: 'text', text: 'Here is my site' },
-        { type: 'text', text: '[REFERENCE CONTEXT — Learner attached a web page for your review]\nPage: x\n\nPAGE BODY' },
+        { type: 'text', text: '[REFERENCE CONTEXT — The learner shared this web page; plato opened it]\nPage: Sam Rivera\nURL: https://sam.example.com\n\nSam Rivera — IT support. Contact: sam@example.com\n\nIMPORTANT: This is reference material.' },
         { type: 'image', source: {} },
       ] },
     ]);
-    assert.deepEqual(t, [{ by: 'learner', text: 'Here is my site\n[attached a web page]\n[image]' }]);
+    assert.deepEqual(t, [{ by: 'learner', text: 'Here is my site\n[a web page plato opened: https://sam.example.com — Sam Rivera]\nSam Rivera — IT support. Contact: sam@example.com\n[end of the page]\n[image]' }]);
+  });
+  it('a page is capped at PAGE_CHARS for the check', () => {
+    const t = assessmentTranscript([{ role: 'user', content: '{}' }, { role: 'assistant', content: 'Ready.' }, { role: 'user', content: [{ type: 'text', text: `[REFERENCE CONTEXT — x]\nPage: P\nURL: https://p.example\n\n${'y'.repeat(PAGE_CHARS + 500)}` }] }]);
+    assert.ok(t[0].text.length < PAGE_CHARS + 120);
   });
   it('sends the objectives’ wording only, numbered from 1 (not the per-learner evidence notes)', () => {
     const input = JSON.parse(assessmentInput({ lesson, kb: kb(), transcript: [], check: [2] }));
@@ -762,15 +766,15 @@ describe('withDirectiveLiterals (agent evaluations H1)', () => {
 });
 
 describe('a web address the learner typed (agent evaluations C16)', () => {
-  it('shows nothing, since plato never opened it; an attached page or a screenshot can', () => {
+  it('a web address on its own shows nothing; what an opened page shows can', () => {
     const v = (quote) => ({ objectives: [{ n: 1, parts: [{ part: 'publish a page', quote }], shown: true }] });
     const typed = [{ by: 'coach', text: 'Can you share your page?' }, { by: 'learner', text: 'https://sam-rivera.example.com' }];
     const r = groundVerdict(v('https://sam-rivera.example.com'), typed, [1]);
     assert.deepEqual(r.shown, []);
     assert.equal(r.missing[1], ONLY_URL);
-    assert.match(heldReply({ objectives: [{ objective: 'Can publish a simple page' }] }, [1], r.missing), /attach the page/);
-    const attached = [{ by: 'coach', text: 'Can you share your page?' }, { by: 'learner', text: 'Here it is\n[attached a web page]' }];
-    assert.deepEqual(groundVerdict(v('Here it is'), attached, [1]).shown, [1], 'a page they attached is judged on what it shows');
+    assert.match(heldReply({ objectives: [{ objective: 'Can publish a simple page' }] }, [1], r.missing), /or send a screenshot/);
+    const opened = [{ by: 'coach', text: 'Can you share your page?' }, { by: 'learner', text: 'Here it is https://sam.example.com\n[a web page plato opened: https://sam.example.com]\nSam Rivera, IT support. Email sam@example.com\n[end of the page]' }];
+    assert.deepEqual(groundVerdict(v('Sam Rivera, IT support. Email sam@example.com'), opened, [1]).shown, [1], 'an opened page is judged on what it shows');
   });
 });
 

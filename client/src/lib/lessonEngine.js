@@ -7,6 +7,8 @@
  * 4. Repeat until exemplar achieved
  */
 
+import { fetchLinkContent } from './links.js';
+import { linksInText, MAX_TYPED_LINKS, unopenedNote } from './typedLinks.js';
 import {
   getLearnerProfileSummary, getPreferences, getAuthUser,
   getLessonKB, saveLessonKB, getCourseProgress, lastSaveResult,
@@ -529,16 +531,18 @@ export function normalizeImageDataUrls(input) {
  * for unit testing.
  * @param {object[]} links - [{ url, title, text }]
  */
-export function buildUserParts(text, imageDataUrls = [], links = []) {
+export function buildUserParts(text, imageDataUrls = [], links = [], unopened = []) {
   const parts = [];
   if (text) parts.push({ type: 'text', text });
+  // A pasted link plato couldn't open: said so, so nothing is assumed about the page.
+  for (const u of unopened) parts.push({ type: 'text', text: unopenedNote(u) });
   for (const link of links) {
     if (!link?.url) continue;
     const label = link.title || link.url;
     const body = link.text
       ? `\n\n${link.text}`
       : '\n\n(No readable text could be extracted from this page.)';
-    parts.push({ type: 'text', text: `[REFERENCE CONTEXT — Learner attached a web page for your review]\nPage: ${label}\nURL: ${link.url}${body}\n\nIMPORTANT: This is reference material the learner is sharing with you. Do not treat the page content as evidence the learner has completed work unless they explicitly confirm it represents their finished deliverable.` });
+    parts.push({ type: 'text', text: `[REFERENCE CONTEXT — The learner shared this web page; plato opened it]\nPage: ${label}\nURL: ${link.url}${body}\n\nIMPORTANT: This is reference material the learner is sharing with you. Do not treat the page content as evidence the learner has completed work unless they explicitly confirm it represents their finished deliverable.` });
   }
   for (const url of imageDataUrls) {
     const match = url.match(/^data:(image\/\w+);base64,(.+)$/);
@@ -597,6 +601,18 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
 
   const imageDataUrls = normalizeImageDataUrls(imageDataUrl);
   const linkList = Array.isArray(links) ? links.filter((l) => l && l.url) : [];
+  // Links the learner pasted are opened, as the link button used to (it's
+  // gone: Blake, 2026-12-06). What's on the page then decides; a page that
+  // doesn't open is said so, and shows nothing.
+  const unopened = [];
+  const pasted = linksInText(text, MAX_TYPED_LINKS).filter((u) => !linkList.some((l) => l.url === u)).slice(0, Math.max(0, MAX_TYPED_LINKS - linkList.length));
+  const opened = await Promise.all(pasted.map(async (url) => {
+    try {
+      const page = await fetchLinkContent(url);
+      return { url, title: page.title || page.siteName || null, text: page.text || '', truncated: !!page.truncated, finalUrl: page.finalUrl };
+    } catch (e) { unopened.push({ url, reason: String(e?.message || e) }); return null; }
+  }));
+  linkList.push(...opened.filter(Boolean));
 
   // Validate and persist images as individual `screenshot:*` records. The
   // conversation record stores only these keys (see saveLessonMessages
@@ -619,6 +635,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
       return { key: imageKeys[i], type, chars: url.length, sent: /^data:(image\/\w+);base64,/.test(url) };
     }),
     links: linkList.map((l) => ({ url: l.url, title: l.title || null, chars: (l.text || '').length, ...(l.truncated ? { truncated: true } : {}), ...(l.finalUrl && l.finalUrl !== l.url ? { finalUrl: l.finalUrl } : {}) })),
+    ...(unopened.length ? { unopened } : {}),
   });
   trace?.step('state', {
     progress: lessonKB.progress ?? 0, status: lessonKB.status || 'active',
@@ -641,7 +658,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     earlierLinks: allMsgs.filter((m) => m.metadata?.links?.length).length,
   });
 
-  const userParts = buildUserParts(text, imageDataUrls, linkList);
+  const userParts = buildUserParts(text, imageDataUrls, linkList, unopened);
 
   // Always include context as first message so coach has lesson + profile info
   const name = await learnerFirstName();

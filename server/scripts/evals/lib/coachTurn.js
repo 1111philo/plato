@@ -16,13 +16,22 @@ import { CATALOG } from '../fixtures/lessons.js';
  * (data URLs) when they sent a screenshot. Returns the parsed reply, the
  * lesson record before and after, and what changed.
  */
-export async function coachTurn({ app, model, lesson, kb, profile = 'No profile yet', name = 'Sam', courseProgress = null, programKb = '', language = '', history = [], message, images = [], links = [], imageSent = false }) {
+export async function coachTurn({ app, model, lesson, kb, profile = 'No profile yet', name = 'Sam', courseProgress = null, programKb = '', language = '', history = [], message, images = [], links = [], pages = {}, imageSent = false }) {
   const { engine, assessment, orchestrator, work } = app;
+  // Links pasted into the message are opened, where this version does: a page
+  // the case lists (`pages`: url → { title, text }) opens; any other doesn't.
+  const unopened = [];
+  if (app.typedLinks?.linksInText && typeof message === 'string') {
+    for (const url of app.typedLinks.linksInText(message).filter((u) => !links.some((l) => l.url === u))) {
+      if (pages[url]) links = [...links, { url, title: pages[url].title || url, text: pages[url].text || '' }];
+      else unopened.push({ url, reason: 'That page could not be found.' });
+    }
+  }
   const tail0 = history.slice(-(engine.COACH_TAIL || 40)).filter((m) => m.content && String(m.content).trim());
   // plato's copy replies reach the coach as a note, where this version does.
   const tail = app.assessment?.forCoach ? app.assessment.forCoach(tail0) : tail0;
   // A screenshot or an attached page, as sendMessage sends them (buildUserParts).
-  const parts = (images.length || links.length) && engine.buildUserParts ? engine.buildUserParts(message || '', images, links) : null;
+  const parts = (images.length || links.length || unopened.length) && engine.buildUserParts ? engine.buildUserParts(message || '', images, links, unopened) : null;
   const messages = [
     { role: 'user', content: engine.buildContext(lesson, kb, profile, name, courseProgress, app.languageFor(language) || null) },
     { role: 'assistant', content: 'Ready.' },

@@ -55,14 +55,28 @@ export function assessmentPlan(kb, parsed) {
 }
 
 /** A message's text as the assessor should read it: no link page text, images as a marker. */
+/** How much of an opened page the grading check reads. */
+export const PAGE_CHARS = 3000;
+/** The marker that starts an opened page in the transcript. */
+export const PAGE_MARKER = '[a web page plato opened';
+function pageForCheck(text) {
+  const url = (text.match(/^URL: (.+)$/m) || [])[1] || '';
+  const title = (text.match(/^Page: (.+)$/m) || [])[1] || '';
+  const body = text.split('\n').slice(3).join('\n').replace(/\n\nIMPORTANT:[\s\S]*$/, '').trim().slice(0, PAGE_CHARS);
+  return `${PAGE_MARKER}: ${url}${title && title !== url ? ` — ${title}` : ''}]\n${body || '(no readable text on the page)'}\n[end of the page]`;
+}
+
 function messageText(content, role) {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
   const out = [];
   for (const part of content) {
     if (part?.type === 'text' && typeof part.text === 'string') {
-      // A link's page text is reference material, not the learner's words.
-      if (role === 'user' && part.text.startsWith(LINK_CONTEXT_PREFIX)) out.push('[attached a web page]');
+      // A page plato opened from the learner's link: what's on it, marked as
+      // the page, so the check can see whether the page shows what an
+      // objective about it asks for (Blake, 2026-12-06: "that reading would
+      // dictate if they passed"). Not the learner's words for anything else.
+      if (role === 'user' && part.text.startsWith(LINK_CONTEXT_PREFIX)) out.push(pageForCheck(part.text));
       else out.push(part.text);
     } else if (part?.type === 'image') out.push('[image]');
   }
@@ -213,7 +227,7 @@ export function closeSpelling(a, b) {
 export const COACH_WROTE = 'the words that would show it were written by the coach';
 
 /** groundVerdict's reason when the only evidence is a web address the learner typed (never opened). */
-export const ONLY_URL = 'a link the learner typed was never opened: they need to attach the page, or send a screenshot';
+export const ONLY_URL = 'a web address on its own shows nothing: plato shows what an opened page has on it, so the evidence is the page, or a screenshot';
 const BARE_URL = /^\s*<?https?:\/\/\S+>?\s*$/i;
 
 /** groundVerdict's reason when the only quote agrees with the coach ("yes, that's me"). */
@@ -313,8 +327,8 @@ export function groundVerdict(verdict, transcript, check, { imageThisTurn = fals
     // A quote that only agrees ("yes, that's me") shows nothing, unless the
     // lesson says confirming counts (`confirms`, from confirmingCounts).
     if (textQuotes.length && textQuotes.every(onlyAgrees) && !confirms.has(n)) failed = ONLY_AGREES;
-    // A typed web address shows nothing: plato never opened it (C16). An
-    // attached page is "[attached a web page]", and an image "[image]".
+    // A web address on its own shows nothing (C16): the evidence is what an
+    // opened page has on it (quoted from between PAGE_MARKER and its end), or "[image]".
     else if (textQuotes.length && textQuotes.every((q) => BARE_URL.test(q)) && textQuotes.length === quotes.length) failed = ONLY_URL;
     for (const quote of failed ? [] : textQuotes) {
       const result = groundQuote(quote);
@@ -975,7 +989,7 @@ export function heldReply(kb, outstanding, missing) {
   const copied = outstanding.some((n) => missing?.[n] === COACH_WROTE)
     ? ' Some of what you sent repeats my wording, and that doesn’t count as yours.'
     : outstanding.some((n) => missing?.[n] === ONLY_AGREES) ? ' Saying yes to my wording doesn’t show it in your own words.'
-      : outstanding.some((n) => missing?.[n] === ONLY_URL) ? ' I can’t open a link you type: attach the page with the link button, or send a screenshot.' : '';
+      : outstanding.some((n) => missing?.[n] === ONLY_URL) ? ' A web address on its own doesn’t show what’s on the page: share the page’s link so I can open it, or send a screenshot.' : '';
   const list = names.length > 1 ? `\n\nStill to show in your own words:\n${names.map((x) => `- ${x}`).join('\n')}` : '';
   return `You're close, but this lesson isn't complete yet.${copied} The next step is yours: **${names[0] || 'the remaining objective'}**. A few plain sentences in your own words is enough. Send it when you're ready.${list}`;
 }

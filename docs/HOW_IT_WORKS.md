@@ -38,7 +38,7 @@ Answers one question, yes or no: does this reply tell the learner the lesson is 
 Talks with the learner: teaches, asks questions, and reports how far along they are.
 
 - **Runs:** At the start of a lesson and on every message.
-- **Is given:** the classroom’s program knowledge base; the list of lessons; the lesson (exemplar, objectives, author’s coach directive); the learner’s profile summary; this lesson’s notes and progress; the last 40 messages; this message’s images and attached pages.
+- **Is given:** the classroom’s program knowledge base; the list of lessons; the lesson (exemplar, objectives, author’s coach directive); the learner’s profile summary; this lesson’s notes and progress; the last 40 messages; this message’s images and the pages **plato** opened from its links.
 - **Returns:** the reply the learner reads; a progress score from 0 to 10; notes about the learner’s work; which objectives it believes are met; sometimes an observation for the learner’s profile.
 
 ### Course Progress Updater (`course-progress-update`)
@@ -171,6 +171,7 @@ The model suggests; **plato**’s code decides what is recorded. These apply wha
 | `VOICE_WORDS` | A quoted sample of 3 or more words written as the learner (“I…”, “my…”) that the learner didn’t write counts as writing their answer for them too. | `client/src/lib/assessment.js` |
 | `STARTER_WORDS` | A starter with a blank or that trails off (“Because I believe…”, “It mattered to me because ___”) and is under 8 words isn’t an answer written for the learner, and neither is the learner’s own idea echoed back in mostly their words. | `client/src/lib/assessment.js` |
 | `EXAMPLE_WORDS` | When the learner asks for an example, the coach’s example stays, even written as “I”, if it’s 40 words or fewer. Sent back word for word, **plato** says it’s its own wording; lightly reworded, the grading check still counts only the learner’s own words. Examples the coach gives unasked are cut. | `client/src/lib/assessment.js` |
+| `PAGE_CHARS` | The grading check reads up to 3000 characters of each web page **plato** opened from a link the learner pasted, to see whether the page shows what an objective about it asks for. | `client/src/lib/assessment.js` |
 | `REPEAT_WORDS` | A message of 5 or more words that is mostly the coach’s own wording is answered by **plato**’s code, asking for the learner’s own words. | `client/src/lib/assessment.js` |
 | `COPY_WORDS` | A quote of 8 or more words that the coach wrote first doesn’t count as the learner’s. | `client/src/lib/assessment.js` |
 | `COPIED_SHARE` | Nor does a quote mostly in the coach’s wording: when more than 50% of its three-word phrases appeared first in the coach’s messages (its sentences joined up, or sent back with a word swapped). The coach polishing the learner’s own words still counts as theirs. | `client/src/lib/assessment.js` |
