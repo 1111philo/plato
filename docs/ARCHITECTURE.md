@@ -128,8 +128,8 @@ tolerate unmigrated data.
 
 ## AI agents
 
-Eleven agents, one per prompt file in `client/prompts/`, all on one open source
-model on Bedrock (see [AI provider & model choice](#ai-provider--model-choice)).
+Eleven agents, one per prompt file in `client/prompts/`, all on one model on
+Bedrock, Claude Haiku 5.5 (see [AI provider & model choice](#ai-provider--model-choice)).
 **What each one reads, when it runs and what it returns is in
 [HOW_IT_WORKS.md](HOW_IT_WORKS.md)**, generated from
 `client/src/lib/transparency.js`; `client/tests/transparency.test.js` fails if
@@ -224,12 +224,48 @@ system prompt except the two whose output only **plato** reads (`assessor`,
 **plato** runs **one model for all eleven agents** — no per-agent routing. It is
 declared once as `LLM` in `server/src/lib/ai-provider.js`, mirrored in
 `client/js/api.js`, and injected into plugins as `ctx.LLM`. Bedrock is the only
-backend, in production and in local dev; the direct Anthropic API provider was
-removed when **plato** moved to open weights.
+backend, in production and in local dev, and every model goes through the
+Converse API (`converse.js`).
 
-Current model: **`qwen.qwen3-vl-235b-a22b`** (Qwen3-VL 235B A22B, Apache-2.0).
+Current model: **Claude Haiku 5.5** (`us.anthropic.claude-haiku-5-5`, Bedrock's
+US cross-region inference profile), since 2026-12-07.
 
-### Why this model
+### Why Claude Haiku 5.5 (since 2026-12-07)
+
+On **plato**'s own evaluations, with the cases made fair to any model, Haiku 5.5:
+- graded at least as well as Qwen3-VL (6% wrong verdicts vs 8%);
+- gave away fewer answers (4% vs 10%);
+- never completed a lesson that should stay open;
+- cost about a seventh as much per test case, with its prompt cache.
+
+It leaves complete lessons open more often (40% vs 20% of 15). **The open source
+requirement was relaxed for it, not dropped.** No truly open model (weights,
+data and code) is on Bedrock, Qwen4 isn't there, and of the open-weight
+OSI-licensed image models there, Qwen3-VL was the best and Haiku beats it.
+Numbers, prices, quotas and revisit triggers:
+[`docs/MODEL_SELECTION.md`](MODEL_SELECTION.md#december-2026-claude-haiku-55-and-the-open-source-rule).
+
+What it needs in code:
+- **No sampling settings.** Claude 5.x rejects `temperature`, and `converse.js`
+  leaves it out (`rejectsSampling`); the grading check's 0 used to fail every call.
+- **A prompt cache point after the system prompt** (`cachesPrompt`). 80–93% of
+  input reads from cache.
+- **Reasoning.** Haiku reasons by default. Converse returns the reasoning in its
+  own blocks, which `converse.js` drops (the Data Trace shows them), so the
+  visible text keeps **plato**'s literal tags. They never went missing in the
+  evaluations.
+- **IAM** for the Haiku 5.5 US profile and the model in us-east-1, us-east-2 and
+  us-west-2. Requests go to Bedrock in us-east-2, which may process them in any
+  of those regions; that's not a UIC requirement. Metrics are recorded in
+  us-east-2 under `ModelId` `us.anthropic.claude-haiku-5-5`, which is what the
+  Bedrock alarms watch (`docs/DEPLOY.md`).
+
+### Why Qwen3-VL (2026-07-28 to 2026-12-07)
+
+The reasoning that chose the open source model, kept for when an open model is
+next evaluated. Two points have changed since: the region (point 1) isn't a UIC
+requirement, and a reasoning model is fine through Converse (point 3), as Haiku
+5.5 shows.
 
 Selected against the models available on Bedrock in us-east-2 by applying four
 constraints in the following order — the fourth is what ultimately decides it:
@@ -293,10 +329,9 @@ reliably detects learner *regression*. Given a retraction from `progress: 8`,
 Gemma scored 4/2/2 (appropriate), Haiku 5/6/4, Qwen3-VL 7/5/5, Llama 4 7/7/7.
 That's a `coach.md` prompt weakness, independent of which model runs behind it.
 
-Any replacement model must clear all five bars above — including the license one.
-Anthropic model IDs stay in `MODEL_MAP`, so falling back to Claude is a one-line
-`LLM` change, with the same open-source caveat as Llama 4 (more so — Haiku is
-proprietary). Full evaluation, tables, and rejected candidates:
+Since 2026-12-07 the license bar is relaxed, not dropped: prefer an
+OSI-licensed open model the moment one clears **plato**'s evaluations.
+`qwen3-vl-235b` stays in `MODEL_MAP`, so rolling back is a one-line `LLM` change. Full evaluation, tables, and rejected candidates:
 [`docs/MODEL_SELECTION.md`](MODEL_SELECTION.md).
 
 ### Why the Converse API
@@ -337,32 +372,33 @@ is pure functions with no AWS SDK dependency, it's unit-tested without network
 access (`server/tests/lib/converse.test.js`).
 
 Converse authorizes under the same `bedrock:InvokeModel` /
-`bedrock:InvokeModelWithResponseStream` IAM actions, so `template.yaml` needed no
-change.
+`bedrock:InvokeModelWithResponseStream` IAM actions. Since 2026-12-07 every
+model goes through Converse, Claude included: the legacy InvokeModel path for
+Anthropic models was removed with the switch to Haiku 5.5, which was only ever
+measured through Converse.
 
-### No prompt caching
+### Prompt caching (Claude only)
 
-Prompt caching is **Claude-exclusive on Bedrock**. Verified: Haiku 4.5 accepts
-`cachePoint`, while Qwen3, Kimi K2.5, DeepSeek v3.2, GLM 5, and gpt-oss-120b all
-hard-error with `AccessDeniedException: You invoked an unsupported model or your
-request did not allow prompt caching`. Do not add cache-point plumbing while
-**plato** runs a non-Anthropic model — it cannot work. (For the record, Claude's
-minimum cacheable prefix is 4096 tokens, and `coach.md` alone is ~3,685 — below
-the floor, where Bedrock silently no-ops rather than erroring.)
+Prompt caching is **Claude-only on Bedrock**. Verified: Claude accepts a
+`cachePoint`, while Qwen3, Kimi K2.5, DeepSeek v3.2, GLM 5 and gpt-oss-120b all
+hard-error (`AccessDeniedException: … your request did not allow prompt
+caching`). `converse.js` adds a cache point after the system prompt for Claude
+models only (`cachesPrompt`). The system prompt (an agent's instructions, the
+program knowledge base and the lesson list) is the same on every call to an
+agent, so 80–93% of Haiku 5.5's input read from cache in the evaluations.
 
 ### Cost
 
-Qwen3-VL is **~2.2× cheaper** than Haiku 4.5: $0.53/$2.66 per 1M input/output
-tokens versus $1.00/$5.00. At measured token counts that's ~$0.040 per
-16-exchange lesson versus ~$0.088. Note that Haiku 4.5 is absent from the AWS
-Pricing API, so its rate is the Anthropic first-party price used as a proxy,
-while Qwen3-VL's is real us-east-2 on-demand.
+Per test case in the evaluations (thousandths of a dollar, us-east-2 standard
+prices, 2026-12-06):
+- **Haiku 5.5:** 0.5 with the cache, 1.1 without. Its prices are $0.11 / $0.55
+  per million input / output tokens, and $0.011 for cached input.
+- **Qwen3-VL:** 3.5, at $0.53 / $2.66, with no cache.
+- **Sonnet 5.5:** 7.7.
 
-**Latency is the trade, not cost.** Measured on the real `coach.md` payload,
-Qwen3-VL's time-to-first-token is roughly 2–6 s against Haiku's ~1.3–3.8 s, and
-it is less consistent — one observed outlier hit 47 s TTFT. Streaming hides some
-of this, and `BEDROCK_TIMEOUT_MS` (115 s) still bounds the worst case, but the
-tail is real and worth watching in the log-watch alarm.
+Haiku reasons before answering, so it produces more output tokens per call, but
+its prices more than make up for it. A Coach turn took 4.6 s typical on Haiku,
+against 4.3 s on Qwen. Watch the stream function's duration alarm after a switch.
 
 ### The AI proxy's limits (#451 scale review)
 
@@ -370,9 +406,9 @@ tail is real and worth watching in the log-watch alarm.
 Bedrock gateway (`server/src/lib/ai-limits.js`):
 - **Only `LLM`.** The route returns 400 for any other `model`, and
   `ai-provider.js` refuses anything else too (`resolveModel`), so no request
-  can reach another model on the account. (The Lambda role's IAM policy is
-  still `bedrock:InvokeModel*` on `*`; scoping it to the Qwen ARN is a
-  template change for the stack owner.)
+  can reach another model on the account. The Lambda roles' IAM policy names
+  exactly the Haiku 5.5 US profile, the Haiku model in the three US regions it
+  routes to, and Qwen (kept for a rollback).
 - **Sized to **plato**'s agents, with headroom:** `max_tokens` 1–4096 (KB
   extraction asks for 4096), ≤ 60 messages (a coach turn is ~43; its tag
   repair adds 2), ≤ 4 images per message and 8 per request, a system prompt

@@ -266,8 +266,8 @@ A code and the lesson’s id. Never conversation text.
 
 | Service | Role | Used | What it is sent |
 |---|---|---|---|
-| Amazon Bedrock | Runs the AI model. | always | Each AI call: the agent’s instructions, the context **plato** assembled, the recent conversation, and this message’s images and attached page text. Amazon does not use prompts or replies to train models. |
-| Qwen3-VL 235B | The AI model behind every agent. | always | Reached through Amazon Bedrock. Open source (Apache-2.0 licence), made by Alibaba Cloud’s Qwen team, run by Amazon. |
+| Amazon Bedrock | Runs the AI model. | always | Each AI call: the agent’s instructions, the context **plato** assembled, the recent conversation, and this message’s images and the text of pages **plato** opened from its links. Received in us-east-2 and processed in a US AWS region (us-east-1, us-east-2 or us-west-2). Amazon does not use prompts or replies to train models. |
+| Claude Haiku 5.5 | The AI model behind every agent. | always | Reached through Amazon Bedrock. Made by Anthropic and run by Amazon; Anthropic doesn’t receive the prompts or replies. Not open source: no truly open model on Amazon Bedrock meets **plato**’s bar yet. |
 | Amazon DynamoDB | **plato**’s database. | always | Accounts, lessons, conversations, images, profiles, and traces. |
 | AWS Lambda and API Gateway | Run **plato**’s server code. | always | Every request to **plato** passes through them. |
 | Amazon CloudFront and AWS WAF | Deliver the app and screen incoming traffic. | always | Every request to **plato** passes through them. |

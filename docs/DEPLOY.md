@@ -9,7 +9,7 @@ For a quick local development setup, see the [main README](../README.md#quick-st
 - AWS SAM CLI
 - An AWS account with permissions for Lambda, DynamoDB, API Gateway, IAM, S3, and SES
 - A verified SES sender email/domain. Turn on SES **account-level suppression** for bounces and complaints (Account dashboard → Suppression list); **plato** reads that list before every send and shows admins which addresses bounced (`docs/ARCHITECTURE.md`, Notifications). Both functions' roles get `ses:GetSuppressedDestination`, `ses:ListSuppressedDestinations`, and `ses:DeleteSuppressedDestination` on `Resource: '*'` (those actions can't be scoped to a resource). The list is account-wide, so on a shared account **plato** only ever shows or removes its own users', invites', and wait-list addresses. Without the permissions **plato** fails open and sends as before.
-- Amazon Bedrock access, with model access enabled for `qwen.qwen3-vl-235b-a22b`
+- Amazon Bedrock access, with model access enabled for Anthropic Claude Haiku 5.5 (the `us.anthropic.claude-haiku-5-5` US inference profile routes to us-east-1, us-east-2 and us-west-2; the stack's IAM names all three). Keep `qwen.qwen3-vl-235b-a22b` enabled too, for a rollback.
 
 ## 1. SSM parameters
 
@@ -267,7 +267,8 @@ notifies on recovery (OK), and missing data counts as OK.
 | `plato-prod-lambda-stream-errors` / `-api-errors` | 10+ errors in 5 minutes |
 | `plato-prod-lambda-stream-throttles` / `-api-throttles` | any throttled invocation in 5 minutes |
 | `plato-prod-lambda-stream-duration-p99` | p99 duration over 100 s (timeout 120 s) for 10 minutes |
-| `plato-prod-bedrock-invocationthrottles` / `-invocationservererrors` | 5+ for `qwen.qwen3-vl-235b-a22b` in 5 minutes |
+| `plato-prod-bedrock-haiku-invocationthrottles` / `-invocationservererrors` | 5+ for `us.anthropic.claude-haiku-5-5` in 5 minutes (**plato**'s model since 2026-12-07; its metrics are recorded in us-east-2) |
+| `plato-prod-bedrock-invocationthrottles` / `-invocationservererrors` | 5+ for `qwen.qwen3-vl-235b-a22b` in 5 minutes (kept while Qwen is the rollback; quiet otherwise) |
 | `plato-prod-dynamodb-throttles` | any read or write throttle event on any of the five tables |
 | `plato-prod-ses-bounce-rate` / `-complaint-rate` | account bounce rate over 5% / complaint rate over 0.1% |
 | `plato-prod-cloudfront-5xx` (us-east-1) | 5xx rate over 5% for 10 minutes on plato.courses |

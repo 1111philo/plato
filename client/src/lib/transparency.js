@@ -250,8 +250,8 @@ export const EVENTS = Object.freeze({
  * Technology view adds this install's facts (region, which plugins are on).
  */
 export const SERVICES = Object.freeze({
-  bedrock: { name: 'Amazon Bedrock', role: 'Runs the AI model.', when: 'always', sent: 'Each AI call: the agent’s instructions, the context plato assembled, the recent conversation, and this message’s images and attached page text.', note: 'Amazon does not use prompts or replies to train models.' },
-  model: { name: 'Qwen3-VL 235B', role: 'The AI model behind every agent.', when: 'always', sent: 'Reached through Amazon Bedrock.', note: 'Open source (Apache-2.0 licence), made by Alibaba Cloud’s Qwen team, run by Amazon.' },
+  bedrock: { name: 'Amazon Bedrock', role: 'Runs the AI model.', when: 'always', sent: 'Each AI call: the agent’s instructions, the context plato assembled, the recent conversation, and this message’s images and the text of pages plato opened from its links. Received in us-east-2 and processed in a US AWS region (us-east-1, us-east-2 or us-west-2).', note: 'Amazon does not use prompts or replies to train models.' },
+  model: { name: 'Claude Haiku 5.5', role: 'The AI model behind every agent.', when: 'always', sent: 'Reached through Amazon Bedrock.', note: 'Made by Anthropic and run by Amazon; Anthropic doesn’t receive the prompts or replies. Not open source: no truly open model on Amazon Bedrock meets plato’s bar yet.' },
   dynamodb: { name: 'Amazon DynamoDB', role: 'plato’s database.', when: 'always', sent: 'Accounts, lessons, conversations, images, profiles, and traces.' },
   lambda: { name: 'AWS Lambda and API Gateway', role: 'Run plato’s server code.', when: 'always', sent: 'Every request to plato passes through them.' },
   cloudfront: { name: 'Amazon CloudFront and AWS WAF', role: 'Deliver the app and screen incoming traffic.', when: 'always', sent: 'Every request to plato passes through them.' },

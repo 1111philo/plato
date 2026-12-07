@@ -64,6 +64,20 @@ function toConverseBlock(block) {
 }
 
 /**
+ * Claude 5.x models reject sampling settings (`temperature` is "deprecated
+ * for this model"): plato's grading check asked for 0, and every such call
+ * failed until it was left out (model comparison, 2026-12-06).
+ */
+export const rejectsSampling = (modelId) => /anthropic\.claude-[a-z]+-5/.test(String(modelId));
+/**
+ * Models whose Bedrock prompt cache plato uses: the system prompt (the agent's
+ * instructions, the program knowledge base and the lesson list) is the same on
+ * every call to an agent, and 80–93% of input was read from cache in the
+ * evaluations (Claude only; Qwen has no prompt cache on Bedrock).
+ */
+export const cachesPrompt = (modelId) => /anthropic\.claude/.test(String(modelId));
+
+/**
  * Translate an Anthropic-shaped request body into Converse command input.
  *
  * @param {string} modelId  Bedrock model ID (already resolved).
@@ -82,7 +96,7 @@ export function toConverseRequest(modelId, body) {
     })),
     inferenceConfig: {
       maxTokens: maxTokens || 1024,
-      ...(temperature != null ? { temperature } : {}),
+      ...(temperature != null && !rejectsSampling(modelId) ? { temperature } : {}),
       ...(stopSequences ? { stopSequences } : {}),
     },
   };
@@ -90,6 +104,7 @@ export function toConverseRequest(modelId, body) {
   // plato always sends `system` as a plain string; Converse wants blocks.
   if (system) {
     input.system = typeof system === 'string' ? [{ text: system }] : system;
+    if (cachesPrompt(modelId)) input.system = [...input.system, { cachePoint: { type: 'default' } }];
   }
 
   return input;

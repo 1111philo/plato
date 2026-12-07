@@ -50,7 +50,8 @@ for (const TableName of tables) {
     add(`${TableName} ${Operation} latency max`, 'AWS/DynamoDB', 'SuccessfulRequestLatency', { TableName, Operation }, 'Maximum');
   }
 }
-const ModelId = 'qwen.qwen3-vl-235b-a22b';
+// plato's model (Bedrock's ModelId dimension for the US inference profile; recorded in us-east-2).
+const ModelId = 'us.anthropic.claude-haiku-5-5';
 add('Bedrock Invocations (sum/min)', 'AWS/Bedrock', 'Invocations', { ModelId }, 'Sum');
 add('Bedrock InvocationThrottles', 'AWS/Bedrock', 'InvocationThrottles', { ModelId }, 'Sum');
 add('Bedrock InvocationClientErrors', 'AWS/Bedrock', 'InvocationClientErrors', { ModelId }, 'Sum');

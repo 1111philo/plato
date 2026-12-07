@@ -951,8 +951,9 @@ Not needed for review. This maps the proposal to the code.
   current hash, commits the results, and asks for a second push. A GitHub
   check (`.github/workflows/agent-evals.yml`) recomputes the hash and fails
   when results are missing, stale, failing, or (for PRs into `main`) not the
-  full level. Neither calls the model from GitHub: the only GitHub Actions
-  role can't reach Qwen, and changing IAM isn't needed for this.
+  full level. Neither calls the model from GitHub: the evaluations run on a
+  developer's machine with their own AWS login, and no GitHub Actions role is
+  given access to **plato**'s model.
 - **Reading pack.** Each run exports a sample (`evals/reading/<hash>.md`) with
   the reading checklist from section 4.
 - **Trials.** Single moments 6 each; whole lessons 1 each across about 30

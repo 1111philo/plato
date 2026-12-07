@@ -15,12 +15,12 @@ const bytes = (v) => Buffer.byteLength(JSON.stringify(v));
 describe('sanitizeStep', () => {
   it('keeps an AI step’s known fields and drops the rest', () => {
     const step = sanitizeStep({
-      type: 'ai', purpose: 'Plan', model: 'qwen3-vl-235b', system: 'Be brief.',
+      type: 'ai', purpose: 'Plan', model: 'claude-haiku-5-5', system: 'Be brief.',
       messages: [{ role: 'user', content: 'Hello', secret: 'x' }], reply: 'Hi', usage: { input_tokens: 3, output_tokens: 1, note: 'n' },
       ms: 12.4, headers: { authorization: 'Bearer abcdefghijkl' }, apiKey: 'k',
     });
     assert.deepEqual(step, {
-      type: 'ai', purpose: 'Plan', model: 'qwen3-vl-235b', system: 'Be brief.',
+      type: 'ai', purpose: 'Plan', model: 'claude-haiku-5-5', system: 'Be brief.',
       messages: [{ role: 'user', content: 'Hello' }], reply: 'Hi', usage: { input_tokens: 3, output_tokens: 1 }, ms: 12,
     });
   });
@@ -203,13 +203,13 @@ describe('the recorder (ctx.trace on a traced call)', () => {
     const steps = [];
     const rec = createRecorder({ steps, ai });
     const body = { max_tokens: 100, system: 'Be brief.', messages: [{ role: 'user', content: 'Plan it' }] };
-    const res = await rec.ai.invoke('qwen3-vl-235b', body, { purpose: 'Planner' });
+    const res = await rec.ai.invoke('claude-haiku-5-5', body, { purpose: 'Planner' });
     assert.deepEqual(res, { content: [{ type: 'text', text: '{"shouldEnrich":true}' }], usage: { input_tokens: 5, output_tokens: 2 }, stop_reason: 'end_turn' });
-    assert.deepEqual(ai.calls[0], { model: 'qwen3-vl-235b', body, opts: { purpose: 'Planner' } }, 'the provider gets what the plugin passed');
+    assert.deepEqual(ai.calls[0], { model: 'claude-haiku-5-5', body, opts: { purpose: 'Planner' } }, 'the provider gets what the plugin passed');
     assert.equal(steps.length, 1);
     const { ms, ...step } = steps[0];
     assert.equal(typeof ms, 'number');
-    assert.deepEqual(step, { type: 'ai', purpose: 'Planner', model: 'qwen3-vl-235b', system: 'Be brief.', messages: [{ role: 'user', content: 'Plan it' }], reply: '{"shouldEnrich":true}', usage: { input_tokens: 5, output_tokens: 2 } });
+    assert.deepEqual(step, { type: 'ai', purpose: 'Planner', model: 'claude-haiku-5-5', system: 'Be brief.', messages: [{ role: 'user', content: 'Plan it' }], reply: '{"shouldEnrich":true}', usage: { input_tokens: 5, output_tokens: 2 } });
     assert.deepEqual(rec.ai.describe(), { provider: 'fake' }, 'the rest of the provider is still there');
   });
 
