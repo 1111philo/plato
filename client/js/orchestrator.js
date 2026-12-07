@@ -411,6 +411,18 @@ export async function extractLessonMarkdown(conversationText, { trace } = {}) {
   return content.trim();
 }
 
+/**
+ * The markdown inside a reply wrapped in one code block (```markdown … ```):
+ * the knowledge base prompt shows its format in a code block, and Claude
+ * Haiku 5.5 copied the fence into the knowledge base (agent evaluations B1,
+ * B6). Anything else is returned trimmed, as it was.
+ */
+export function unwrapCodeBlock(text) {
+  const t = String(text || '').trim();
+  const m = t.match(/^```[a-z]*\n([\s\S]*?)\n```$/i);
+  return m ? m[1].trim() : t;
+}
+
 export async function extractKBMarkdown(conversationText, existingKB = '', { trace } = {}) {
   const userContent = existingKB
     ? `## EXISTING KNOWLEDGE BASE\n\n${existingKB}\n\n## CONVERSATION\n\n${conversationText}`
@@ -420,5 +432,5 @@ export async function extractKBMarkdown(conversationText, existingKB = '', { tra
     model: LLM, parts: await agentParts('knowledge-base-extractor'),
     messages: [{ role: 'user', content: userContent }], maxTokens: 4096,
   });
-  return content.trim();
+  return unwrapCodeBlock(content);
 }

@@ -76,6 +76,15 @@ export const rejectsSampling = (modelId) => /anthropic\.claude-[a-z]+-5/.test(St
  * evaluations (Claude only; Qwen has no prompt cache on Bedrock).
  */
 export const cachesPrompt = (modelId) => /anthropic\.claude/.test(String(modelId));
+/**
+ * Claude 5.x reasons before it answers, and Bedrock counts the reasoning
+ * against `maxTokens`. plato's limits were set for the visible reply (the
+ * Claim Check asks for 5 tokens), so on Haiku 5.5 a short limit left nothing
+ * to read: an empty yes/no, a cut-off profile (agent evaluations, 2026-12-07).
+ * The reasoning gets this much room on top of the reply's limit.
+ */
+export const REASONING_ROOM = 4096;
+export const reasonsFirst = (modelId) => /anthropic\.claude-[a-z]+-5/.test(String(modelId));
 
 /**
  * Translate an Anthropic-shaped request body into Converse command input.
@@ -95,7 +104,7 @@ export function toConverseRequest(modelId, body) {
         : [{ text: msg.content }],
     })),
     inferenceConfig: {
-      maxTokens: maxTokens || 1024,
+      maxTokens: (maxTokens || 1024) + (reasonsFirst(modelId) ? REASONING_ROOM : 0),
       ...(temperature != null && !rejectsSampling(modelId) ? { temperature } : {}),
       ...(stopSequences ? { stopSequences } : {}),
     },

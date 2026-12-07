@@ -16,7 +16,9 @@ export const available = (app) => app.prompt('knowledge-base-extractor') != null
 export async function run(c, { app, model }) {
   const conversation = c.convo.map(([by, t]) => `${by === 'U' ? 'User' : 'Knowledge Base Editor'}: ${t}`).join('\n\n');
   const content = `## EXISTING KNOWLEDGE BASE\n\n${c.existing || '(none — creating from scratch)'}\n\n## CONVERSATION\n\n${conversation}`;
-  const md = (await model.call({ system: app.system('knowledge-base-extractor'), messages: [{ role: 'user', content }], maxTokens: 4096 })).trim();
+  const raw = await model.call({ system: app.system('knowledge-base-extractor'), messages: [{ role: 'user', content }], maxTokens: 4096 });
+  // As extractKBMarkdown returns it, where this version unwraps a code block.
+  const md = app.orchestrator?.unwrapCodeBlock ? app.orchestrator.unwrapCodeBlock(raw) : raw.trim();
   return {
     checks: {
       clean: md.startsWith('#'),
