@@ -95,6 +95,27 @@ the pilot. Exists because a write-size bug lost learner conversations for 8 days
 unnoticed (#195). See [`OBSERVABILITY.md`](OBSERVABILITY.md) for the tier model
 and how to add a detector.
 
+## Issue forms (`issue-template-check.yml`)
+
+GitHub applies the issue forms (`.github/ISSUE_TEMPLATE/`) only on github.com's
+**New issue** page. An issue opened through the API or `gh issue create`, for
+example by someone's agent, can skip them; `blank_issues_enabled: false` only
+hides the blank option in the chooser. There's no GitHub setting that enforces
+forms.
+
+`issue-template-check.yml` runs when an issue is opened, edited or reopened by
+someone who isn't a maintainer (author association other than OWNER, MEMBER or
+COLLABORATOR; bots are skipped). `.github/scripts/check-issue-template.mjs`
+compares the body with the forms: it follows one when every required field
+appears as a `### <label>` heading with an answer (not empty, not `_No response_`).
+If not, the workflow adds the `needs-template` label and posts one note naming
+the closest form and its missing sections. It never closes the issue, and it
+removes the label when an edit fixes the body. No AI is involved. Tests:
+`server/tests/scripts/issue-template-check.test.js`.
+
+Issue intake already ignores issues from people who aren't maintainers, so the
+label doesn't change what the intake agent does.
+
 ## Issue intake (`issue-intake.yml` + `issue-intake-sweep.yml`)
 
 `issue-intake.yml` runs on every newly opened issue and classifies it as either
