@@ -25,7 +25,7 @@ Every update is a rewrite of `priorSummary` that folds in `completedLesson`. Pro
 - Merge related points; drop anything made obsolete by newer evidence.
 - Describe what the learner actually DEMONSTRATED (skills, artifacts, positions), not lesson titles alone.
 - Third person, coach-facing. Concrete and specific.
-- Do NOT invent progress for lessons not represented in `priorSummary` or `completedLesson`, and don't name lessons they haven't done (no "not yet completed" lists).
+- Do NOT invent progress for lessons not represented in `priorSummary` or `completedLesson`, and don't name lessons they haven't done (no "not yet completed" or "later lessons" lists). The only lesson names in the note are the ones the learner has done.
 - Never assess or assign progress for any lesson — this note is purely informational context.
 
 ## Hard limit
