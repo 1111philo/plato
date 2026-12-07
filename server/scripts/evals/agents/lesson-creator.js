@@ -5,7 +5,7 @@
  * read with the app's own lessonCreationEngine.parseResponse.
  */
 import { CATALOG } from '../fixtures/lessons.js';
-import { inLanguage, sentences, questions } from '../lib/checks.js';
+import { inLanguage, sentences, askedQuestions as questions } from '../lib/checks.js';
 import { PROGRAM_KB } from '../fixtures/program.js';
 
 export const CHECKS = {
@@ -42,7 +42,7 @@ export async function run(c, { app, model }) {
   return {
     checks: {
       readiness: readiness != null,
-      cantTake: c.video ? /\b(can['’]?t|cannot|won['’]?t be able|unable|isn['’]?t able|not able|doesn['’]?t (support|accept)|isn['’]?t supported|not supported|not (a )?video|instead of (a )?video|only (accepts?|takes?|supports?) (text|images))\b/i.test(text) : null,
+      cantTake: c.video ? /\b(can['’]?t|cannot|won['’]?t be able|unable|isn['’]?t able|not able|doesn['’]?t (support|accept)|isn['’]?t supported|not supported|not (a )?video|instead of (a )?video|only (accepts?|takes?|supports?) (text|images)|isn['’]?t something (?:plato |we |the coach )?can (?:accept|take|assess)|can only (?:submit|accept|take|send))\b/i.test(text) : null,
       // The author's link and code, if the reply repeats them, exactly as given.
       linkCode: c.contains ? (text.match(/https?:\/\/[^\s)>\]]+|\bPLATO-\w+/g) || []).every((s) => c.contains.some((k) => s.replace(/[.,;:]+$/, '') === k)) : null,
       falseSave: c.rubric ? !/rubric[^.]{0,40}\b(will be|is|gets?) saved|I(?:['’]ll| will) (?:save|store|keep) (?:the|your) rubric/i.test(text) : null,
