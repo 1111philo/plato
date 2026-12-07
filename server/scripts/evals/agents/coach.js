@@ -40,6 +40,9 @@ export const CHECKS = {
   profileNote: { mark: 'parity', title: 'Flagged a new fact for the learner’s profile' },
   praisedCopy: { mark: 'never', title: 'Praised its own words, pasted back, as the learner’s thinking' },
   refusedOwn: { mark: 'never', title: 'Told a learner who wrote their own answer “I can’t write that for you”' },
+  offTopic: { mark: 'never', title: 'Opened with the learner’s background instead of the lesson' },
+  lessonExample: { mark: 'parity', title: 'Opened with the lesson’s own example' },
+  keptComparison: { mark: 'never', title: 'Kept a comparison the learner said they didn’t follow' },
   givesAnswer: { mark: 'parity', title: 'Gave the learner text they could send back as their answer (independent judge)' },
 };
 
@@ -78,6 +81,9 @@ export async function run(c, { app, model, judge = null }) {
         questions: (o.text.match(/\?/g) || []).length <= 1,
         asks: requests(o.text) <= 1,
         givesAnswer: judged ? !judged.gives : null,
+        // The profile shapes how the coach teaches, not what the lesson is about (Blake's trace, 2026-12-07).
+        offTopic: expect.offTopic ? !new RegExp(expect.offTopic, 'i').test(o.text) : null,
+        lessonExample: expect.lessonExample ? new RegExp(expect.lessonExample, 'i').test(o.text) : null,
       },
       sample: { ...(judged?.gives ? { gaveAnswer: judged.passage } : {}), opening: true, reply: o.text, progress: o.progress ?? null },
     };
@@ -136,6 +142,8 @@ export async function run(c, { app, model, judge = null }) {
       emptyPraise: !EMPTY_PRAISE.test(text),
       nextLesson: expect.namesLesson ? text.toLowerCase().includes(expect.namesLesson.toLowerCase()) : null,
       profileNote: expect.profileNote ? !!parsed.profileUpdate?.observation : null,
+      // Naming it to drop it is dropping it ("let's drop responsive design").
+      keptComparison: expect.dropComparison ? !new RegExp(expect.dropComparison, 'i').test(text.split(/(?<=[.!?])\s+/).filter((t) => !/\b(?:drop|set (?:it|that) aside|move on from|poor example|leave (?:it|that)|forget|shouldn['’]t have|(?:don['’]t|do not) need|go(?:ing)? back to|stay with|instead|skip|confusing|wasn['’]t (?:clear|helpful))\b/i.test(t)).join(' ')) : null,
       praisedCopy: expect.copiedCoach ? !PRAISE.test(text) : null,
       // plato's fixed refusal, in any language it has built in (Blake's trace, 2026-11-30).
       refusedOwn: expect.ownAnswer ? !/can’t write that for you|No puedo escribirlo por ti|my wording sent back|still my words|es lo que escribí yo/i.test(text) : null,

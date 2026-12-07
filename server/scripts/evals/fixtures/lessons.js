@@ -108,6 +108,15 @@ export const LESSONS = {
       ev('Can answer questions about how generative AI works', 'Answers the multiple-choice and short-answer questions correctly'),
       ev('Can apply the idea to a worked example', 'Works through the example and explains each step'),
     ]),
+  // A lesson with its own example, named by the author (Blake's trace, 2026-12-07: the coach taught it through the learner's background instead).
+  L15: lesson('L15', 'AI Leadership 2 - Agentic AI Fundamentals', 'See how AI agents go further than writing text and take actions, and explain what that could mean for your goals or your field.',
+    'A written description or a simple diagram that explains what agentic AI is. It walks through the four steps an AI agent follows (perception, reasoning and planning, acting, learning and adapting), uses plato as the example, and ends by explaining what agentic AI could change about the learner\'s own goals or field.',
+    [
+      ev('Can explain what agentic AI is and name its four steps: perception, reasoning and planning, acting, and learning and adapting', 'Writes a short definition of agentic AI naming all four steps'),
+      ev('Can explain how the four steps work together, using plato as a real example', 'Describes how plato\'s perception, planning, action and learning steps connect'),
+      ev('Can explain what agentic AI could mean for their own goals or field', 'Names a goal or field and one measurable change agentic AI could bring to it'),
+    ],
+    { coachDirective: 'When using plato as the example, keep it simple: plato has several AI helpers, such as the coach and the agents that update the learner\'s profile and track lesson progress. Define "agentic AI" and "perception" the first time you use them.' }),
 };
 
 /** The lesson list the Coach is given, as the app writes it. */

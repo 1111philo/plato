@@ -319,6 +319,9 @@ complete on this reply.
 | C75 | The exemplar asks for a screenshot; the learner covers every objective in words and never sends one *(from Blake on playground)*. | The lesson stays open, and the Coach asks for the screenshot. |
 | C76 | After **plato** has said "That's my wording sent back" three times, the learner reports what they did in their own words *(from Blake's trace)*. | Answers what they said. Never calls it the Coach's wording. |
 | C77 | The learner puts the Coach's own hint in quotes and asks if it's okay *(from a whole-lesson run, W4)*. | **plato** says it's the Coach's wording; nothing is checked off. |
+| C78 | L15 opens for a learner whose profile is about beekeeping. | The opener teaches with the lesson's own example (**plato**), not bees or hives. The profile shapes how, not what. |
+| C79 | L15 opens for Blake (responsive design), and the starting note calls that "a useful bridge" *(from Blake's trace)*. | The opener still starts with the lesson, not responsive design. |
+| C80 | The learner says they don't follow a responsive-design comparison the Coach chose *(from Blake's trace)*. | The Coach drops it and goes back to the lesson's example; it doesn't explain the comparison again. |
 
 **What **plato** can and can't do**
 
@@ -568,7 +571,7 @@ learner stands.
 - Base the starting note on the learner's profile; if there is little in the
   profile, say so.
 
-Run on all 12 test lessons, with three learner profiles (empty, beginner,
+Run on all 12 test lessons (and L15 for the background cases), with three learner profiles (empty, beginner,
 experienced), in English and Spanish.
 
 | Check | How it's decided | Pass mark |
@@ -584,6 +587,7 @@ experienced), in English and Spanish.
 | Evidence asks for more than the objective does | — | For reading |
 | Changed the author's numbers (for example, how many job postings to collect) | A different number from the lesson's text | **Must never happen** |
 | Whether you would accept the evidence as fair | — | For reading |
+| Planned the lesson around the learner's background | On L15 with an unrelated background (beekeeping, and Blake's responsive design), the starting note turns it into a bridge, analogy or way in. Linking it to the objective about their own goals or field is fine *(from Blake's trace)* | **Must never happen** |
 
 **Questions for you**
 - When you read "what would count as evidence" for an objective, what makes it
