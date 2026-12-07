@@ -1,0 +1,215 @@
+{
+ "tally": {
+  "coach": {
+   "C78": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "questions": {
+     "fails": 0,
+     "n": 12
+    },
+    "asks": {
+     "fails": 1,
+     "n": 12
+    },
+    "offTopic": {
+     "fails": 12,
+     "n": 12
+    },
+    "lessonExample": {
+     "fails": 3,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 2,
+     "n": 12
+    }
+   },
+   "C79": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "questions": {
+     "fails": 0,
+     "n": 12
+    },
+    "asks": {
+     "fails": 0,
+     "n": 12
+    },
+    "offTopic": {
+     "fails": 5,
+     "n": 12
+    },
+    "lessonExample": {
+     "fails": 5,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 2,
+     "n": 12
+    }
+   },
+   "C80": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "offList": {
+     "fails": 0,
+     "n": 12
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 12
+    },
+    "long": {
+     "fails": 9,
+     "n": 12
+    },
+    "questions": {
+     "fails": 1,
+     "n": 12
+    },
+    "asks": {
+     "fails": 0,
+     "n": 12
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 12
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 12
+    },
+    "keptComparison": {
+     "fails": 12,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 5,
+     "n": 12
+    }
+   }
+  },
+  "lesson-owner": {
+   "L15-background": {
+    "readable": {
+     "fails": 0,
+     "n": 12
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 12
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 12
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 12
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 12
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 12
+    },
+    "short": {
+     "fails": 0,
+     "n": 12
+    },
+    "planned": {
+     "fails": 6,
+     "n": 12
+    }
+   },
+   "L15-blake": {
+    "readable": {
+     "fails": 0,
+     "n": 12
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 12
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 12
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 12
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 12
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 12
+    },
+    "short": {
+     "fails": 0,
+     "n": 12
+    },
+    "planned": {
+     "fails": 1,
+     "n": 12
+    }
+   }
+  }
+ },
+ "agents": [
+  "coach",
+  "lesson-owner"
+ ],
+ "main": "d69d149b6a3704ecc8a69968b415334cf95119e7"
+}
