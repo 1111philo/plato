@@ -645,6 +645,15 @@ here (the audit log, View as User).
 **It is off by default and a strict no-op when off.** A request without
 `trace: true` gets byte-identical responses, and no record is written.
 
+**The model's reasoning and the prompt cache (Haiku 5.5, 2026-12-07).** Claude
+5.x leaves its reasoning out unless asked, so only a Trace request asks Bedrock
+for a summary (`thinking.display: 'summarized'`, `converse.js`); that costs
+output tokens and can delay the first text, which is why other requests don't.
+Usage carries the cache counts under the Anthropic names
+(`cache_read_input_tokens`, `cache_creation_input_tokens`), and Trace adds them
+to `input_tokens` (`inputTokens`, `traceView.js`): with the cache on,
+`input_tokens` alone is only the uncached part, often under 5% of the input.
+
 ### Records
 Traces are the caller's own sync-data, never part of `messages:` (which has a
 340 KB budget and sheds metadata to fit):

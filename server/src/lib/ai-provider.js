@@ -76,7 +76,7 @@ const ai = {
     const modelId = resolveModel(model);
     const { abortSignal, clear } = withTimeout('invoke');
     try {
-      const response = await client.send(new ConverseCommand(toConverseRequest(modelId, body)), { abortSignal });
+      const response = await client.send(new ConverseCommand(toConverseRequest(modelId, body, { reasoning: !!opts.trace })), { abortSignal });
       const result = fromConverseResponse(response, { reasoning: !!opts.trace });
       return opts.trace ? { ...result, attempts: response.$metadata?.attempts ?? 1 } : result;
     } finally {
@@ -88,7 +88,7 @@ const ai = {
     const modelId = resolveModel(model);
     const { abortSignal, clear } = withTimeout('stream');
     try {
-      const response = await client.send(new ConverseStreamCommand(toConverseRequest(modelId, body)), { abortSignal });
+      const response = await client.send(new ConverseStreamCommand(toConverseRequest(modelId, body, { reasoning: !!opts.trace })), { abortSignal });
       if (opts.trace) yield { type: 'plato', attempts: response.$metadata?.attempts ?? 1 };
       for await (const event of response.stream) {
         const translated = fromConverseStreamEvent(event, { reasoning: !!opts.trace });

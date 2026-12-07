@@ -19,6 +19,9 @@ import { TAG_REPAIR_CUE, READY } from '../../js/promptAssembly.js';
 import { LESSON_KB_CHECKS } from '../../js/validators.js';
 import { NOTE_RULE_REASONS } from '../../js/learnerNoteFilter.js';
 
+/** Every input token the model counted: uncached, plus read from and written to its prompt cache. */
+export const inputTokens = (u) => (u?.input_tokens || 0) + (u?.cache_read_input_tokens || 0) + (u?.cache_creation_input_tokens || 0);
+
 const pretty = (v) => (typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const clip = (s, n = 90) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
@@ -115,13 +118,14 @@ function callSteps(s, { history, parts, sameAs, seenMessage }) {
   const messageChars = req.messages.reduce((n, m) => n + textLength(m.content), 0);
   const images = req.messages.reduce((n, m) => n + (Array.isArray(m.content) ? m.content.filter((x) => x.type === 'image').length : 0), 0);
   // A count of 0 means the model didn't report one (the test stand-in never does).
-  const tokensIn = s.usage?.input_tokens || null;
+  const tokensIn = inputTokens(s.usage) || null;
+  const cached = s.usage?.cache_read_input_tokens || 0;
   const tokensOut = s.usage?.output_tokens || null;
   const request = {
     title: `Sent to the ${who}${s.purpose ? `: ${s.purpose}` : ''}`,
     summary: [
       `plato sent ${where} the ${who}’s instructions (${chars(instructionChars)}, in ${plural(s.system.length, 'part')}${sameAs ? `, the same as in exchange ${sameAs}` : ''}) and ${plural(req.messages.length, 'message')} (${chars(messageChars)}${images ? `, ${plural(images, 'image')}` : ''}).`,
-      tokensIn ? `The model counted it as ${tokensIn.toLocaleString()} tokens.` : null,
+      tokensIn ? `The model counted it as ${tokensIn.toLocaleString()} tokens${cached ? ` (${cached.toLocaleString()} read from its prompt cache)` : ''}.` : null,
       `It allowed a reply of up to ${s.maxTokens.toLocaleString()} tokens${s.temperature != null ? ` at temperature ${s.temperature}` : ''}.`,
       s.attempts?.length ? `The first ${plural(s.attempts.length, 'try', 'tries')} failed and ${s.attempts.length === 1 ? 'was' : 'were'} sent again.` : null,
     ].filter(Boolean).join(' '),
@@ -458,7 +462,7 @@ function pluginStepText(st, i) {
       st.system ? `Instructions:\n${st.system}` : null,
       st.messages?.length ? `Sent:\n${st.messages.map((m) => `${m.role}: ${contentText(m.content)}`).join('\n')}` : null,
       st.reply != null ? `Reply:\n${st.reply}` : null,
-      st.usage ? `${st.usage.input_tokens ?? '?'} tokens in, ${st.usage.output_tokens ?? '?'} out${st.ms != null ? `, ${seconds(st.ms)}` : ''}` : null,
+      st.usage ? `${inputTokens(st.usage) || '?'} tokens in${st.usage.cache_read_input_tokens ? ` (${st.usage.cache_read_input_tokens} from the prompt cache)` : ''}, ${st.usage.output_tokens ?? '?'} out${st.ms != null ? `, ${seconds(st.ms)}` : ''}` : null,
     ].filter(Boolean).join('\n');
   }
   if (st?.type === 'fetch') return `${n} Requested ${st.url}: ${st.purpose || 'no purpose given'}${st.status ? ` (answered ${st.status})` : ''}${st.error ? `. It failed: ${st.error}` : ''}`;
