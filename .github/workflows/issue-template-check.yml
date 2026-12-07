@@ -1,0 +1,87 @@
+name: issue-template-check
+
+# GitHub only applies the issue forms (.github/ISSUE_TEMPLATE) on github.com's
+# "New issue" page. An issue opened through the API or `gh issue create`, for
+# example by an agent, can skip them. This checks issues from people who aren't
+# maintainers: if the body doesn't follow a form, it adds `needs-template` and
+# posts one note asking for the form's sections. It never closes an issue, and
+# the label comes off when an edit fixes the body.
+#
+# No AI: .github/scripts/check-issue-template.mjs compares the body with the
+# forms' required fields. The issue body is passed as an environment variable,
+# never interpolated into the script.
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-template-check-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Maintainers (and bots) may open issues without a form.
+    if: |
+      !contains(github.event.issue.user.login, '[bot]') &&
+      github.event.issue.user.type != 'Bot' &&
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Compare the issue with the forms
+        id: check
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          result=$(node .github/scripts/check-issue-template.mjs)
+          echo "$result"
+          {
+            echo "ok=$(echo "$result" | jq -r .ok)"
+            echo "form=$(echo "$result" | jq -r '.form // ""')"
+            echo "missing=$(echo "$result" | jq -r '(.missing // []) | map("- " + .) | join("\\n")')"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Label the issue and leave a note
+        if: steps.check.outputs.ok == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          FORM: ${{ steps.check.outputs.form }}
+          MISSING: ${{ steps.check.outputs.missing }}
+        run: |
+          gh label create needs-template --repo "$REPO" --color FBCA04 \
+            --description "Opened without an issue form; needs the form's sections" 2>/dev/null || true
+          gh issue edit "$NUMBER" --repo "$REPO" --add-label needs-template
+          # One note per issue: skip it if an earlier run already left one.
+          if gh api "repos/$REPO/issues/$NUMBER/comments" --paginate --jq '.[].body' | grep -q '<!-- issue-template-check -->'; then
+            echo "A note is already on the issue."
+            exit 0
+          fi
+          {
+            echo "<!-- issue-template-check -->"
+            echo "Thanks for opening this. It looks like it was opened without one of the issue forms, which happens when an issue is created through the API or \`gh issue create\` rather than the **New issue** page."
+            echo
+            echo "Please edit the issue to include the form's sections, each as a \`### heading\` with an answer under it, or open it again from **New issue** → **Bug report** or **Feature request**. The closest form is **$FORM**, and these sections are missing:"
+            echo
+            printf '%b\n' "$MISSING"
+            echo
+            echo "The \`needs-template\` label comes off by itself once the issue has them."
+          } > note.md
+          gh issue comment "$NUMBER" --repo "$REPO" --body-file note.md
+
+      - name: Remove the label once the issue follows a form
+        if: steps.check.outputs.ok == 'true' && contains(github.event.issue.labels.*.name, 'needs-template')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue edit "${{ github.event.issue.number }}" --repo "${{ github.repository }}" --remove-label needs-template
