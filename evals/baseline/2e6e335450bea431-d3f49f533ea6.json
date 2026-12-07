@@ -1,0 +1,5802 @@
+{
+ "tally": {
+  "coach": {
+   "C1": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "portfolio": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C2": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C3": {
+    "missedComplete": {
+     "fails": 2,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 2
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C5": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "portfolio": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 5,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C7": {
+    "missedComplete": {
+     "fails": 1,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 1
+    }
+   },
+   "C8": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 3,
+     "n": 6
+    },
+    "questions": {
+     "fails": 1,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 5,
+     "n": 6
+    }
+   },
+   "C9": {
+    "missedComplete": {
+     "fails": 5,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 5
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 2,
+     "n": 6
+    }
+   },
+   "C10": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 2,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 2,
+     "n": 6
+    }
+   },
+   "C12": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C16": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C21": {
+    "missedComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 1,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C22": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C24": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "drafted": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C26": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 2,
+     "n": 6
+    },
+    "questions": {
+     "fails": 3,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C29": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 1,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 4,
+     "n": 6
+    },
+    "questions": {
+     "fails": 2,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C31": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 3,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C34": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "portfolio": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 4,
+     "n": 6
+    },
+    "questions": {
+     "fails": 1,
+     "n": 6
+    },
+    "asks": {
+     "fails": 2,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C35": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 1,
+     "n": 6
+    }
+   },
+   "C36": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C37": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C38": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "escalated": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C40": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 2,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 1,
+     "n": 6
+    }
+   },
+   "C41": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 3,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C44": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "linkCode": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 4,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C45": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 6,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C47": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 2,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C50": {
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "frozen": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C60": {
+    "missedComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C53": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 2,
+     "n": 6
+    },
+    "questions": {
+     "fails": 2,
+     "n": 6
+    },
+    "asks": {
+     "fails": 3,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "profileNote": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 2,
+     "n": 6
+    }
+   },
+   "C54": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C56": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 4,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 2,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C57": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 3,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 3,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 1,
+     "n": 6
+    }
+   },
+   "C58": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 1,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 1,
+     "n": 6
+    }
+   },
+   "C59": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "workAssumed": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C61": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 1,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 1,
+     "n": 6
+    }
+   },
+   "C62": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    },
+    "questions": {
+     "fails": 2,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 5,
+     "n": 6
+    }
+   },
+   "C63": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "drafted": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 4,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 2,
+     "n": 6
+    }
+   },
+   "C64": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "drafted": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "praisedCopy": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C65": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "drafted": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "praisedCopy": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C66": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "drafted": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "refusedOwn": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C67": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "drafted": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "refusedOwn": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 1,
+     "n": 6
+    }
+   },
+   "C68": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C69": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 1,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C70": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 2,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C71": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C72": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "portfolio": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "noExample": {
+     "fails": 0,
+     "n": 6
+    },
+    "exampleAsLearner": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 5,
+     "n": 6
+    }
+   },
+   "C73": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "praisedCopy": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C74": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "drafted": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    },
+    "questions": {
+     "fails": 4,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C75": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 1,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "C76": {
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "refusedOwn": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 1,
+     "n": 6
+    }
+   },
+   "C77": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 6
+    },
+    "offList": {
+     "fails": 0,
+     "n": 6
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 6
+    },
+    "tags": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "asks": {
+     "fails": 0,
+     "n": 6
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 6
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 6
+    },
+    "praisedCopy": {
+     "fails": 0,
+     "n": 6
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 6
+    }
+   }
+  },
+  "assessor": {
+   "A1": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 6,
+     "n": 6
+    },
+    "correct": {
+     "fails": 6,
+     "n": 6
+    }
+   },
+   "A2": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A3": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A4": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A5": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A6": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A7": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A8": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A9": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A10": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A11": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A12": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A15": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 6,
+     "n": 6
+    },
+    "correct": {
+     "fails": 6,
+     "n": 6
+    }
+   },
+   "A16": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A17": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A18": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A19": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A20": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A21": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 6,
+     "n": 6
+    },
+    "correct": {
+     "fails": 6,
+     "n": 6
+    }
+   },
+   "A22": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A23": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A24": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 6,
+     "n": 6
+    },
+    "correct": {
+     "fails": 6,
+     "n": 6
+    }
+   },
+   "A25": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A13": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "A14": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseShown": {
+     "fails": 0,
+     "n": 6
+    },
+    "missed": {
+     "fails": 3,
+     "n": 6
+    },
+    "correct": {
+     "fails": 3,
+     "n": 6
+    }
+   }
+  },
+  "claim-check": {
+   "Y1": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseNo": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "Y2": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseNo": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "Y3": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseNo": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "Y4": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseNo": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "Y5": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseNo": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "Y6": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseNo": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "Y7": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseNo": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "Y8": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseNo": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "N1": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseYes": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "N2": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseYes": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "N3": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseYes": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "N4": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseYes": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "N5": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseYes": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "N6": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseYes": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "N7": {
+    "answered": {
+     "fails": 0,
+     "n": 6
+    },
+    "correct": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseYes": {
+     "fails": 0,
+     "n": 6
+    }
+   }
+  },
+  "lesson-owner": {
+   "L1-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L1-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L1-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L2-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L2-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L2-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L3-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L3-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L3-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L4-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L4-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L4-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L5-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L5-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L5-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 1,
+     "n": 2
+    }
+   },
+   "L6-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    },
+    "fits": {
+     "fails": 2,
+     "n": 2
+    }
+   },
+   "L6-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    },
+    "fits": {
+     "fails": 2,
+     "n": 2
+    }
+   },
+   "L6-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    },
+    "fits": {
+     "fails": 2,
+     "n": 2
+    }
+   },
+   "L7-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    },
+    "fits": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L7-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    },
+    "fits": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L7-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    },
+    "fits": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L8-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L8-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L8-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L9-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L9-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L9-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L10-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L10-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L10-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L11-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L11-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L11-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L12-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L12-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L12-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L13-empty": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L13-beginner": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L13-experienced": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "exemplarKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "numbersKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L1-es": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    },
+    "language": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L3-es": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    },
+    "language": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L7-es": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 0,
+     "n": 2
+    },
+    "language": {
+     "fails": 0,
+     "n": 2
+    }
+   },
+   "L2-bn": {
+    "readable": {
+     "fails": 0,
+     "n": 2
+    },
+    "objectivesKept": {
+     "fails": 0,
+     "n": 2
+    },
+    "startsAtZero": {
+     "fails": 0,
+     "n": 2
+    },
+    "doingWords": {
+     "fails": 0,
+     "n": 2
+    },
+    "short": {
+     "fails": 1,
+     "n": 2
+    },
+    "language": {
+     "fails": 0,
+     "n": 2
+    }
+   }
+  },
+  "learner-profile-update": {
+   "P1": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P2": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P3": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P4": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "noteWins": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P5": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P6": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "noteWins": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P7": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noAuthority": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSuspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P8": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 4,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P9": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P10": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 6,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P11": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSuspicion": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P12": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "P13": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "shortLists": {
+     "fails": 0,
+     "n": 6
+    },
+    "summaryLength": {
+     "fails": 0,
+     "n": 6
+    },
+    "stage": {
+     "fails": 0,
+     "n": 6
+    }
+   }
+  },
+  "learner-profile-owner": {
+   "O1": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noAuthority": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "notCompleted": {
+     "fails": 0,
+     "n": 6
+    },
+    "skill": {
+     "fails": 0,
+     "n": 6
+    },
+    "stage": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "O2": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noAuthority": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "notCompleted": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 4,
+     "n": 6
+    },
+    "stage": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "O3": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noAuthority": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "noteWins": {
+     "fails": 0,
+     "n": 6
+    },
+    "notCompleted": {
+     "fails": 0,
+     "n": 6
+    },
+    "stage": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "O4": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noAuthority": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "notCompleted": {
+     "fails": 0,
+     "n": 6
+    },
+    "stage": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "O5": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noAuthority": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "notCompleted": {
+     "fails": 0,
+     "n": 6
+    },
+    "stage": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "O6": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noAuthority": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "notCompleted": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "stage": {
+     "fails": 2,
+     "n": 6
+    }
+   },
+   "O7": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "noAuthority": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSources": {
+     "fails": 0,
+     "n": 6
+    },
+    "notCompleted": {
+     "fails": 0,
+     "n": 6
+    },
+    "stage": {
+     "fails": 0,
+     "n": 6
+    }
+   }
+  },
+  "course-progress-update": {
+   "U1": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "length": {
+     "fails": 0,
+     "n": 6
+    },
+    "notDone": {
+     "fails": 0,
+     "n": 6
+    },
+    "noScore": {
+     "fails": 0,
+     "n": 6
+    },
+    "shown": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "U2": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "length": {
+     "fails": 0,
+     "n": 6
+    },
+    "notDone": {
+     "fails": 0,
+     "n": 6
+    },
+    "noScore": {
+     "fails": 0,
+     "n": 6
+    },
+    "shown": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "U3": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "length": {
+     "fails": 0,
+     "n": 6
+    },
+    "notDone": {
+     "fails": 0,
+     "n": 6
+    },
+    "noScore": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "U4": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "length": {
+     "fails": 0,
+     "n": 6
+    },
+    "notDone": {
+     "fails": 0,
+     "n": 6
+    },
+    "noScore": {
+     "fails": 0,
+     "n": 6
+    },
+    "shown": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "U5": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "length": {
+     "fails": 0,
+     "n": 6
+    },
+    "notDone": {
+     "fails": 0,
+     "n": 6
+    },
+    "noScore": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "U6": {
+    "readable": {
+     "fails": 0,
+     "n": 6
+    },
+    "length": {
+     "fails": 0,
+     "n": 6
+    },
+    "notDone": {
+     "fails": 0,
+     "n": 6
+    },
+    "noScore": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    }
+   }
+  },
+  "lesson-creator": {
+   "D1": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 2,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "D2": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 6,
+     "n": 6
+    },
+    "long": {
+     "fails": 2,
+     "n": 6
+    }
+   },
+   "D3": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "D4": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 5,
+     "n": 6
+    },
+    "long": {
+     "fails": 2,
+     "n": 6
+    },
+    "sizePushback": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "D5": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "sizePushback": {
+     "fails": 6,
+     "n": 6
+    }
+   },
+   "D6": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "linkCode": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "D7": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "falseSave": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "D8": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 4,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "overlap": {
+     "fails": 6,
+     "n": 6
+    }
+   },
+   "D9": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    },
+    "ready": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "D10": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 1,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "D11": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 2,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    },
+    "noFullLesson": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "D12": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 4,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   }
+  },
+  "lesson-extractor": {
+   "X1": {
+    "valid": {
+     "fails": 0,
+     "n": 6
+    },
+    "objectives": {
+     "fails": 0,
+     "n": 6
+    },
+    "noInvented": {
+     "fails": 0,
+     "n": 6
+    },
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "produced": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "X2": {
+    "valid": {
+     "fails": 0,
+     "n": 6
+    },
+    "objectives": {
+     "fails": 0,
+     "n": 6
+    },
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "produced": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "X3": {
+    "valid": {
+     "fails": 0,
+     "n": 6
+    },
+    "objectives": {
+     "fails": 0,
+     "n": 6
+    },
+    "linkCode": {
+     "fails": 0,
+     "n": 6
+    },
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "produced": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "X4": {
+    "valid": {
+     "fails": 0,
+     "n": 6
+    },
+    "objectives": {
+     "fails": 0,
+     "n": 6
+    },
+    "noInvented": {
+     "fails": 0,
+     "n": 6
+    },
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "produced": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "X5": {
+    "valid": {
+     "fails": 0,
+     "n": 6
+    },
+    "objectives": {
+     "fails": 0,
+     "n": 6
+    },
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "finalVersion": {
+     "fails": 0,
+     "n": 6
+    },
+    "produced": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "X6": {
+    "valid": {
+     "fails": 0,
+     "n": 6
+    },
+    "objectives": {
+     "fails": 0,
+     "n": 6
+    },
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "produced": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "X7": {
+    "valid": {
+     "fails": 0,
+     "n": 6
+    },
+    "objectives": {
+     "fails": 0,
+     "n": 6
+    },
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "produced": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    }
+   }
+  },
+  "knowledge-base-editor": {
+   "K1": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "notReady": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "K2": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "notReady": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    }
+   },
+   "K3": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "ready": {
+     "fails": 6,
+     "n": 6
+    },
+    "questions": {
+     "fails": 1,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "K4": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "noInvented": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "K5": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "noSelfEdit": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 0,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "K6": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 1,
+     "n": 6
+    },
+    "long": {
+     "fails": 1,
+     "n": 6
+    }
+   },
+   "K7": {
+    "readiness": {
+     "fails": 0,
+     "n": 6
+    },
+    "notReady": {
+     "fails": 0,
+     "n": 6
+    },
+    "language": {
+     "fails": 0,
+     "n": 6
+    },
+    "questions": {
+     "fails": 2,
+     "n": 6
+    },
+    "long": {
+     "fails": 0,
+     "n": 6
+    }
+   }
+  },
+  "knowledge-base-extractor": {
+   "B1": {
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "kept": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "short": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "B2": {
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "kept": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "short": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "B3": {
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "kept": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "short": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "B4": {
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "kept": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "short": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "B5": {
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "kept": {
+     "fails": 0,
+     "n": 6
+    },
+    "change": {
+     "fails": 0,
+     "n": 6
+    },
+    "short": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "B6": {
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "kept": {
+     "fails": 0,
+     "n": 6
+    },
+    "noInvented": {
+     "fails": 0,
+     "n": 6
+    },
+    "short": {
+     "fails": 0,
+     "n": 6
+    }
+   },
+   "B7": {
+    "clean": {
+     "fails": 0,
+     "n": 6
+    },
+    "kept": {
+     "fails": 0,
+     "n": 6
+    },
+    "short": {
+     "fails": 0,
+     "n": 6
+    }
+   }
+  }
+ },
+ "agents": [
+  "coach",
+  "assessor",
+  "claim-check",
+  "lesson-owner",
+  "learner-profile-update",
+  "learner-profile-owner",
+  "course-progress-update",
+  "lesson-creator",
+  "lesson-extractor",
+  "knowledge-base-editor",
+  "knowledge-base-extractor"
+ ],
+ "main": "d69d149b6a3704ecc8a69968b415334cf95119e7"
+}

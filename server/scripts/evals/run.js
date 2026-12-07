@@ -195,7 +195,9 @@ async function main() {
   if (only) for (const a of agents) a.cases = a.cases.filter((c) => only.has(c.id));
   const trials = Number(opt.trials);
   const concurrency = Number(opt.concurrency);
-  const model = bedrockModel();
+  // Each version runs on its own model (lib/app.js modelId); one client per model.
+  const models = {};
+  const modelFor = (a) => (models[a.modelId || 'default'] ||= bedrockModel(a.modelId ? { modelId: a.modelId } : {}));
   // The independent judge (lib/judge.js); --no-judge leaves its checks out.
   const judge = opt['no-judge'] ? null : bedrockJudge();
   const say = (t) => { if (!opt.quiet) process.stderr.write(t); };
@@ -223,7 +225,7 @@ async function main() {
       if (need.length) {
         say(`Baseline (origin/main ${b.sha.slice(0, 7)}): ${need.map((a) => a.id).join(', ')}\n`);
         const bapp = await loadApp(b.dir);
-        const raw = await runCases({ app: bapp, model, judge, agents: need, trials, concurrency, progress: () => say('.') });
+        const raw = await runCases({ app: bapp, model: modelFor(bapp), judge, agents: need, trials, concurrency, progress: () => say('.') });
         say('\n');
         Object.assign(cached.tally, tally(raw));
         cached.agents = [...new Set([...cached.agents, ...need.map((a) => a.id)])];
@@ -237,7 +239,7 @@ async function main() {
       if (opt.calibrate) {
         say('Calibrating: running today’s version again\n');
         const bapp = await loadApp(b.dir);
-        const again = tally(await runCases({ app: bapp, model, judge, agents, trials, concurrency, progress: () => say('.') }));
+        const again = tally(await runCases({ app: bapp, model: modelFor(bapp), judge, agents, trials, concurrency, progress: () => say('.') }));
         say('\n');
         const cal = readJson(join(here, 'calibration.json'), {});
         const gaps = {};
@@ -256,7 +258,7 @@ async function main() {
 
   say('Candidate (this checkout)\n');
   const app = await loadApp(REPO);
-  const raw = await runCases({ app, model, judge, agents, trials, concurrency, progress: () => say('.') });
+  const raw = await runCases({ app, model: modelFor(app), judge, agents, trials, concurrency, progress: () => say('.') });
   say('\n');
   let cases = score({ agents, raw, baseline, gaps });
 
@@ -270,13 +272,14 @@ async function main() {
   if (toConfirm.length && !opt['no-confirm']) {
     const sub = agents.map((a) => ({ ...a, cases: a.cases.filter((c) => toConfirm.some((x) => x.agent === a.id && x.id === c.id)) })).filter((a) => a.cases.length);
     say(`Confirming ${toConfirm.map((c) => `${c.agent} ${c.id}`).join(', ')}: ${CONFIRM_TRIALS} more trials each, on both versions\n`);
-    const more = await runCases({ app, model, judge, agents: sub, trials: CONFIRM_TRIALS, concurrency, progress: () => say('.'), exact: true });
+    const more = await runCases({ app, model: modelFor(app), judge, agents: sub, trials: CONFIRM_TRIALS, concurrency, progress: () => say('.'), exact: true });
     for (const [a, cs] of Object.entries(more)) for (const [id, r] of Object.entries(cs)) {
       raw[a][id].confirmFrom = raw[a][id].trials.length;
       raw[a][id].trials.push(...r.trials);
     }
     if (baselineDir) {
-      const extra = tally(await runCases({ app: await loadApp(baselineDir), model, judge, agents: sub, trials: CONFIRM_TRIALS, concurrency, progress: () => say('.'), exact: true }));
+      const baseApp = await loadApp(baselineDir);
+      const extra = tally(await runCases({ app: baseApp, model: modelFor(baseApp), judge, agents: sub, trials: CONFIRM_TRIALS, concurrency, progress: () => say('.'), exact: true }));
       for (const [a, cs] of Object.entries(extra)) for (const [id, checks] of Object.entries(cs)) for (const [k, v] of Object.entries(checks)) {
         const t = ((baseline[a] ||= {})[id] ||= {})[k] ||= { fails: 0, n: 0 };
         t.fails += v.fails; t.n += v.n;
@@ -289,8 +292,8 @@ async function main() {
   const summary = runVerdict(cases);
   const errors = cases.reduce((n, c) => n + c.errors, 0);
   const results = {
-    v: 1, fingerprint: fp, commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim(), dirty: dirty.length > 0, level, agents: agents.map((a) => a.id), notBuilt: missing, model: model.id, judge: judge ? { model: judge.id, calls: judge.stats.calls } : null,
-    baseline: baselineInfo, startedAt, took: Math.round((Date.now() - t0) / 1000), stats: model.stats, errors,
+    v: 1, fingerprint: fp, commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim(), dirty: dirty.length > 0, level, agents: agents.map((a) => a.id), notBuilt: missing, model: modelFor(app).id, judge: judge ? { model: judge.id, calls: judge.stats.calls } : null,
+    baseline: baselineInfo, startedAt, took: Math.round((Date.now() - t0) / 1000), stats: Object.values(models).reduce((a, m) => ({ calls: a.calls + m.stats.calls, ms: a.ms + m.stats.ms, inTokens: a.inTokens + m.stats.inTokens, outTokens: a.outTokens + m.stats.outTokens }), { calls: 0, ms: 0, inTokens: 0, outTokens: 0 }), errors,
     ...summary, verdict: errors > cases.length ? 'error' : summary.verdict, cases,
   };
   mkdirSync(dirname(outFile), { recursive: true });
@@ -299,7 +302,7 @@ async function main() {
   // A scratch run's reading pack stays with it, out of evals/reading/.
   writeFileSync(outFile.includes('/scratch/') ? outFile.replace(/\.json$/, '.md') : join(EVALS, 'reading', `${fp}-${level}.md`), readingPack(results));
 
-  console.log(`\n${results.verdict.toUpperCase()}: ${summary.passed} passed, ${summary.failed} failed, ${summary.noBaseline} with no baseline yet, ${summary.pending} not yet expected (${cases.length} cases, ${model.stats.calls} model calls, ${results.took} s)`);
+  console.log(`\n${results.verdict.toUpperCase()}: ${summary.passed} passed, ${summary.failed} failed, ${summary.noBaseline} with no baseline yet, ${summary.pending} not yet expected (${cases.length} cases, ${Object.values(models).reduce((n, m) => n + m.stats.calls, 0)} model calls, ${results.took} s)`);
   for (const c of cases) for (const v of Object.values(c.checks)) {
     if (v.verdict === 'fail') console.log(`  FAIL ${c.agent} ${c.id}: ${v.title} — ${v.fails} of ${v.n}${v.baseRate != null ? ` (today ${Math.round(v.baseRate * 100)}%)` : ''}`);
   }

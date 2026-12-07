@@ -133,7 +133,7 @@ describe('agents', () => {
 
   it('the model named here is the one the app uses', () => {
     assert.match(read('server/src/lib/ai-provider.js'), new RegExp(`export const LLM = '${LLM}'`));
-    assert.ok(LLM.startsWith('qwen3-vl') && /Qwen3-VL/.test(SERVICES.model.name));
+    assert.ok(LLM.startsWith('claude-haiku-5-5') && /Claude Haiku 5\.5/.test(SERVICES.model.name));
   });
 });
 

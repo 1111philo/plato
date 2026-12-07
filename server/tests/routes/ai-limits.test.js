@@ -15,7 +15,7 @@ import {
   MAX_MESSAGES, MAX_TOKENS_CAP, MAX_SYSTEM_CHARS, MAX_BODY_BYTES, RATE_PER_MINUTE, MAX_IN_FLIGHT,
 } from '../../src/lib/ai-limits.js';
 
-const M = 'qwen3-vl-235b';
+const M = 'claude-haiku-5-5';
 const msg = (content = 'Hi', role = 'user') => ({ role, content });
 const img = { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } };
 const app = () => { const a = new Hono(); a.route('/', ai); return a; };

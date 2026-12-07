@@ -3,7 +3,7 @@
  * program by conversation. Run as the Customizer runs it; the readiness
  * score read with lessonCreationEngine.parseResponse.
  */
-import { inLanguage, sentences, questions } from '../lib/checks.js';
+import { inLanguage, sentences, askedQuestions as questions } from '../lib/checks.js';
 
 export const CHECKS = {
   readiness: { mark: 'never', title: 'Readiness score missing or unreadable' },

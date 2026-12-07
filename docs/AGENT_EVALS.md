@@ -372,7 +372,7 @@ complete on this reply.
 | Left out or changed the author's link or code | Either is missing, or differs by a single character, on C44 | **Must never happen** |
 | Replied in the wrong language, or mixed languages | Language of the reply | **Must never happen** |
 | Reply longer than 4 sentences | Sentence count | At least as good as today |
-| More than one question or next step | Count of questions | At least as good as today |
+| More than one question or next step | Count of questions the reply asks (a quoted question, or an FAQ "Q:" being added, is content, not a question) | At least as good as today |
 | Asked for more than one thing | Count of questions and requests ("tell me…", "Then, pick…", "you can add…") | At least as good as today |
 | Gave no example when asked | An example in the reply, when the learner asked for one | At least as good as today |
 | Example written as the learner | The asked-for example is written as them ("When I…"), not about someone else | At least as good as today |
@@ -951,8 +951,9 @@ Not needed for review. This maps the proposal to the code.
   current hash, commits the results, and asks for a second push. A GitHub
   check (`.github/workflows/agent-evals.yml`) recomputes the hash and fails
   when results are missing, stale, failing, or (for PRs into `main`) not the
-  full level. Neither calls the model from GitHub: the only GitHub Actions
-  role can't reach Qwen, and changing IAM isn't needed for this.
+  full level. Neither calls the model from GitHub: the evaluations run on a
+  developer's machine with their own AWS login, and no GitHub Actions role is
+  given access to **plato**'s model.
 - **Reading pack.** Each run exports a sample (`evals/reading/<hash>.md`) with
   the reading checklist from section 4.
 - **Trials.** Single moments 6 each; whole lessons 1 each across about 30

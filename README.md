@@ -87,19 +87,25 @@ On first visit you'll name your classroom and create an admin account. Prompts a
 
 ### AI provider
 
-**plato** runs a single **open source** model on Amazon Bedrock — [Qwen3-VL 235B
-A22B](https://huggingface.co/Qwen/Qwen3-VL-235B-A22B-Instruct), under the
-OSI-approved **Apache-2.0** license. All nine agents share it; there is no
-per-agent routing.
+**plato** runs a single model on Amazon Bedrock: **Claude Haiku 5.5**, through
+Bedrock's US cross-region inference profile. All of its agents share it; there
+is no per-agent routing.
 
-The license is a requirement, not a preference: **plato** is AGPL-3.0, so the model
-has to be open source, not merely open weight. That rules out models under
-bespoke community licenses (Llama 4, Gemma) even where they benchmark well.
+Until December 2026 **plato** ran on an open source model,
+[Qwen3-VL 235B A22B](https://huggingface.co/Qwen/Qwen3-VL-235B-A22B-Instruct)
+(Apache-2.0). On **plato**'s own evaluations Haiku 5.5 graded at least as well,
+gave the learner the answer less often (4% of replies vs 10%) and cost about a
+seventh as much. No truly open model, with weights, training data and code
+published, is available on Bedrock. We support projects like the
+[ATOM Project](https://www.atomproject.ai/) and will move back to an open
+source model as soon as one clears **plato**'s evaluations. The full reasoning
+is in [`docs/MODEL_SELECTION.md`](docs/MODEL_SELECTION.md).
 
 Bedrock is the only backend, in production and in local dev. Provide AWS
 credentials with `bedrock:InvokeModel` / `bedrock:InvokeModelWithResponseStream`
-permission and enable model access for `qwen.qwen3-vl-235b-a22b` in the Bedrock
-console. Any standard credential source works locally — `AWS_PROFILE`, `aws sso
+permission and enable model access for Anthropic Claude Haiku 5.5 in the
+Bedrock console (the `us.anthropic.claude-haiku-5-5` inference profile and the
+model in us-east-1, us-east-2 and us-west-2). Any standard credential source works locally — `AWS_PROFILE`, `aws sso
 login`, or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` in `server/.env`. Set
 `AWS_REGION` if the model isn't enabled in `us-east-2`.
 

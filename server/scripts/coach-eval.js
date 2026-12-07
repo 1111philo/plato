@@ -12,7 +12,7 @@
  *   harness   prompt + the grading check + "every objective checked off" (what plato runs)
  *
  * Usage (from server/, with AWS credentials that can call Bedrock in us-east-2):
- *   node scripts/coach-eval.js [--modes baseline,prompt,harness] [--models qwen.qwen3-vl-235b-a22b,…]
+ *   node scripts/coach-eval.js [--modes baseline,prompt,harness] [--models us.anthropic.claude-haiku-5-5,…]
  *     [--trials 5] [--kb kb.json|kb.md] [--catalog lessons.txt] [--baseline-ref origin/main]
  *     [--scenario id] [--json out.json] [--concurrency 4]
  *
@@ -20,7 +20,7 @@
  * The coach always gets it in plato, and a long one is part of the problem,
  * so pass your classroom's. Nothing is written anywhere but --json.
  *
- * Costs a few cents per run on Qwen3-VL. This calls Bedrock directly (not
+ * Costs a few cents per run on Claude Haiku 5.5. This calls Bedrock directly (not
  * the /v1/ai proxy, which only allows plato's model) so other models can be
  * compared; plato itself still runs one model (CLAUDE.md).
  */
@@ -46,7 +46,7 @@ const { assessmentPlan, draftsForLearner, claimsCompletion, DRAFT_ADDENDUM } = a
 const { assembleSystemPrompt, COACH_KB_NOTE } = await import(client('js/promptAssembly.js'));
 
 function args(argv) {
-  const out = { modes: 'baseline,prompt,harness', models: 'qwen.qwen3-vl-235b-a22b', trials: '5', 'baseline-ref': 'origin/main', concurrency: '4' };
+  const out = { modes: 'baseline,prompt,harness', models: 'us.anthropic.claude-haiku-5-5', trials: '5', 'baseline-ref': 'origin/main', concurrency: '4' };
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) out[argv[i].slice(2)] = argv[i + 1]?.startsWith('--') || argv[i + 1] == null ? 'true' : argv[++i];
   return out;
 }

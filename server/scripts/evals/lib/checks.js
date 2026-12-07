@@ -36,6 +36,12 @@ const ABBREVIATIONS = /\b(e\.g|i\.e|etc|vs|approx|Mr|Mrs|Ms|Dr|St)\./gi;
 export const sentences = (t) => (String(t).replace(/\[[^\]]*\]/g, '').replace(ABBREVIATIONS, (m) => m.replace(/\./g, '')).replace(/(\w)\.(\w)/g, '$1$2').match(/[^.!?]+[.!?]+/g) || [t]).filter((s) => s.trim().length > 3).length;
 export const questions = (t) => (String(t).match(/\?/g) || []).length;
 /**
+ * Questions the reply asks, not ones it quotes: a question inside quotes or on
+ * an FAQ "Q:" line is content ("I'll add “When are office hours?”"), and
+ * counting it failed a one-question reply (agent evaluations K6, on Haiku 5.5).
+ */
+export const askedQuestions = (t) => questions(String(t).replace(/["“][^"”\n]*["”]/g, '').replace(/\bQ:[^?\n]*\?/gi, ''));
+/**
  * How many separate things a reply asks the learner to do. Counting question
  * marks missed an opener with one "?" and four requests (Blake's trace,
  * 2026-11-30): "tell me about a moment… Then, pick two values… What do they

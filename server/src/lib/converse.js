@@ -64,6 +64,29 @@ function toConverseBlock(block) {
 }
 
 /**
+ * Claude 5.x models reject sampling settings (`temperature` is "deprecated
+ * for this model"): plato's grading check asked for 0, and every such call
+ * failed until it was left out (model comparison, 2026-12-06).
+ */
+export const rejectsSampling = (modelId) => /anthropic\.claude-[a-z]+-5/.test(String(modelId));
+/**
+ * Models whose Bedrock prompt cache plato uses: the system prompt (the agent's
+ * instructions, the program knowledge base and the lesson list) is the same on
+ * every call to an agent, and 80–93% of input was read from cache in the
+ * evaluations (Claude only; Qwen has no prompt cache on Bedrock).
+ */
+export const cachesPrompt = (modelId) => /anthropic\.claude/.test(String(modelId));
+/**
+ * Claude 5.x reasons before it answers, and Bedrock counts the reasoning
+ * against `maxTokens`. plato's limits were set for the visible reply (the
+ * Claim Check asks for 5 tokens), so on Haiku 5.5 a short limit left nothing
+ * to read: an empty yes/no, a cut-off profile (agent evaluations, 2026-12-07).
+ * The reasoning gets this much room on top of the reply's limit.
+ */
+export const REASONING_ROOM = 4096;
+export const reasonsFirst = (modelId) => /anthropic\.claude-[a-z]+-5/.test(String(modelId));
+
+/**
  * Translate an Anthropic-shaped request body into Converse command input.
  *
  * @param {string} modelId  Bedrock model ID (already resolved).
@@ -81,8 +104,8 @@ export function toConverseRequest(modelId, body) {
         : [{ text: msg.content }],
     })),
     inferenceConfig: {
-      maxTokens: maxTokens || 1024,
-      ...(temperature != null ? { temperature } : {}),
+      maxTokens: (maxTokens || 1024) + (reasonsFirst(modelId) ? REASONING_ROOM : 0),
+      ...(temperature != null && !rejectsSampling(modelId) ? { temperature } : {}),
       ...(stopSequences ? { stopSequences } : {}),
     },
   };
@@ -90,6 +113,7 @@ export function toConverseRequest(modelId, body) {
   // plato always sends `system` as a plain string; Converse wants blocks.
   if (system) {
     input.system = typeof system === 'string' ? [{ text: system }] : system;
+    if (cachesPrompt(modelId)) input.system = [...input.system, { cachePoint: { type: 'default' } }];
   }
 
   return input;

@@ -13,6 +13,8 @@ import {
   toConverseRequest,
   fromConverseResponse,
   fromConverseStreamEvent,
+  rejectsSampling,
+  cachesPrompt,
 } from '../../src/lib/converse.js';
 
 const MODEL = 'qwen.qwen3-vl-235b-a22b';
@@ -250,5 +252,20 @@ describe('fromConverseStreamEvent', () => {
       'message_start', 'content_block_delta', 'content_block_delta',
       'content_block_stop', 'message_delta', 'message_stop',
     ]);
+  });
+});
+
+describe('Claude on Bedrock: no sampling settings, a cached system prompt (Haiku 5.5, 2026-12-07)', () => {
+  const body = { max_tokens: 100, system: 'You are the coach.', messages: [{ role: 'user', content: 'Hi' }], temperature: 0 };
+  it('leaves temperature out for Claude 5.x, which rejects it, and keeps it for other models', () => {
+    assert.equal(toConverseRequest('us.anthropic.claude-haiku-5-5', body).inferenceConfig.temperature, undefined);
+    assert.equal(toConverseRequest('us.anthropic.claude-sonnet-5-5', body).inferenceConfig.temperature, undefined);
+    assert.equal(toConverseRequest('qwen.qwen3-vl-235b-a22b', body).inferenceConfig.temperature, 0);
+    assert.equal(rejectsSampling('us.anthropic.claude-haiku-4-5-20251001-v1:0'), false);
+  });
+  it('marks the end of the system prompt for Claude’s prompt cache, and not for models without one', () => {
+    assert.deepEqual(toConverseRequest('us.anthropic.claude-haiku-5-5', body).system, [{ text: 'You are the coach.' }, { cachePoint: { type: 'default' } }]);
+    assert.deepEqual(toConverseRequest('qwen.qwen3-vl-235b-a22b', body).system, [{ text: 'You are the coach.' }]);
+    assert.equal(cachesPrompt('qwen.qwen3-vl-235b-a22b'), false);
   });
 });
