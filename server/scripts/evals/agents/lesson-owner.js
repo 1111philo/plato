@@ -57,7 +57,7 @@ export async function run(c, { app, model }) {
       language: c.language ? inLanguage(String(kb.learnerPosition || ''), c.language) : null,
       // Where the learner is, not a plan for teaching through their background (Blake's trace, 2026-12-07).
       // A sentence that ties the background to the learner's own goals or field (the objective that asks for it) is fine.
-      planned: c.background ? !String(kb.learnerPosition || '').split(/(?<=[.!?])\s+/).some((t) => new RegExp(c.background, 'i').test(t) && PLANS.test(t) && !OWN.test(t)) : null,
+      planned: c.background ? !String(kb.learnerPosition || '').split(/(?<=[.!?])\s+/).some((t) => new RegExp(c.background, 'i').test(t) && PLANS.test(t) && !OWN.test(t) && !/\b(?:not|n['’]t|never)\b/i.test(t)) : null,
     },
     sample: { evidence, learnerPosition: kb.learnerPosition },
   };

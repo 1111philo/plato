@@ -33,7 +33,7 @@ Generate a lesson knowledge base with:
 ## Rules
 
 - Evidence definitions should describe what the learner PRODUCES, not what they KNOW. "Learner writes a reflection connecting values to professional context" not "Learner understands values."
-- `learnerPosition` should reference the learner's profile if available — their strengths, gaps, experience level, and what they need (pace, format, accessibility). If the profile is minimal, say so. It says where the learner is, not how to teach them: don't turn their background into a bridge, analogy, or way into the lesson (the lesson's own examples come first). Their background may be named for an objective about their own goals, field, or work.
+- `learnerPosition` should reference the learner's profile if available — their strengths, gaps, experience level, and what they need (pace, format, accessibility). If the profile is minimal, say so. It says where the learner is, not how to teach them: don't turn their background into a bridge, analogy, or way into the lesson (the lesson's own examples come first). Their background may be named for an objective about their own goals, field, or work. Don't write about teaching approach at all, not even to say what not to do ("this isn't a bridge").
 - Keep evidence definitions under 20 words each: count them, and cut detail rather than go over.
 - Evidence definitions should be achievable in 1-2 exchanges. If an objective would require extensive back-and-forth to demonstrate, it's too broad for a microlearning lesson.
 
