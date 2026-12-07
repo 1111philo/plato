@@ -269,3 +269,19 @@ describe('Claude on Bedrock: no sampling settings, a cached system prompt (Haiku
     assert.equal(cachesPrompt('qwen.qwen3-vl-235b-a22b'), false);
   });
 });
+
+describe('Trace on Claude 5.x: summarized reasoning and prompt-cache tokens (2026-12-07)', () => {
+  const body = { max_tokens: 100, messages: [{ role: 'user', content: 'Hi' }] };
+  it('asks Claude 5.x for a reasoning summary only on a Trace request', () => {
+    assert.deepEqual(toConverseRequest('us.anthropic.claude-haiku-5-5', body, { reasoning: true }).additionalModelRequestFields,
+      { thinking: { type: 'adaptive', display: 'summarized' } });
+    assert.equal('additionalModelRequestFields' in toConverseRequest('us.anthropic.claude-haiku-5-5', body), false);
+    assert.equal('additionalModelRequestFields' in toConverseRequest('qwen.qwen3-vl-235b-a22b', body, { reasoning: true }), false);
+  });
+  it('reports tokens read from and written to the prompt cache, in both shapes', () => {
+    const usage = { inputTokens: 24, outputTokens: 97, cacheReadInputTokens: 2403, cacheWriteInputTokens: 10 };
+    const expected = { input_tokens: 24, output_tokens: 97, cache_read_input_tokens: 2403, cache_creation_input_tokens: 10 };
+    assert.deepEqual(fromConverseResponse({ output: { message: { content: [{ text: 'x' }] } }, usage }).usage, expected);
+    assert.deepEqual(fromConverseStreamEvent({ metadata: { usage } }).usage, expected);
+  });
+});

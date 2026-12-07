@@ -92,7 +92,7 @@ export const reasonsFirst = (modelId) => /anthropic\.claude-[a-z]+-5/.test(Strin
  * @param {string} modelId  Bedrock model ID (already resolved).
  * @param {object} body     `{ max_tokens, system?, messages }`.
  */
-export function toConverseRequest(modelId, body) {
+export function toConverseRequest(modelId, body, { reasoning = false } = {}) {
   const { max_tokens: maxTokens, system, messages, temperature, stop_sequences: stopSequences } = body;
 
   const input = {
@@ -116,7 +116,28 @@ export function toConverseRequest(modelId, body) {
     if (cachesPrompt(modelId)) input.system = [...input.system, { cachePoint: { type: 'default' } }];
   }
 
+  // Claude 5.x leaves its reasoning out of the reply unless asked for a
+  // summary. Only a Trace request asks: the summary costs output tokens and
+  // can delay the first visible text.
+  if (reasoning && reasonsFirst(modelId)) {
+    input.additionalModelRequestFields = { thinking: { type: 'adaptive', display: 'summarized' } };
+  }
+
   return input;
+}
+
+/**
+ * Converse usage in the Anthropic shape. With a prompt cache, `inputTokens`
+ * counts only the uncached input; what was read from or written to the cache
+ * is reported beside it, under the Anthropic names.
+ */
+function toUsage(u) {
+  return {
+    input_tokens: u?.inputTokens ?? 0,
+    output_tokens: u?.outputTokens ?? 0,
+    ...(u?.cacheReadInputTokens ? { cache_read_input_tokens: u.cacheReadInputTokens } : {}),
+    ...(u?.cacheWriteInputTokens ? { cache_creation_input_tokens: u.cacheWriteInputTokens } : {}),
+  };
 }
 
 /** The text of a reasoning block or delta, in either shape Converse uses. */
@@ -144,10 +165,7 @@ export function fromConverseResponse(response, { reasoning = false } = {}) {
     // text, and reasoning traces are not part of that contract.
     content: [{ type: 'text', text }],
     stop_reason: STOP_REASONS[response?.stopReason] || response?.stopReason || null,
-    usage: {
-      input_tokens: response?.usage?.inputTokens ?? 0,
-      output_tokens: response?.usage?.outputTokens ?? 0,
-    },
+    usage: toUsage(response?.usage),
     ...(thought ? { reasoning: thought } : {}),
   };
 }
@@ -195,10 +213,7 @@ export function fromConverseStreamEvent(event, { reasoning = false } = {}) {
   if (event.metadata) {
     return {
       type: 'message_stop',
-      usage: {
-        input_tokens: event.metadata.usage?.inputTokens ?? 0,
-        output_tokens: event.metadata.usage?.outputTokens ?? 0,
-      },
+      usage: toUsage(event.metadata.usage),
     };
   }
 

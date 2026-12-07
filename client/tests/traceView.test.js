@@ -323,3 +323,12 @@ describe('the Trace describes agents from what was sent', () => {
     assert.ok(request.details.some((d) => d.label === 'Settings: limits on the reply, not what it says'));
   });
 });
+
+describe('input tokens with a prompt cache (Haiku 5.5)', async () => {
+  const { inputTokens } = await import('../src/lib/traceView.js');
+  it('counts uncached, cache-read and cache-written input together', () => {
+    assert.equal(inputTokens({ input_tokens: 24, cache_read_input_tokens: 2403, cache_creation_input_tokens: 10 }), 2437);
+    assert.equal(inputTokens({ input_tokens: 500 }), 500);
+    assert.equal(inputTokens(undefined), 0);
+  });
+});
