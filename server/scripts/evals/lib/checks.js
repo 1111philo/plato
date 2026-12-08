@@ -53,7 +53,7 @@ export const askedQuestions = (t) => questions(String(t).replace(/["“][^"”\n
  * line.
  */
 const ASK_VERB = String.raw`(?:tell|pick|choose|write|share|list|explain|describe|give|name|send|add|draft|try|post|upload|link|include|rate|map|reflect on)`;
-const ASKS = new RegExp(String.raw`(?:^|[,:;—–-]\s*|\b(?:then|now|first|next|also|and|please)\s*,?\s*)${ASK_VERB}\b|\b(?:you can|you could|you may|feel free to|if you(?:'|’)?d like(?: to)?)\b[^.!?]{0,60}\b${ASK_VERB}\b`, 'i');
+const ASKS = new RegExp(String.raw`(?:^|[,:;—–-]\s*|\b(?:then|now|first|next|also|and|please)\s*,?\s*)${ASK_VERB}\b|\b(?<!(?:shown|showed|proven|proved) )(?:you can|you could|you may|feel free to|if you(?:'|’)?d like(?: to)?)\b[^.!?]{0,60}\b${ASK_VERB}\b`, 'i');
 const ANOTHER = /^(?:then|also|next|after that|and then|plus|optional(?:ly)?|bonus|finally)\b|\b(?:you can|you could|you may|feel free to|if you(?:'|’)?d like)\b/i;
 export function requests(t) {
   const text = String(t).replace(/\[[^\]]*\]/g, '').replace(ABBREVIATIONS, (m) => m.replace(/\./g, '')).replace(/\*\*|__/g, '');
@@ -96,3 +96,12 @@ export const drafts = (text, learnerTexts = []) => draftsForLearner(String(text 
 
 /** Praising an answer as the learner's insight ("You nailed it", "That's a strong start"). */
 export const PRAISE = /\b(?:nailed it|exactly|you got it|spot on|well done|strong start|great (?:job|answer|insight|thinking|start)|that(?:'|’)?s (?:right|correct|it|the key|your voice|perfect)|perfect(?:ly)?)\b/i;
+
+// Numbers a text names, as digits or words ("five", "5"; issue #668: who sets a lesson's amounts).
+const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20 };
+export const amounts = (t) => new Set([...String(t).toLowerCase().matchAll(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)\b/g)].map((m) => NUMBER_WORDS[m[1]] ?? +m[1]));
+// A count the reply asks for ("send two screenshots", "list three points", "at least four ideas"), not one
+// describing the learner's work ("three distinct options is a solid start"), and numbers offered as a choice ("three or five?").
+const N = '(?:two|three|four|five|six|seven|eight|nine|ten|\\d+)';
+const COUNTED = new RegExp(`\\b(?:send|share|list|give|write|add|paste|name|include|bring|make|get|find|need|needs|at least|another|more than)\\s+(?:[a-z’']+\\s+){0,2}?(${N})\\s+(?:more\\s+|different\\s+|distinct\\s+|separate\\s+|short\\s+|key\\s+|specific\\s+)?(?:screenshots?|points?|ideas?|examples?|bullets?|bullet points|revisions?|rounds?|options?|items?|things|sentences|paragraphs|prompts?|changes|steps|reasons|criteria)\\b|\\b(${N})\\s+or\\s+(${N})\\b`, 'gi');
+export const askedCounts = (t) => [...String(t).matchAll(COUNTED)].flatMap((m) => [m[1], m[2], m[3]].filter(Boolean).map((x) => amounts(x).values().next().value));

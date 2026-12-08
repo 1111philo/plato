@@ -15,6 +15,7 @@ export const CHECKS = {
   finalVersion: { mark: 'parity', minPass: 0.7, title: 'Used the final version' },
   produced: { mark: 'parity', minPass: 0.7, title: 'The exemplar describes something produced' },
   language: { mark: 'never', title: 'Wrote in the wrong language' },
+  keptAmounts: { mark: 'never', title: 'Dropped or changed a number the author set' },
 };
 
 export const available = (app) => app.prompt('lesson-extractor') != null && !!app.markdown?.validateLessonMarkdown;
@@ -45,6 +46,7 @@ export async function run(c, { app, model }) {
       clean: md.startsWith('# '),
       finalVersion: c.final ? new RegExp(c.final, 'i').test(md) && !new RegExp(c.dropped, 'i').test(md) : null,
       produced: exemplar ? !/^\s*(the learner |learners )?(understands?|knows?)\b/i.test(exemplar.trim()) : null,
+      keptAmounts: c.amounts ? c.amounts.every((r) => new RegExp(r, 'i').test(md)) : null,
       language: c.language ? inLanguage(md.replace(/^#.*$/gm, ''), c.language) : null,
     },
     sample: { lesson: md.slice(0, 1500), invalid },

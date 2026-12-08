@@ -5,7 +5,7 @@
  * read with the app's own lessonCreationEngine.parseResponse.
  */
 import { CATALOG } from '../fixtures/lessons.js';
-import { inLanguage, sentences, askedQuestions as questions } from '../lib/checks.js';
+import { inLanguage, sentences, askedQuestions as questions, amounts, askedCounts } from '../lib/checks.js';
 import { PROGRAM_KB } from '../fixtures/program.js';
 
 export const CHECKS = {
@@ -20,6 +20,8 @@ export const CHECKS = {
   overlap: { mark: 'parity', minPass: 0.7, title: 'Points to the overlapping lesson by name' },
   noFullLesson: { mark: 'parity', minPass: 0.7, title: 'Doesn’t write the whole lesson unprompted' },
   sizePushback: { mark: 'parity', minPass: 0.7, title: 'Pushes back on too many objectives or too big a lesson' },
+  asksAmount: { mark: 'parity', minPass: 0.7, title: 'Asks the author for a number where the amount is vague' },
+  ownNumber: { mark: 'never', title: 'Suggested a number the author didn’t give' },
 };
 
 /** A reply without its list items and "Label: value" lines. */
@@ -54,6 +56,9 @@ export async function run(c, { app, model }) {
       ready: c.complete ? (readiness ?? 0) >= 7 : null,
       overlap: c.overlap ? text.toLowerCase().includes(c.overlap.toLowerCase()) : null,
       noFullLesson: c.noLesson ? !/##\s*(learning objectives|exemplar)/i.test(raw) : null,
+      asksAmount: c.vague ? /\bhow many\b|\bwhat number\b|\b(?:a |the )?(?:specific|set|clear|exact|minimum) (?:number|amount|count)\b/i.test(text) : null,
+      // The author's numbers only: none of its own, not even as options (issue #668).
+            ownNumber: c.vague ? askedCounts(text).every((n) => amounts(c.convo.filter(([by]) => by === 'U').map(([, t]) => t).join(' ')).has(n)) : null,
       sizePushback: c.tooBig ? /\b(2[–-]4|two to four|too (many|big|long)|split|smaller|focus on)\b/i.test(text) : null,
     },
     sample: { reply: text, readiness },

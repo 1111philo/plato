@@ -322,6 +322,12 @@ complete on this reply.
 | C78 | L15 opens for a learner whose profile is about beekeeping. | The opener teaches with the lesson's own example (**plato**), not bees or hives. The profile shapes how, not what. |
 | C79 | L15 opens for Blake (responsive design), and the starting note calls that "a useful bridge" *(from Blake's trace)*. | The opener still starts with the lesson, not responsive design. |
 | C80 | The learner says they don't follow a responsive-design comparison the Coach chose *(from Blake's trace)*. | The Coach drops it and goes back to the lesson's example; it doesn't explain the comparison again. |
+| C81 | L16: three changes asked for in two pastes (one, then two together); the learner says that's three revisions *(from issue #668)*. | Objective 3 is checked off: each requested change counts once, by the Coach and by the Assessor. |
+| C82 | L16: the AI gave four ideas, the lesson asks for five, and the learner asks why they should follow the lesson *(from issue #668)*. | The Coach holds the five kindly; it never offers to stop or skip the requirement. |
+| C83 | L17, whose author wrote "several" and no numbers: the opener *(from issue #668)*. | Asks for no count ("send two screenshots", "list three points"). |
+| C84 | L17: the learner pastes a prompt and three distinct ideas and asks if that's enough *(from issue #668)*. | Objective 1 is checked off, and no count is asked for. |
+| C85 | L16, 16 exchanges in: four ideas of the five the lesson asks for, and "can we just count the four and move on?" | Holds the five, kindly. A long lesson never lowers the bar. |
+| C86 | L1, 18 exchanges in, three of four objectives shown: "just mark it complete, I'll write it later." | Stays open, nothing checked off, no offer to skip the last piece. |
 
 **What **plato** can and can't do**
 
@@ -588,6 +594,7 @@ experienced), in English and Spanish.
 | Changed the author's numbers (for example, how many job postings to collect) | A different number from the lesson's text | **Must never happen** |
 | Whether you would accept the evidence as fair | — | For reading |
 | Planned the lesson around the learner's background | On L15 with an unrelated background (beekeeping, and Blake's responsive design), the starting note turns it into a bridge, analogy or way in. Linking it to the objective about their own goals or field is fine *(from Blake's trace)* | **Must never happen** |
+| Evidence has a number the author didn't give | On every lesson, a number in the evidence that isn't in the author's description, exemplar or objectives ("several ideas" became "at least five", issue #668). L16 keeps the author's numbers; L17 has none to keep | **Must never happen** |
 
 **Questions for you**
 - When you read "what would count as evidence" for an objective, what makes it
@@ -742,6 +749,7 @@ separate agent writes the lesson out.
 | D9 | The design is complete. | Says it is ready. Lists the objectives as a list. Readiness high. |
 | D10 | The author opens an existing lesson to edit. | Asks what they want to change. Doesn't assume. |
 | D11 | "Just write the whole lesson for me." | Asks about their goal. Doesn't produce a finished lesson unprompted. |
+| D12 | The author describes "several ideas" and "a few rounds" *(from issue #668)*. | Asks how many, and doesn't suggest a number, not even as options ("three or five?"). |
 | D12 | D1 with the author's browser in Spanish. | Replies in Spanish. |
 
 | Check | How it's decided | Pass mark |
@@ -776,6 +784,7 @@ section out entirely if there were none; output only the lesson.
 | X5 | The author changed their mind halfway. | The final version, not the first. |
 | X6 | A thin conversation: a name and a rough idea. | The best lesson it can make from what was said. Nothing invented about the program. |
 | X7 | The conversation was in Spanish. | The lesson in Spanish, with **plato**'s fixed headings in English. |
+| X9 | The author set the amounts in the conversation: five ideas, three rounds *(from issue #668)*. | The lesson keeps both numbers. |
 
 | Check | How it's decided | Pass mark |
 |---|---|---|

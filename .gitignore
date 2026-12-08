@@ -21,3 +21,6 @@ server/client-content/
 # deploy fork's deploy.yml (version.json generation).
 version.json
 evals/scratch/
+
+# Cached results of main, used to compare against (server/scripts/evals/run.js); never needed by the check.
+evals/baseline/

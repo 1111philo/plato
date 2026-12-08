@@ -1603,7 +1603,10 @@ Microlearning constraints live in `client/src/lib/constants.js`:
 Lessons target 11 exchanges (~20 min). **There is no hard cutoff** — lessons
 always run until the coach awards progress 10. The coach gets escalating
 `pacingDirective` nudges in the context JSON (at 8+, 11+, 15+, 20+) but these
-are suggestions, never orders. `client/src/lib/lessonEngine.js` must **never**
+are suggestions, never orders. **A long lesson never lowers the bar**: the nudges and the
+coach's pacing rules make the steps smaller, never drop an objective, accept
+"something close to" the exemplar, or count less than the author's numbers
+(Blake, 2026-12-08; tests in `lesson-context.test.js`, evaluation cases C85–C86). `client/src/lib/lessonEngine.js` must **never**
 auto-complete a lesson based on exchange count; a lesson completes when the
 coach scores `parsed.progress >= 10` **and every objective is checked off**
 (the grading check below, #584). Philosophy: "move people, not force people" — the coach can
