@@ -1,4 +1,6 @@
 node_modules/
+# A node_modules symlink (worktrees sharing packages) is a file, not a folder.
+node_modules
 .aws-sam/
 .env
 dist/
