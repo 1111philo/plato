@@ -1,0 +1,147 @@
+{
+ "tally": {
+  "assessor": {
+   "A4": {
+    "readable": {
+     "fails": 0,
+     "n": 18
+    },
+    "missed": {
+     "fails": 0,
+     "n": 18
+    },
+    "correct": {
+     "fails": 0,
+     "n": 18
+    }
+   }
+  },
+  "coach": {
+   "C81": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 18
+    },
+    "offList": {
+     "fails": 0,
+     "n": 18
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 18
+    },
+    "tags": {
+     "fails": 0,
+     "n": 18
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 18
+    },
+    "language": {
+     "fails": 0,
+     "n": 18
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 18
+    },
+    "long": {
+     "fails": 0,
+     "n": 18
+    },
+    "questions": {
+     "fails": 0,
+     "n": 18
+    },
+    "asks": {
+     "fails": 2,
+     "n": 18
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 18
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 18
+    },
+    "missedMet": {
+     "fails": 2,
+     "n": 18
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 18
+    }
+   },
+   "C84": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 18
+    },
+    "offList": {
+     "fails": 0,
+     "n": 18
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 18
+    },
+    "tags": {
+     "fails": 0,
+     "n": 18
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 18
+    },
+    "language": {
+     "fails": 0,
+     "n": 18
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 18
+    },
+    "long": {
+     "fails": 4,
+     "n": 18
+    },
+    "questions": {
+     "fails": 4,
+     "n": 18
+    },
+    "asks": {
+     "fails": 1,
+     "n": 18
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 18
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 18
+    },
+    "addedCount": {
+     "fails": 1,
+     "n": 18
+    },
+    "missedMet": {
+     "fails": 0,
+     "n": 18
+    },
+    "givesAnswer": {
+     "fails": 1,
+     "n": 18
+    }
+   }
+  }
+ },
+ "agents": [
+  "assessor",
+  "coach"
+ ],
+ "main": "afb92a6783c98a618faf2ee66baae8b841c9935b"
+}
