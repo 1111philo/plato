@@ -61,8 +61,10 @@ body:
     id: page
     attributes:
       label: Page address
-      description: The URL where it happened, if you have it.
+      description: Copy the full address from your browser's address bar. It tells us which plato this happened on (plato.courses, playground, or another install).
       placeholder: https://plato.courses/…
+    validations:
+      required: true
 
   - type: dropdown
     id: device

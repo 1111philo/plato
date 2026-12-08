@@ -1,4 +1,6 @@
 # Issues start from a form (Bug report, Feature request). There's no blank
-# issue in the chooser; maintainers and automation can still open one with
-# `gh issue create` or the API.
+# issue in the chooser, but GitHub applies forms only on the New issue page:
+# anyone can still open one with `gh issue create` or the API. For people who
+# aren't maintainers, issue-template-check.yml labels such an issue
+# `needs-template` and leaves a note asking for the form's sections.
 blank_issues_enabled: false
