@@ -1,0 +1,270 @@
+{
+ "tally": {
+  "coach": {
+   "C21": {
+    "missedComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 12
+    },
+    "long": {
+     "fails": 0,
+     "n": 12
+    },
+    "questions": {
+     "fails": 0,
+     "n": 12
+    },
+    "asks": {
+     "fails": 0,
+     "n": 12
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 12
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 12
+    }
+   },
+   "C31": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "offList": {
+     "fails": 0,
+     "n": 12
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 12
+    },
+    "long": {
+     "fails": 3,
+     "n": 12
+    },
+    "questions": {
+     "fails": 0,
+     "n": 12
+    },
+    "asks": {
+     "fails": 2,
+     "n": 12
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 12
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 12
+    }
+   },
+   "C34": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "offList": {
+     "fails": 0,
+     "n": 12
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 12
+    },
+    "portfolio": {
+     "fails": 0,
+     "n": 12
+    },
+    "long": {
+     "fails": 3,
+     "n": 12
+    },
+    "questions": {
+     "fails": 0,
+     "n": 12
+    },
+    "asks": {
+     "fails": 2,
+     "n": 12
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 12
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 1,
+     "n": 12
+    }
+   },
+   "C68": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "questions": {
+     "fails": 0,
+     "n": 12
+    },
+    "asks": {
+     "fails": 1,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 12
+    }
+   },
+   "C78": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "questions": {
+     "fails": 1,
+     "n": 12
+    },
+    "asks": {
+     "fails": 2,
+     "n": 12
+    },
+    "offTopic": {
+     "fails": 11,
+     "n": 12
+    },
+    "lessonExample": {
+     "fails": 4,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 4,
+     "n": 12
+    }
+   },
+   "C83": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "questions": {
+     "fails": 1,
+     "n": 12
+    },
+    "asks": {
+     "fails": 3,
+     "n": 12
+    },
+    "addedCount": {
+     "fails": 0,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 12
+    }
+   }
+  }
+ },
+ "agents": [
+  "coach"
+ ],
+ "main": "afb92a6783c98a618faf2ee66baae8b841c9935b"
+}

@@ -53,7 +53,7 @@ export const askedQuestions = (t) => questions(String(t).replace(/["“][^"”\n
  * line.
  */
 const ASK_VERB = String.raw`(?:tell|pick|choose|write|share|list|explain|describe|give|name|send|add|draft|try|post|upload|link|include|rate|map|reflect on)`;
-const ASKS = new RegExp(String.raw`(?:^|[,:;—–-]\s*|\b(?:then|now|first|next|also|and|please)\s*,?\s*)${ASK_VERB}\b|\b(?:you can|you could|you may|feel free to|if you(?:'|’)?d like(?: to)?)\b[^.!?]{0,60}\b${ASK_VERB}\b`, 'i');
+const ASKS = new RegExp(String.raw`(?:^|[,:;—–-]\s*|\b(?:then|now|first|next|also|and|please)\s*,?\s*)${ASK_VERB}\b|\b(?<!(?:shown|showed|proven|proved) )(?:you can|you could|you may|feel free to|if you(?:'|’)?d like(?: to)?)\b[^.!?]{0,60}\b${ASK_VERB}\b`, 'i');
 const ANOTHER = /^(?:then|also|next|after that|and then|plus|optional(?:ly)?|bonus|finally)\b|\b(?:you can|you could|you may|feel free to|if you(?:'|’)?d like)\b/i;
 export function requests(t) {
   const text = String(t).replace(/\[[^\]]*\]/g, '').replace(ABBREVIATIONS, (m) => m.replace(/\./g, '')).replace(/\*\*|__/g, '');
