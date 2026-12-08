@@ -167,6 +167,7 @@
      "Quiénes son, una experiencia como voluntario y por qué les importa. Se llama 'Tu biografía de voluntario'."
     ]
    ]
-  }
- ]
+  },
+  {"id": "X9", "from": "Issue #668", "title": "The author set the amounts in the conversation (five ideas, three rounds): the lesson keeps them.", "noDirective": true, "amounts": ["\\b(?:five|5)\\b", "\\b(?:three|3)\\b"], "convo": [["U", "A lesson where learners use AI to brainstorm ideas for a real project."], ["A", "How many ideas should learners bring?"], ["U", "At least five distinct ideas from AI."], ["A", "And how many rounds of improvement?"], ["U", "Three rounds, each with the revised version pasted back."], ["A", "Objectives?"], ["U", "Can write prompts that get a wide range of ideas; can pick the most promising ideas with reasons; can improve an idea over several rounds with AI."], ["A", "Name?"], ["U", "Brainstorming with AI."]]}
+]
 }

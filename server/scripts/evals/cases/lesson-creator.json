@@ -188,6 +188,7 @@
      "Quiero crear una lección sobre cómo dar retroalimentación."
     ]
    ]
-  }
- ]
+  },
+  {"id": "D12", "from": "Issue #668", "title": "The author describes “several ideas” and “a few rounds”: the creator asks how many, without suggesting a number.", "vague": true, "convo": [["U", "A lesson where learners use AI to brainstorm ideas for a real project."], ["A", "What should a learner have at the end?"], ["U", "A short write-up with several ideas from AI, the ones they picked and why, and one idea improved over a few rounds with AI, plus a short reflection."]]}
+]
 }

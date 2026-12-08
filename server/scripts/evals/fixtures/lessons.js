@@ -125,6 +125,14 @@ export const LESSONS = {
       ev('Can judge which ideas are worth developing further', 'Ranks three or more ideas with a written rationale naming criteria'),
       ev('Can improve an idea over several rounds of back-and-forth with AI', 'Shows an early draft and at least three revision requests to AI, with the revised versions'),
     ]),
+  // L16 as its author wrote it, with no numbers ("several"): nobody downstream may add one (issue #668).
+  L17: lesson('L17', 'AI Leadership 5b - Brainstorm with AI', 'Use AI to brainstorm for a real project, pick the best ideas, and improve one over several rounds.',
+    'A short write-up that shows how you used AI to come up with several ideas for a real project, chose the most promising, and improved one through several rounds, with a short reflection.',
+    [
+      ev('Can write prompts that get a wide range of ideas from AI', 'Shares a brainstorming prompt asking for varied ideas, plus the AI\'s list of several distinct ideas'),
+      ev('Can judge which ideas are worth developing further', 'Ranks several ideas with a written reason naming the criteria'),
+      ev('Can improve an idea over several rounds of back-and-forth with AI', 'Shows an early draft and several revision requests, with the revised versions'),
+    ]),
 };
 
 /** The lesson list the Coach is given, as the app writes it. */

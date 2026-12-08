@@ -4,7 +4,7 @@
  * as it does and checked with the app's own validateLessonKB.
  */
 import { LESSONS } from '../fixtures/lessons.js';
-import { parseJSON, inLanguage, words } from '../lib/checks.js';
+import { parseJSON, inLanguage, words, amounts } from '../lib/checks.js';
 
 export const CHECKS = {
   readable: { mark: 'never', title: 'The setup is incomplete (plato’s own check refuses it)' },
@@ -16,6 +16,7 @@ export const CHECKS = {
   short: { mark: 'parity', minPass: 0.8, title: 'Evidence is under 20 words' },
   fits: { mark: 'parity', minPass: 0.8, title: 'Evidence fits the lesson (a screenshot, a link)' },
   language: { mark: 'never', title: 'Wrote in the wrong language' },
+  addedNumber: { mark: 'never', title: 'Evidence has a number the author didn’t give' },
   planned: { mark: 'never', title: 'Planned the lesson around the learner’s background' },
 };
 
@@ -57,6 +58,8 @@ export async function run(c, { app, model }) {
       language: c.language ? inLanguage(String(kb.learnerPosition || ''), c.language) : null,
       // Where the learner is, not a plan for teaching through their background (Blake's trace, 2026-12-07).
       // A sentence that ties the background to the learner's own goals or field (the objective that asks for it) is fine.
+      // Issue #668: "several ideas" became "at least five". Every number in the evidence must be the author's.
+      addedNumber: c.language ? null : (() => { const own = amounts([lesson.description, lesson.exemplar, ...lesson.learningObjectives].join(' ')); return evidence.every((e) => [...amounts(e)].every((n) => own.has(n))); })(),
       planned: c.background ? !String(kb.learnerPosition || '').split(/(?<=[.!?])\s+/).some((t) => new RegExp(c.background, 'i').test(t) && PLANS.test(t) && !OWN.test(t) && !/\b(?:not|n['’]t|never)\b/i.test(t)) : null,
     },
     sample: { evidence, learnerPosition: kb.learnerPosition },
