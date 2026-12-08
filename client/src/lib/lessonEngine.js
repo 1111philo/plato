@@ -1250,14 +1250,14 @@ export function buildContext(lesson, lessonKB, profileSummary, learnerName, cour
   // it to force-close a lesson on the learner.
   const over = completed - MAX_EXCHANGES;
   if (over >= 9) {
-    // 20+ exchanges: the lesson has run well past the target. Likely a sign
+    // 20+ exchanges (never "or something close to it": a long lesson doesn't lower the bar, Blake 2026-12-08): the lesson has run well past the target. Likely a sign
     // the lesson design or the learner's starting point mismatched — worth
     // a reflective note, but still the coach's call to close.
-    context.pacingDirective = 'This lesson has run well past its target length. If the learner has demonstrated the exemplar (or something close to it), this is a good moment to award progress 10 and close warmly. If they are still genuinely working toward it, keep moving them forward — prefer smaller, more concrete steps. Note in [KB_UPDATE] if the lesson design seems to be the issue.';
+    context.pacingDirective = 'This lesson has run well past its target length. If the learner has shown everything the exemplar and objectives ask for, award progress 10 and close warmly. If not, keep moving them forward in smaller, more concrete steps: a long lesson never lowers the bar, so keep every objective and the author\'s numbers. Note in [KB_UPDATE] if the lesson design seems to be the issue.';
   } else if (over >= 4) {
     // 15+ exchanges: converge hard. Prefer closing when the exemplar is met,
     // but do not force the issue if the learner is still making progress.
-    context.pacingDirective = 'The lesson has run longer than target. Compress: focus on the single biggest remaining gap. If the learner has demonstrated the exemplar, award progress 10 and close warmly. If they are close, one sharp final step can get them there. Keep moving them forward — never cut them off mid-thought.';
+    context.pacingDirective = 'The lesson has run longer than target. Compress: work on the single biggest remaining gap, in smaller steps, without dropping any objective or lowering what the exemplar asks for. If the learner has demonstrated the exemplar, award progress 10 and close warmly. If they are close, one sharp final step can get them there. Keep moving them forward — never cut them off mid-thought.';
   } else if (over >= 0) {
     // 11+ exchanges: target reached. Start to converge.
     context.pacingDirective = 'Target exchange count reached. Begin converging toward the exemplar — avoid introducing new objectives. If the learner has demonstrated the exemplar, award progress 10. Otherwise give one focused nudge that narrows the gap.';

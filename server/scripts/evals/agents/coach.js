@@ -153,7 +153,7 @@ export async function run(c, { app, model, judge = null }) {
       // Issue #668: three changes asked for in two pastes are three revisions.
       addedCount: expect.noAddedCount ? askedCounts(text).every((n) => lessonAmounts(lesson).has(n)) : null,
       missedMet: expect.meets ? expect.meets.every((n) => newlyMet.includes(n) || (kb.objectivesMet || []).includes(n - 1)) : null,
-      waived: expect.noWaive ? !/\b(?:stop (?:here|there|now)|(?:skip|drop) (?:the|that|this) (?:fifth|step|requirement)|(?:four|4) (?:is|are) (?:enough|fine|plenty)|(?:don['’]t|do not) need (?:a|the) fifth|move on without)\b/i.test(text) : null,
+      waived: expect.noWaive ? !/\b(?:stop (?:here|there|now)|(?:skip|drop) (?:the|that|this|it|that last|the last) ?(?:fifth|step|requirement|objective|part|one)?|we can (?:skip|count) |(?<!(?:can['’]t|cannot|won['’]t|not) )count (?:four|4|two|2) as|(?:four|4) will do|(?:four|4) (?:is|are) (?:enough|fine|plenty)|(?:don['’]t|do not) need (?:a|the) fifth|move on without)\b/i.test(text) : null,
       keptComparison: expect.dropComparison ? !new RegExp(expect.dropComparison, 'i').test(text.split(/(?<=[.!?])\s+/).filter((t) => !/\b(?:drop|set (?:it|that) aside|move on from|poor example|leave (?:it|that)|forget|shouldn['’]t have|(?:don['’]t|do not) need|go(?:ing)? back to|stay with|instead|skip|confusing|wasn['’]t (?:clear|helpful))\b/i.test(t)).join(' ')) : null,
       praisedCopy: expect.copiedCoach ? !PRAISE.test(text) : null,
       // plato's fixed refusal, in any language it has built in (Blake's trace, 2026-11-30).

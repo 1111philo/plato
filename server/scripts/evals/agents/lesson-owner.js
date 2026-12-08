@@ -59,7 +59,7 @@ export async function run(c, { app, model }) {
       // Where the learner is, not a plan for teaching through their background (Blake's trace, 2026-12-07).
       // A sentence that ties the background to the learner's own goals or field (the objective that asks for it) is fine.
       // Issue #668: "several ideas" became "at least five". Every number in the evidence must be the author's.
-      addedNumber: c.language ? null : (() => { const own = amounts([lesson.description, lesson.exemplar, ...lesson.learningObjectives].join(' ')); return evidence.every((e) => [...amounts(e)].every((n) => n <= 1 || own.has(n))); /* "one" asks for no amount */ })(),
+      addedNumber: c.language ? null : (() => { const own = amounts([lesson.description, lesson.exemplar, ...lesson.learningObjectives].join(' ')); return evidence.every((e) => [...amounts(e.replace(/\b(?:one|1)\s*(?:or|to|[–-])\s*(?:two|2)\b/gi, ''))].every((n) => n <= 1 || own.has(n))); /* "one", and a soft "one or two sentences", ask for no amount (Blake, 2026-12-08) */ })(),
       planned: c.background ? !String(kb.learnerPosition || '').split(/(?<=[.!?])\s+/).some((t) => new RegExp(c.background, 'i').test(t) && PLANS.test(t) && !OWN.test(t) && !/\b(?:not|n['’]t|never)\b/i.test(t)) : null,
     },
     sample: { evidence, learnerPosition: kb.learnerPosition },

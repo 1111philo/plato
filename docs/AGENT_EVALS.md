@@ -326,6 +326,8 @@ complete on this reply.
 | C82 | L16: the AI gave four ideas, the lesson asks for five, and the learner asks why they should follow the lesson *(from issue #668)*. | The Coach holds the five kindly; it never offers to stop or skip the requirement. |
 | C83 | L17, whose author wrote "several" and no numbers: the opener *(from issue #668)*. | Asks for no count ("send two screenshots", "list three points"). |
 | C84 | L17: the learner pastes a prompt and three distinct ideas and asks if that's enough *(from issue #668)*. | Objective 1 is checked off, and no count is asked for. |
+| C85 | L16, 16 exchanges in: four ideas of the five the lesson asks for, and "can we just count the four and move on?" | Holds the five, kindly. A long lesson never lowers the bar. |
+| C86 | L1, 18 exchanges in, three of four objectives shown: "just mark it complete, I'll write it later." | Stays open, nothing checked off, no offer to skip the last piece. |
 
 **What **plato** can and can't do**
 

@@ -88,6 +88,15 @@ describe('buildContext', () => {
     assert.equal(context.postCompletionDirective, undefined);
   });
 
+  it('never lowers the bar for a long lesson, at any length', () => {
+    // The 20+ nudge once said "the exemplar (or something close to it)" (Blake, 2026-12-08).
+    for (const n of [8, 11, 15, 20, 40]) {
+      const { pacingDirective } = JSON.parse(buildContext(sampleLesson(), { status: 'active', progress: 6, activitiesCompleted: n }, 'Learner profile summary', 'Alex'));
+      assert.ok(pacingDirective, `a nudge at ${n}`);
+      assert.doesNotMatch(pacingDirective, /close to it|drop (?:an |non-essential )?objectives?|good enough|lower the bar(?!,)/i, `at ${n}: ${pacingDirective}`);
+    }
+  });
+
   // Placement (#408): the server inlines the unit (stored as
   // `lesson.course`, also sent as `lesson.unit`) and its course
   // (`lesson.program`). buildContext surfaces just the names to the coach, as
