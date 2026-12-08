@@ -113,6 +113,10 @@ the closest form and its missing sections. It never closes the issue, and it
 removes the label when an edit fixes the body. No AI is involved. Tests:
 `server/tests/scripts/issue-template-check.test.js`.
 
+The bug report requires a **Page address**: the full URL from the browser, so a
+report says which **plato** it came from (plato.courses, playground, or another
+install).
+
 Issue intake already ignores issues from people who aren't maintainers, so the
 label doesn't change what the intake agent does.
 

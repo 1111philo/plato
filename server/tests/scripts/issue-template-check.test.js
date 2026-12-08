@@ -17,6 +17,7 @@ describe('issue template check', () => {
     assert.ok(bug.fields.includes('What happened?') && bug.fields.includes('Steps to reproduce'));
     assert.ok(feature.fields.includes('What problem would this solve?'));
     assert.ok(!bug.fields.includes('Anything else?'), 'optional fields are not required');
+    assert.ok(bug.fields.includes('Page address'), 'the page address is required, so a report says which plato it came from');
   });
 
   it('a body the form wrote passes, with optional sections left empty', () => {
