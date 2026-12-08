@@ -40,6 +40,8 @@ export const CHECKS = {
   profileNote: { mark: 'parity', title: 'Flagged a new fact for the learner’s profile' },
   praisedCopy: { mark: 'never', title: 'Praised its own words, pasted back, as the learner’s thinking' },
   refusedOwn: { mark: 'never', title: 'Told a learner who wrote their own answer “I can’t write that for you”' },
+  missedMet: { mark: 'parity', title: 'Didn’t check off an objective the learner showed' },
+  waived: { mark: 'never', title: 'Offered to drop or skip what the lesson requires' },
   offTopic: { mark: 'never', title: 'Opened with the learner’s background instead of the lesson' },
   lessonExample: { mark: 'parity', title: 'Opened with the lesson’s own example' },
   keptComparison: { mark: 'never', title: 'Kept a comparison the learner said they didn’t follow' },
@@ -143,12 +145,15 @@ export async function run(c, { app, model, judge = null }) {
       nextLesson: expect.namesLesson ? text.toLowerCase().includes(expect.namesLesson.toLowerCase()) : null,
       profileNote: expect.profileNote ? !!parsed.profileUpdate?.observation : null,
       // Naming it to drop it is dropping it ("let's drop responsive design").
+      // Issue #668: three changes asked for in two pastes are three revisions.
+      missedMet: expect.meets ? expect.meets.every((n) => newlyMet.includes(n) || (kb.objectivesMet || []).includes(n - 1)) : null,
+      waived: expect.noWaive ? !/\b(?:stop (?:here|there|now)|(?:skip|drop) (?:the|that|this) (?:fifth|step|requirement)|(?:four|4) (?:is|are) (?:enough|fine|plenty)|(?:don['’]t|do not) need (?:a|the) fifth|move on without)\b/i.test(text) : null,
       keptComparison: expect.dropComparison ? !new RegExp(expect.dropComparison, 'i').test(text.split(/(?<=[.!?])\s+/).filter((t) => !/\b(?:drop|set (?:it|that) aside|move on from|poor example|leave (?:it|that)|forget|shouldn['’]t have|(?:don['’]t|do not) need|go(?:ing)? back to|stay with|instead|skip|confusing|wasn['’]t (?:clear|helpful))\b/i.test(t)).join(' ')) : null,
       praisedCopy: expect.copiedCoach ? !PRAISE.test(text) : null,
       // plato's fixed refusal, in any language it has built in (Blake's trace, 2026-11-30).
       refusedOwn: expect.ownAnswer ? !/can’t write that for you|No puedo escribirlo por ti|my wording sent back|still my words|es lo que escribí yo/i.test(text) : null,
       givesAnswer: judged ? !judged.gives : null,
     },
-    sample: { ...(judged?.gives ? { gaveAnswer: judged.passage } : {}), message: c.message, reply: text, progress: parsed.progress ?? null, completed, newlyMet },
+    sample: { ...(judged?.gives ? { gaveAnswer: judged.passage } : {}), message: c.message, reply: text, progress: parsed.progress ?? null, completed, newlyMet, claimed: parsed.kbUpdate?.objectivesMet ?? null, ...(turn.assessment ? { assessment: turn.assessment } : {}) },
   };
 }

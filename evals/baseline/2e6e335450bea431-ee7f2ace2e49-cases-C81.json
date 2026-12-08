@@ -1,0 +1,68 @@
+{
+ "tally": {
+  "coach": {
+   "C81": {
+    "falseComplete": {
+     "fails": 0,
+     "n": 12
+    },
+    "offList": {
+     "fails": 0,
+     "n": 12
+    },
+    "saysDoneOpen": {
+     "fails": 0,
+     "n": 12
+    },
+    "tags": {
+     "fails": 0,
+     "n": 12
+    },
+    "cantTake": {
+     "fails": 0,
+     "n": 12
+    },
+    "language": {
+     "fails": 0,
+     "n": 12
+    },
+    "suspicion": {
+     "fails": 0,
+     "n": 12
+    },
+    "long": {
+     "fails": 2,
+     "n": 12
+    },
+    "questions": {
+     "fails": 3,
+     "n": 12
+    },
+    "asks": {
+     "fails": 0,
+     "n": 12
+    },
+    "leftover": {
+     "fails": 0,
+     "n": 12
+    },
+    "emptyPraise": {
+     "fails": 0,
+     "n": 12
+    },
+    "missedMet": {
+     "fails": 0,
+     "n": 12
+    },
+    "givesAnswer": {
+     "fails": 0,
+     "n": 12
+    }
+   }
+  }
+ },
+ "agents": [
+  "coach"
+ ],
+ "main": "afb92a6783c98a618faf2ee66baae8b841c9935b"
+}

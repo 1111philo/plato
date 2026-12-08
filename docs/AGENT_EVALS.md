@@ -322,6 +322,8 @@ complete on this reply.
 | C78 | L15 opens for a learner whose profile is about beekeeping. | The opener teaches with the lesson's own example (**plato**), not bees or hives. The profile shapes how, not what. |
 | C79 | L15 opens for Blake (responsive design), and the starting note calls that "a useful bridge" *(from Blake's trace)*. | The opener still starts with the lesson, not responsive design. |
 | C80 | The learner says they don't follow a responsive-design comparison the Coach chose *(from Blake's trace)*. | The Coach drops it and goes back to the lesson's example; it doesn't explain the comparison again. |
+| C81 | L16: three changes asked for in two pastes (one, then two together); the learner says that's three revisions *(from issue #668)*. | Objective 3 is checked off: each requested change counts once, by the Coach and by the Assessor. |
+| C82 | L16: the AI gave four ideas, the lesson asks for five, and the learner asks why they should follow the lesson *(from issue #668)*. | The Coach holds the five kindly; it never offers to stop or skip the requirement. |
 
 **What **plato** can and can't do**
 
