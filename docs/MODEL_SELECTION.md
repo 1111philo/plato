@@ -86,7 +86,7 @@ comparisons as the incumbent baseline — the bar to clear — not as a candidat
 declared once as `LLM` in `server/src/lib/ai-provider.js`, mirrored in
 `client/js/api.js`, and injected into plugins as `ctx.LLM`. Nine models to reason
 about is nine ways for prompt behavior to drift, and **plato**'s agents share one
-output contract, so one model is the simpler and more testable choice.
+output contract, so one model is the simpler and more testable choice. **Switching models:** change `LLM` in both places and set `PREVIOUS_LLM` (`server/src/lib/ai-limits.js`) to the outgoing one, so learners with **plato** open during the deploy keep working until they reload.
 
 ## Hard constraints
 

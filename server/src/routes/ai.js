@@ -74,8 +74,8 @@ aiRoute.post('/v1/ai/messages', async (c) => {
 
   if (!checked.stream) {
     try {
-      if (!tracing) return c.json(await ai.invoke(body.model, checked.aiBody));
-      const { attempts, ...result } = await ai.invoke(body.model, checked.aiBody, { trace: true });
+      if (!tracing) return c.json(await ai.invoke(checked.model, checked.aiBody));
+      const { attempts, ...result } = await ai.invoke(checked.model, checked.aiBody, { trace: true });
       return c.json({ ...result, plato: { ...facts(), ms: Date.now() - started, attempts: attempts ?? null } });
     } catch (err) {
       // Coded like the stream path, so background agents' failures (profile,
@@ -89,7 +89,7 @@ aiRoute.post('/v1/ai/messages', async (c) => {
   // Wait for Bedrock's first event before committing the SSE headers, so a
   // throttle or outage at the start is a real 429/503 the client can back off
   // from, not a 200 followed by an error event.
-  const events = (tracing ? ai.invokeStream(body.model, checked.aiBody, { trace: true }) : ai.invokeStream(body.model, checked.aiBody))[Symbol.asyncIterator]();
+  const events = (tracing ? ai.invokeStream(checked.model, checked.aiBody, { trace: true }) : ai.invokeStream(checked.model, checked.aiBody))[Symbol.asyncIterator]();
   let first;
   try {
     first = await events.next();

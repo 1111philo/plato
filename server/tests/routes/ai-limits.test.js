@@ -52,6 +52,19 @@ describe('validateAiRequest', () => {
     for (const t of [-0.1, 1.5, '0', NaN]) assert.ok(validateAiRequest({ model: M, temperature: t, messages: [msg()] }).error, String(t));
   });
 
+  it('answers a tab still on the previous release, with plato\'s own model and nothing else', async () => {
+    const { PREVIOUS_LLM } = await import('../../src/lib/ai-limits.js');
+    const r = validateAiRequest({ model: PREVIOUS_LLM, messages: [msg()] });
+    assert.equal(r.error, undefined);
+    assert.equal(r.model, M);
+    assert.equal(validateAiRequest({ model: M, messages: [msg()] }).model, M);
+    let asked = null;
+    aiProvider.invoke = async (model) => { asked = model; return { content: [{ type: 'text', text: 'ok' }], usage: {} }; };
+    const res = await post({ model: PREVIOUS_LLM, max_tokens: 10, messages: [msg()] });
+    assert.equal(res.status, 200);
+    assert.equal(asked, M, 'the provider is asked for the current model');
+  });
+
   it('refuses other models, oversized and malformed requests', () => {
     const bad = [
       { model: 'us.anthropic.claude-opus-5-5', messages: [msg()] },

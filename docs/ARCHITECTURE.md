@@ -432,6 +432,8 @@ against 4.3 s on Qwen. Watch the stream function's duration alarm after a switch
 
 ### The AI proxy's limits (#451 scale review)
 
+**A tab still on the previous release.** A learner with **plato** open during a deploy keeps running the old code until they reload, and it asks for the old model by name. `validateAiRequest` accepts `PREVIOUS_LLM`, the model before `LLM`, and answers it with `LLM` (`checked.model`); nothing else maps, so no other model is reachable. Before this, the Haiku switch would have shown every mid-lesson learner "Unknown model" until they reloaded (found in the #662 upgrade rehearsal: prod's client against the release server). **On every model switch, set `PREVIOUS_LLM` to the outgoing `LLM`.**
+
 `POST /v1/ai/messages` is open to every signed-in user, so it is not a general
 Bedrock gateway (`server/src/lib/ai-limits.js`):
 - **Only `LLM`.** The route returns 400 for any other `model`, and
