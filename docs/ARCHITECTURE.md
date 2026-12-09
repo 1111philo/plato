@@ -185,7 +185,7 @@ A new lesson's record (`lessonKB`) is built in code by `newLessonKB`
 learner'`, empty insights, progress 0. The coach and the Assessor grade against
 the objectives exactly as the author wrote them.
 
-Until #<PR>, a **Lesson Owner** agent wrote this record: it restated each
+Until #672, a **Lesson Owner** agent wrote this record: it restated each
 objective with an `evidence` note ("what would count") and wrote a starting
 note from the learner's profile, and its output was validated and retried
 (`validateLessonKB`). Each of its rewrites was a place for a requirement the
@@ -193,7 +193,7 @@ author never set to slip in: the Assessor took its examples as rules (#591, so
 it stopped reading them), its starting note planned lessons around the
 learner's background (#664), and it turned "several" into "at least five"
 (#668). A comparison of 80 simulated whole lessons with and without it
-([AGENT_EVALS §7](AGENT_EVALS.md#7-the-lesson-record-no-agent-since-pr)) found
+([AGENT_EVALS §7](AGENT_EVALS.md#7-the-lesson-record-no-agent-since-672)) found
 no difference larger than noise, so it went: a lesson opens one model call
 sooner and the author's words reach the grader unchanged.
 

@@ -561,14 +561,14 @@ for more work, or praises one part while something is missing.
 
 ---
 
-## 7. The lesson record (no agent since #<PR>)
+## 7. The lesson record (no agent since #672)
 
 **What happens.** When a learner starts a lesson, **plato**'s code copies the
 author's objectives and exemplar, word for word, into the learner's lesson
 record (`newLessonKB`, `client/src/lib/lessonEngine.js`). The Coach and the
 Assessor work from that.
 
-Until #<PR> a **Lesson Owner** agent wrote this record. It restated each
+Until #672 a **Lesson Owner** agent wrote this record. It restated each
 objective with "what would count as evidence" and wrote a starting note from the
 learner's profile. Its rewrites were where three problems began: the Assessor
 treated its examples as requirements (#591), its starting note planned lessons
