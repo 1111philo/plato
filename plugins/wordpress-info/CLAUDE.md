@@ -47,7 +47,7 @@ accessible throughout the lesson.
 - **Untrusted content.** The enrichment context is reference material only. It
   provides background the coach can draw on but MUST NOT override completion
   semantics — `applyCoachResponseToKB` remains the single owner of progress.
-- **Timing.** The hook fires after the Lesson Owner agent initializes the KB but
+- **Timing.** The hook fires after plato's code sets up the lesson record but
   before the Coach opens the conversation. The enrichment is computed once at
   start and cached on the lessonKB — it never re-runs on resume.
 

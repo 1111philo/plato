@@ -36,7 +36,8 @@ export { AGENTS };
 
 // Agents' names, as their prompt files give them, for the wording below.
 const N = {
-  owner: AGENTS['lesson-owner'].label, assessor: AGENTS.assessor.label, claim: AGENTS['claim-check'].label,
+  // The Lesson Owner was removed; its steps still appear in traces recorded before then.
+  owner: 'Lesson Owner', assessor: AGENTS.assessor.label, claim: AGENTS['claim-check'].label,
   profile: AGENTS['learner-profile-update'].label, course: AGENTS['course-progress-update'].label,
 };
 
@@ -50,9 +51,9 @@ export const CONTEXT_FIELDS = Object.freeze({
   learnerName: { label: 'Your first name', source: 'person', from: 'Your account.' },
   lessonName: { label: 'Lesson name', source: 'person', from: 'The lesson, as its author wrote it.' },
   lessonDescription: { label: 'Lesson description', source: 'person', from: 'The lesson, as its author wrote it.' },
-  exemplar: { label: 'What finished work looks like', source: 'model', from: `The ${N.owner}’s copy of the author’s exemplar, made when the lesson started.` },
+  exemplar: { label: 'What finished work looks like', source: 'person', from: 'The lesson’s exemplar, as its author wrote it.' },
   lessonStatus: { label: 'Lesson status', source: 'code', from: 'Active, or completed.' },
-  objectives: { label: 'Objectives and what counts as evidence', source: 'model', from: `The ${N.owner}’s version of the author’s objectives, made when the lesson started.` },
+  objectives: { label: 'Objectives', source: 'person', from: 'The lesson’s objectives, as its author wrote them.' },
   objectivesMet: { label: 'Objectives checked off so far', source: 'code', from: 'Kept by plato’s code; an objective stays checked off once it is.' },
   insights: { label: 'The coach’s notes on your work', source: 'model', from: 'Written by the coach on earlier messages in this lesson.' },
   learnerProfile: { label: 'Your profile summary', source: 'model', from: `Written by the ${N.profile} from earlier lessons and your own notes.` },
@@ -84,7 +85,7 @@ export const PROMPT_PARTS = Object.freeze({
  * background"). Each step type below names its stage.
  */
 export const STAGES = Object.freeze({
-  setup: { title: 'plato set up the lesson', means: `Once, when a lesson starts: the lesson as written, the ${N.owner}’s version of it, and anything plugins added.` },
+  setup: { title: 'plato set up the lesson', means: 'Once, when a lesson starts: the lesson as written, the record plato keeps of it, and anything plugins added.' },
   sent: { title: 'You sent', means: 'What you wrote or did, exactly as plato received it.' },
   prepared: { title: 'plato prepared and sent the request', means: 'plato’s code gathers the conversation so far and what it knows about you and the lesson, then sends it to the AI model.' },
   answered: { title: 'The AI model answered', means: 'The request to the model, its raw reply, and what plato read from it.' },
@@ -114,8 +115,9 @@ export const CHECKS = Object.freeze({
  */
 export const STEPS = Object.freeze({
   lesson: { stage: 'setup', title: 'The lesson', source: 'person', means: 'The lesson as its author wrote it, and when it was last edited.' },
-  planned: { stage: 'setup', title: `The ${N.owner}’s setup`, source: 'model', means: `The ${N.owner}, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the ${N.assessor} use this version, not the author’s wording.` },
-  validation: { stage: 'setup', title: `plato checked the ${N.owner}’s setup`, source: 'code', means: `plato’s code checked the setup had everything the coach and the ${N.assessor} need (the exact list is shown). If not, it asked once more and used the second answer.` },
+  lessonRecord: { stage: 'setup', title: 'The lesson record', source: 'code', means: `plato’s code copies the author’s objectives and exemplar, word for word, into this learner’s lesson record. The coach and the ${N.assessor} work from it.` },
+  planned: { stage: 'setup', title: `The ${N.owner}’s setup`, source: 'model', means: `Traces recorded before the ${N.owner} was removed: the ${N.owner}, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the ${N.assessor} use this version, not the author’s wording.` },
+  validation: { stage: 'setup', title: `plato checked the ${N.owner}’s setup`, source: 'code', means: `Traces recorded before the ${N.owner} was removed: plato’s code checked the setup had everything the coach and the ${N.assessor} need. If not, it asked once more and used the second answer.` },
   plugins: { stage: 'setup', title: 'Extra context from plugins', source: 'code', means: 'Plugins the classroom has turned on can add background for the coach when a lesson starts. Each plugin’s own work is listed with it: the AI calls it made, the outside requests it sent, and its notes.' },
   input: { stage: 'sent', title: 'What you sent', source: 'person', means: 'Your message, with any images and attached web pages.' },
   state: { stage: 'prepared', title: 'Where the lesson stood', source: 'code', means: 'The progress and objectives on record before this message.' },

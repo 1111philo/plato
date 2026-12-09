@@ -7,7 +7,7 @@
  * named by the file's `AGENT:` header. The header itself isn't sent
  * (promptAssembly.js strips it), so it can't be matched directly. It then
  * answers in the exact shape that agent's parser expects: coach tags,
- * lesson-owner KB JSON, the readiness tag, extractor markdown, and so on.
+ * the Assessor's verdict JSON, the readiness tag, extractor markdown, and so on.
  *
  * Coach pacing: each learner turn adds 3 progress points; a message containing
  * MOCK_COMPLETE awards 10, so tests can drive a lesson to completion;
@@ -110,20 +110,6 @@ function assessorReply(messages) {
   });
 }
 
-function lessonOwnerReply(messages) {
-  const input = lastUserJson(messages);
-  const objectives = (input.learningObjectives?.length ? input.learningObjectives : ['Can do the first thing', 'Can do the second thing'])
-    .map((objective) => ({ objective, evidence: 'Learner writes a short example' }));
-  return JSON.stringify({
-    exemplar: input.exemplar || 'A short written example.',
-    objectives,
-    learnerPosition: 'New learner, no activities completed yet.',
-    insights: [],
-    activitiesCompleted: 0,
-    status: 'active',
-  });
-}
-
 function profileReply(messages) {
   const input = lastUserJson(messages);
   const current = input.currentProfile || {};
@@ -149,7 +135,6 @@ A short written example.
 function replyFor(agent, messages, system) {
   switch (agent) {
     case 'Coach': return coachReply(messages, system);
-    case 'Lesson Owner': return lessonOwnerReply(messages);
     case 'Assessor': return assessorReply(messages);
     case 'Claim Check': return /\b(complete|exemplar)\b/i.test(textOf(messages?.[0]?.content)) && !/isn'?t complete/i.test(textOf(messages?.[0]?.content)) ? 'YES' : 'NO';
     case 'Learner Profile Owner':

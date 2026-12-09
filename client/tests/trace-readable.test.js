@@ -41,7 +41,7 @@ async function recorded(script = SCRIPT) {
 
 // What each result step reads, by the agent whose call it came from.
 const RESULT_AGENT = {
-  planned: ['lesson-owner'], validation: ['lesson-owner'], parsed: ['coach'], tagRepair: ['coach'], draftGuard: ['coach'], heldRewrite: ['coach'],
+  parsed: ['coach'], tagRepair: ['coach'], draftGuard: ['coach'], heldRewrite: ['coach'],
   verdict: ['assessor'], recheck: ['assessor'], gradingRetry: ['assessor'], claimCheck: ['claim-check'],
   profileSaved: ['learner-profile-update', 'learner-profile-owner'], unitNoteSaved: ['course-progress-update'],
 };

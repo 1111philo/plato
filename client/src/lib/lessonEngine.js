@@ -1,7 +1,7 @@
 /**
  * Lesson engine — conversational coaching toward the exemplar.
  *
- * 1. Lesson starts: Lesson Owner generates KB, Coach opens conversation
+ * 1. Lesson starts: plato sets up the lesson record, Coach opens conversation
  * 2. Learner responds (text or image)
  * 3. Coach evaluates, coaches forward, updates KB + progress
  * 4. Repeat until exemplar achieved
@@ -375,7 +375,27 @@ export function cleanStream(onStream) {
 // -- Lesson lifecycle ---------------------------------------------------------
 
 /**
- * Start a new lesson: Lesson Owner generates KB, Coach opens conversation.
+ * A new lesson's record, built from the lesson as its author wrote it. The
+ * coach and the Assessor work from the author's own objectives and exemplar:
+ * no model rewrites them first. (A Lesson Owner agent used to restate each
+ * objective with "what would count as evidence"; its rewrites invented
+ * requirements the author never set, #591, #664, #668, so it was removed.)
+ * Records started before then keep their `evidence` notes; nothing needs them.
+ */
+export function newLessonKB(lesson) {
+  return {
+    exemplar: lesson.exemplar || '',
+    objectives: (lesson.learningObjectives || []).map((objective) => ({ objective })),
+    learnerPosition: 'New learner',
+    insights: [],
+    progress: 0,
+    activitiesCompleted: 0,
+    status: 'active',
+  };
+}
+
+/**
+ * Start a new lesson: plato sets up the lesson record, Coach opens conversation.
  *
  * @param {string} lessonId
  * @param {object} lesson
@@ -404,13 +424,8 @@ async function startLessonTraced(lessonId, lesson, onStream, onProgress, trace) 
   trace?.step('lesson', lessonForTrace(lesson));
 
   if (onProgress) onProgress('initializing');
-  const lessonKB = await orchestrator.initializeLessonKB(lesson, profileSummary, { trace });
-  // What the planner wrote, before plato's code sets the fields it owns.
-  trace?.step('planned', { call: trace.lastCall(), fromModel: { ...lessonKB }, authorObjectives: lesson.learningObjectives || [], authorExemplar: lesson.exemplar || '' });
-  lessonKB.lessonId = lessonId;
-  lessonKB.name = lesson.name;
-  lessonKB.progress = 0;
-  lessonKB.startedAt = ts();
+  const lessonKB = { ...newLessonKB(lesson), lessonId, name: lesson.name, startedAt: ts() };
+  trace?.step('lessonRecord', { objectives: lessonKB.objectives, exemplar: lessonKB.exemplar });
 
   let enrichments = [];
   try {

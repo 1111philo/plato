@@ -376,3 +376,14 @@ describe('openingProgress', () => {
     assert.equal(openingProgress(null), null);
   });
 });
+
+describe('newLessonKB: the lesson record comes from the author, word for word', () => {
+  it('keeps the author’s objectives and exemplar exactly, with nothing added', async () => {
+    const { newLessonKB } = await import('../src/lib/lessonEngine.js');
+    const lesson = { exemplar: 'A list of five ideas, ranked, with a reason for each.', learningObjectives: ['Can brainstorm several ideas', 'Can rank ideas with a reason'] };
+    const kb = newLessonKB(lesson);
+    assert.equal(kb.exemplar, lesson.exemplar);
+    assert.deepEqual(kb.objectives, [{ objective: 'Can brainstorm several ideas' }, { objective: 'Can rank ideas with a reason' }]);
+    assert.deepEqual({ ...kb, objectives: undefined, exemplar: undefined }, { objectives: undefined, exemplar: undefined, learnerPosition: 'New learner', insights: [], progress: 0, activitiesCompleted: 0, status: 'active' });
+  });
+});

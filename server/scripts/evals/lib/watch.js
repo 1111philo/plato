@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 export const AGENTS = [
-  'coach', 'assessor', 'claim-check', 'lesson-owner', 'learner-profile-update', 'learner-profile-owner',
+  'coach', 'assessor', 'claim-check', 'learner-profile-update', 'learner-profile-owner',
   'course-progress-update', 'lesson-creator', 'lesson-extractor', 'knowledge-base-editor', 'knowledge-base-extractor',
 ];
 /** Run only at the full level (a release): the whole lessons and the chains (suites/). */
@@ -33,9 +33,9 @@ export const COVERAGE = [
   [/^client\/js\/(promptAssembly|orchestrator|language|agentHeader)\.js$/, 'all'],
   [/^client\/src\/lib\/constants\.js$/, 'all'],
   [/^server\/src\/lib\/(converse|ai-provider)\.js$/, 'all'],
-  [/^client\/src\/lib\/(lessonEngine|assessment)\.js$/, ['coach', 'assessor', 'claim-check', 'lesson-owner']],
+  [/^client\/src\/lib\/(lessonEngine|assessment)\.js$/, ['coach', 'assessor', 'claim-check']],
   [/^client\/src\/lib\/lessonWork\.js$/, ['coach']],
-  [/^client\/js\/validators\.js$/, ['coach', 'lesson-owner']],
+  [/^client\/js\/validators\.js$/, ['coach']],
   [/^client\/js\/learnerNoteFilter\.js$/, PROFILE],
   [/^client\/src\/lib\/profileQueue\.js$/, PROFILE],
   [/^client\/src\/lib\/courseProgressQueue\.js$/, ['course-progress-update']],

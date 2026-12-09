@@ -36,8 +36,13 @@ async function profileUpdate({ app, model, profile, text, source }) {
   return { profile: app.profiles?.mergeProfile ? app.profiles.mergeProfile(profile, r.profile) : r.profile, summary: summary || null };
 }
 
-/** The Lesson Owner's setup, as initializeLessonKB runs it (validated, one retry). */
+/**
+ * The lesson record a learner starts with, as this version of plato makes it:
+ * from the author's words (lessonEngine's newLessonKB), or, in a version that
+ * still has one (the baseline), by the Lesson Owner (validated, one retry).
+ */
 async function lessonOwner({ app, model, lesson, profile }) {
+  if (app.engine?.newLessonKB) return { ...app.engine.newLessonKB(lesson), objectivesMet: [] };
   const ask = async () => parseJSON(await model.call({
     system: app.system('lesson-owner'),
     messages: [{ role: 'user', content: JSON.stringify({ lessonId: lesson.lessonId, lessonName: lesson.name, lessonDescription: lesson.description, exemplar: lesson.exemplar, learningObjectives: lesson.learningObjectives, learnerProfile: profile || 'New learner, no profile yet.' }) }], // English learners: no learnerLanguage
@@ -49,7 +54,7 @@ async function lessonOwner({ app, model, lesson, profile }) {
 }
 
 const CHAINS = {
-  /** An author designs L12 with a link and a code → Lesson Extractor → Lesson Owner → Coach. */
+  /** An author designs L12 with a link and a code → Lesson Extractor → the lesson record → Coach. */
   async design({ app, model }) {
     const LINK = 'https://community.example.org/join';
     const CODE = 'PLATO-2026';

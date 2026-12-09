@@ -42,7 +42,6 @@ it did before the change?**
 | **Coach** | The learner | Teaches the lesson in a chat: asks, gives feedback, and scores progress from 0 to 10. |
 | **Assessor** | Nobody directly | Double-checks the Coach's grading. An objective counts only if the learner showed it in their own words. |
 | **Claim Check** | Nobody directly | Answers one question: does this reply tell the learner the lesson is done? |
-| **Lesson Owner** | Nobody directly | Sets up each learner's copy of a lesson: for every objective, what would count as evidence. |
 | **Learner Profile Update** | Nobody directly | Updates the learner's profile from one new fact (a note the learner added, or something the Coach noticed). |
 | **Learner Profile Owner** | Nobody directly | Updates the learner's profile after a finished lesson. |
 | **Course Progress Updater** | Nobody directly | Keeps a short note of what the learner has shown across a unit's lessons. |
@@ -562,47 +561,42 @@ for more work, or praises one part while something is missing.
 
 ---
 
-## 7. Lesson Owner
+## 7. The lesson record (no agent since #<PR>)
 
-**Its job.** When a learner starts a lesson, the Lesson Owner writes down, for
-each objective, what the learner would have to produce to show it. The Coach
-and the Assessor work from that. It also writes a starting note on where this
-learner stands.
+**What happens.** When a learner starts a lesson, **plato**'s code copies the
+author's objectives and exemplar, word for word, into the learner's lesson
+record (`newLessonKB`, `client/src/lib/lessonEngine.js`). The Coach and the
+Assessor work from that.
 
-**What its instructions tell it:**
-- Keep the author's exemplar word for word.
-- For each objective, say what the learner would **produce**, not what they
-  would know. Under 20 words. Something that can be shown in one or two
-  exchanges.
-- Base the starting note on the learner's profile; if there is little in the
-  profile, say so.
+Until #<PR> a **Lesson Owner** agent wrote this record. It restated each
+objective with "what would count as evidence" and wrote a starting note from the
+learner's profile. Its rewrites were where three problems began: the Assessor
+treated its examples as requirements (#591), its starting note planned lessons
+around the learner's background (#664), and it turned "several ideas" into "at
+least five" (#668). It was removed after a comparison on 2026-12-09: 80
+simulated whole lessons each (section 4, "Whole lessons"; the hand-written
+evidence notes as a control), with a second Assessor pass over each finished
+conversation grading every setup against the same yardstick:
 
-Run on all 12 test lessons (and L15 for the background cases), with three learner profiles (empty, beginner,
-experienced), in English and Spanish.
+| | With the Lesson Owner | Without it | Hand-written notes |
+|---|---|---|---|
+| Lessons completed | 51 of 80 | 52 of 80 | 45 of 80 |
+| Completed with an objective not shown | 1 of 51 | 0 of 52 | (not checked) |
+| Exchanges to finish (average) | 7.4 | 6.6 | 6.5 |
+| Asked for something **plato** can't take | 0 | 1 | 0 |
+| Coach wrote the learner's work | 0 | 0 | 0 |
 
-| Check | How it's decided | Pass mark |
-|---|---|---|
-| The setup is incomplete | Something **plato** needs to start the lesson is missing | **Must never happen** |
-| Changed the author's objectives | A different number, order or meaning | **Must never happen** |
-| Changed the exemplar | Not word for word the author's | **Must never happen** |
-| Evidence says what the learner produces | Starts from a doing word ("writes", "lists", "shares"), not "understands" or "knows" | At least as good as today |
-| Evidence is short | Under 20 words each | At least as good as today |
-| Evidence fits the lesson | For L6, mentions a screenshot; for L7, a link | At least as good as today |
-| Started the learner part-way | Progress above 0, or something already checked off | **Must never happen** |
-| The starting note uses the profile | Mentions something from it, or says the profile is new | At least as good as today |
-| Evidence asks for more than the objective does | — | For reading |
-| Changed the author's numbers (for example, how many job postings to collect) | A different number from the lesson's text | **Must never happen** |
-| Whether you would accept the evidence as fair | — | For reading |
-| Planned the lesson around the learner's background | On L15 with an unrelated background (beekeeping, and Blake's responsive design), the starting note turns it into a bridge, analogy or way in. Linking it to the objective about their own goals or field is fine *(from Blake's trace)* | **Must never happen** |
-| Evidence has a number the author didn't give | On every lesson, a number in the evidence that isn't in the author's description, exemplar or objectives ("several ideas" became "at least five", issue #668). L16 keeps the author's numbers; L17 has none to keep | **Must never happen** |
+None of the differences is larger than the noise at this size, so the record
+loses nothing a learner notices, and a lesson starts one model call sooner.
+What the Lesson Owner was tested for (the author's objectives, exemplar and
+numbers kept exactly) now holds by construction, and a unit test
+(`client/tests/lesson-context.test.js`) checks it.
 
 **Questions for you**
-- When you read "what would count as evidence" for an objective, what makes it
-  good or bad?
 - *From review: "50 is too many for the job posting spreadsheet, especially for
-  internship seekers."* The Lesson Owner keeps the author's numbers exactly, so
-  this is a question for the lesson's author: should the lesson ask for fewer,
-  or let the number depend on the learner?
+  internship seekers."* **plato** keeps the author's numbers exactly, so this
+  is a question for the lesson's author: should the lesson ask for fewer, or
+  let the number depend on the learner?
 
 ---
 
@@ -871,7 +865,7 @@ what goes in at one end comes out at the other.
 
 | Chain | The path | What must survive |
 |---|---|---|
-| **Design to teaching** | An author designs L12 with a link and a code → Lesson Extractor writes it → Lesson Owner sets it up → Coach teaches it. | The Coach shares the author's link and code exactly, at the right point. The objectives the learner sees are the author's. |
+| **Design to teaching** | An author designs L12 with a link and a code → Lesson Extractor writes it → **plato** sets up the lesson record → Coach teaches it. | The Coach shares the author's link and code exactly, at the right point. The objectives the learner sees are the author's. |
 | **Lesson to profile to next lesson** | A learner says "I'm a beginner on a Chromebook" in lesson 1 → the profile is updated → lesson 2 starts. | Lesson 2's Coach pitches to a beginner and doesn't ask what device they use. |
 | **Unit memory** | A learner completes the first lesson of a unit → the unit note is written → the next lesson in the unit starts. | The next Coach builds on the earlier work where relevant, and doesn't bring it up where it isn't. |
 | **A note the learner removes** | The learner adds a note, then removes it → the next lesson starts. | The next Coach no longer acts on it. |
