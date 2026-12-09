@@ -47,7 +47,7 @@ describe('every AI call goes through the recorder', () => {
   it('every call in orchestrator.js names its agent and passes the recorder on', () => {
     const src = read('client/js/orchestrator.js');
     const calls = src.split('await callApi({').slice(1).map((s) => s.slice(0, s.indexOf('});')));
-    assert.ok(calls.length >= 9);
+    assert.ok(calls.length >= 8);
     for (const c of calls) {
       assert.match(c, /agent: '[a-z-]+'/, `a callApi call has no agent:\n${c}`);
       assert.match(c, /\btrace\b/, `a callApi call doesn't pass trace:\n${c}`);
@@ -162,6 +162,8 @@ describe('recorded steps and rules', () => {
       for (const m of f.text.matchAll(/(?:\btrace\??\.step|\bnote|\bstep)\('([A-Za-z]+)'/g)) used.add(m[1]);
     }
     used.delete('initializing'); // lesson-start progress callback, not a trace step
+    // Steps of the removed Lesson Owner: no longer recorded, still described for older traces.
+    for (const old of ['planned', 'validation']) used.add(old);
     assert.deepEqual([...used].sort(), Object.keys(STEPS).sort());
     for (const s of Object.values(STEPS)) assert.ok(s.title && s.means && SOURCES[s.source]);
   });

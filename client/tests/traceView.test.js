@@ -40,7 +40,7 @@ describe('describeTrace', () => {
       }
     }
     // The script reaches most of what a lesson can do.
-    for (const t of ['lesson', 'planned', 'validation', 'plugins', 'input', 'state', 'tail', 'context', 'call', 'parsed', 'tagRepair', 'gradingPlan', 'verdict', 'verdictApplied', 'heldRewrite', 'claimCheck', 'applied', 'save', 'event', 'followUp', 'profileSaved']) {
+    for (const t of ['lesson', 'lessonRecord', 'plugins', 'input', 'state', 'tail', 'context', 'call', 'parsed', 'tagRepair', 'gradingPlan', 'verdict', 'verdictApplied', 'heldRewrite', 'claimCheck', 'applied', 'save', 'event', 'followUp', 'profileSaved']) {
       assert.ok(seen.has(t), `the script never recorded "${t}"`);
     }
     assert.ok([...seen].every((t) => STEPS[t]));
@@ -172,17 +172,15 @@ describe('describeTrace', () => {
   it('describes each agent from the header its call recorded, and links each result to its call', async () => {
     const view = await record(['MOCK_COMPLETE MOCK_UNBACKED done?']);
     const start = view.exchanges[0];
-    const first = start.steps.find((s) => s.agent === 'lesson-owner');
-    assert.equal(first.part, 'request');
+    const first = start.steps.find((s) => s.agent === 'coach' && s.part === 'request');
     assert.equal(first.agentInfo.from, 'file');
-    assert.match(first.agentInfo.purpose, /^Sets up this learner’s copy of the lesson/);
+    assert.match(first.agentInfo.purpose, /^Talks with the learner/);
     assert.ok(first.agentInfo.runs && first.agentInfo.reads.length && first.agentInfo.returns.length, 'every header field is recorded');
     assert.deepEqual(first.agentInfo.fromToday, []);
-    // A result step takes its agent from the call it names.
-    assert.equal(start.steps.find((s) => s.type === 'planned').agent, 'lesson-owner');
-    const validation = start.steps.find((s) => s.type === 'validation');
-    assert.match(validation.summary, /checked the setup for the 6 things the coach and the Assessor need\. All were there\./);
-    assert.match(validation.details[0].text, /^1\. an exemplar/);
+    // The lesson record is plato's code, copying the author's words: no agent.
+    const setup = start.steps.find((s) => s.type === 'lessonRecord');
+    assert.equal(setup.source, 'code');
+    assert.match(setup.summary, /from the author’s \d+ objectives and exemplar, word for word/);
     const held = view.exchanges[1];
     assert.equal(held.steps.find((s) => s.type === 'verdict').agent, 'assessor');
     assert.ok(held.steps.some((s) => s.part === 'request' && s.agentInfo?.name === 'Assessor'));

@@ -135,19 +135,5 @@ export const AGENTS = Object.freeze({
     "writes": [
       "the lesson: name, description, exemplar, objectives, optional coach directive"
     ]
-  },
-  "lesson-owner": {
-    "label": "Lesson Owner",
-    "purpose": "Sets up this learner’s copy of the lesson: restates each objective with what would count as evidence.",
-    "when": "Once, when the lesson starts.",
-    "reads": [
-      "the lesson as the author wrote it",
-      "the learner’s profile summary"
-    ],
-    "writes": [
-      "the objectives and evidence the Coach and the Assessor use",
-      "a copy of the exemplar",
-      "a starting note on where the learner is"
-    ]
   }
 });

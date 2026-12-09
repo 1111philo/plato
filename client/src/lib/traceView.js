@@ -16,7 +16,6 @@ import { MAX_PROGRESS, MAX_EXCHANGES } from './constants.js';
 import { rebuildRequest } from './lessonTrace.js';
 import { parseAgentHeader } from '../../js/agentHeader.js';
 import { TAG_REPAIR_CUE, READY } from '../../js/promptAssembly.js';
-import { LESSON_KB_CHECKS } from '../../js/validators.js';
 import { NOTE_RULE_REASONS } from '../../js/learnerNoteFilter.js';
 
 /** Every input token the model counted: uncached, plus read from and written to its prompt cache. */
@@ -28,7 +27,8 @@ const clip = (s, n = 90) => { const t = String(s ?? '').replace(/\s+/g, ' ').tri
 const agentLabel = (id) => AGENTS[id]?.label || id;
 // Agents' names, as their prompt files give them.
 const N = {
-  owner: agentLabel('lesson-owner'), assessor: agentLabel('assessor'), claim: agentLabel('claim-check'),
+  // The Lesson Owner was removed (its steps still appear in traces recorded before then).
+  owner: 'Lesson Owner', assessor: agentLabel('assessor'), claim: agentLabel('claim-check'),
   profile: agentLabel('learner-profile-update'), course: agentLabel('course-progress-update'),
 };
 const seconds = (ms) => (ms == null ? null : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
@@ -233,11 +233,17 @@ const DESCRIBE = {
   }),
   validation: (s) => ({
     summary: s.ok && !s.firstError
-      ? `plato’s code checked the setup for the ${LESSON_KB_CHECKS.length} things the coach and the ${N.assessor} need. All were there.`
+      ? `plato’s code checked the ${N.owner}’s setup. Everything the coach and the ${N.assessor} need was there.`
       : s.ok
-        ? `The first setup was missing something (${s.firstError}), so plato asked the ${N.owner} again. The second had all ${LESSON_KB_CHECKS.length}.`
+        ? `The first setup was missing something (${s.firstError}), so plato asked the ${N.owner} again. The second was complete.`
         : `The first setup was missing something (${s.firstError}), and so was the second (${s.secondError}). plato used the second anyway, so the lesson could start.`,
-    details: [{ label: 'What plato checks for', text: LESSON_KB_CHECKS.map((c, i) => `${i + 1}. ${c}`).join('\n') }],
+  }),
+  lessonRecord: (s) => ({
+    summary: `plato set up the lesson record from the author’s ${plural((s.objectives || []).length, 'objective')} and exemplar, word for word. The coach and the ${N.assessor} work from these.`,
+    details: [
+      { label: 'Objectives', text: (s.objectives || []).map((o, i) => `${i + 1}. ${o.objective}`).join('\n') || '(none)' },
+      { label: 'Exemplar', text: s.exemplar || '(none)' },
+    ],
   }),
   plugins: (s) => ({
     summary: s.failed ? `Asking plugins for background failed (${s.failed}); the lesson started without it.` : s.enrichments?.length ? `${plural(s.enrichments.length, 'plugin')} added background for the coach: ${s.enrichments.map((e) => e.label || e.pluginId).join(', ')}.` : 'No plugin added anything.',

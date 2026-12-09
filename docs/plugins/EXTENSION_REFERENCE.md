@@ -154,7 +154,7 @@ The hook bus is at `server/src/lib/plugins/hooks.js`. **Open by design** — any
 - **Capability:** `hook.lessonStarted`
 - **Payload:** `{ userId: string, lessonId: string, lesson: { name, markdown, exemplar, learningObjectives, coachDirective? }, lessonKB: object, trace?: true }`. `trace: true` is present only when the learner is recording a Trace (API 1.7.0); see [Tracing what your plugin did](#tracing-what-your-plugin-did-api-170).
 - **Returns:** an enrichment object, or `null`. Optionally `trace: [step, …]` beside the enrichment.
-- **Emit point:** `server/src/routes/sync.js` POST `/v1/sync/lesson-started` — called by `client/src/lib/lessonEngine.js#startLesson()` after the Lesson Owner agent initializes the KB but before the Coach opens the conversation
+- **Emit point:** `server/src/routes/sync.js` POST `/v1/sync/lesson-started` — called by `client/src/lib/lessonEngine.js#startLesson()` after **plato**'s code sets up the lesson record (`lessonKB`: the author's objectives as `[{ objective }]` and exemplar, word for word; API 1.7.1) but before the Coach opens the conversation
 - **Phase:** 1 (wired)
 - **Gotchas:** Plugins can use this to enrich the lesson at start time (e.g., fetch external docs, add context from a knowledge base). The lesson markdown and objectives are included so plugins can decide whether to act. Enrichment responses (if the plugin returns data) are collected by the endpoint and stored on `lessonKB.enrichments`. Plugins MUST fail open — errors must never block lesson start.
 

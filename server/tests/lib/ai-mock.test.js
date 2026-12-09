@@ -13,7 +13,7 @@ const prompt = (name) => readFileSync(new URL(`../../../client/prompts/${name}.m
 describe('ai-mock', () => {
   it('identifies every agent from its real prompt header', () => {
     const expected = {
-      coach: 'Coach', 'lesson-owner': 'Lesson Owner', 'lesson-creator': 'Lesson Creator', 'lesson-extractor': 'Lesson Extractor',
+      coach: 'Coach', 'lesson-creator': 'Lesson Creator', 'lesson-extractor': 'Lesson Extractor',
       'knowledge-base-editor': 'Knowledge Base Editor', 'knowledge-base-extractor': 'Knowledge Base Extractor',
       'learner-profile-owner': 'Learner Profile Owner', 'learner-profile-update': 'Learner Profile Update',
       'course-progress-update': 'Course Progress Updater', assessor: 'Assessor', 'claim-check': 'Claim Check',
@@ -54,13 +54,6 @@ describe('ai-mock', () => {
     const reply = replyFor('Coach', msgs, `${prompt('coach')}\n\n## Assessment check (from plato, not the learner)\n…`);
     assert.match(reply, /^Not done yet/);
     assert.doesNotMatch(reply, /\[PROGRESS: 10\]/);
-  });
-
-  it('lesson owner returns a KB that keeps the lesson objectives', () => {
-    const kb = JSON.parse(replyFor('Lesson Owner', [{ role: 'user', content: JSON.stringify({ learningObjectives: ['Can A', 'Can B'], exemplar: 'E' }) }]));
-    assert.deepEqual(kb.objectives.map((o) => o.objective), ['Can A', 'Can B']);
-    assert.equal(kb.status, 'active');
-    assert.equal(kb.activitiesCompleted, 0);
   });
 
   it('creator and KB editor end with a readiness tag; extractor emits valid lesson markdown', () => {

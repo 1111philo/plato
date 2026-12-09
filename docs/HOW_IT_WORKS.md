@@ -97,14 +97,6 @@ Writes the lesson itself from the editing conversation.
 - **Is given:** the editing conversation.
 - **Returns:** the lesson: name, description, exemplar, objectives, optional coach directive.
 
-### Lesson Owner (`lesson-owner`)
-
-Sets up this learner’s copy of the lesson: restates each objective with what would count as evidence.
-
-- **Runs:** Once, when the lesson starts.
-- **Is given:** the lesson as the author wrote it; the learner’s profile summary.
-- **Returns:** the objectives and evidence the Coach and the Assessor use; a copy of the exemplar; a starting note on where the learner is.
-
 ## What an agent’s instructions are made of
 
 | Part | Written by | What it is |
@@ -123,9 +115,9 @@ Sets up this learner’s copy of the lesson: restates each objective with what w
 | Your first name (`learnerName`) | A person | Your account. |
 | Lesson name (`lessonName`) | A person | The lesson, as its author wrote it. |
 | Lesson description (`lessonDescription`) | A person | The lesson, as its author wrote it. |
-| What finished work looks like (`exemplar`) | The AI model | The Lesson Owner’s copy of the author’s exemplar, made when the lesson started. |
+| What finished work looks like (`exemplar`) | A person | The lesson’s exemplar, as its author wrote it. |
 | Lesson status (`lessonStatus`) | **plato**’s code | Active, or completed. |
-| Objectives and what counts as evidence (`objectives`) | The AI model | The Lesson Owner’s version of the author’s objectives, made when the lesson started. |
+| Objectives (`objectives`) | A person | The lesson’s objectives, as its author wrote them. |
 | Objectives checked off so far (`objectivesMet`) | **plato**’s code | Kept by **plato**’s code; an objective stays checked off once it is. |
 | The coach’s notes on your work (`insights`) | The AI model | Written by the coach on earlier messages in this lesson. |
 | Your profile summary (`learnerProfile`) | The AI model | Written by the Learner Profile Update from earlier lessons and your own notes. |
@@ -182,7 +174,7 @@ The model suggests; **plato**’s code decides what is recorded. These apply wha
 
 With Trace on for a conversation, each exchange of it is recorded step by step. The Trace shows the steps grouped in these stages, in this order:
 
-1. **plato set up the lesson.** Once, when a lesson starts: the lesson as written, the Lesson Owner’s version of it, and anything plugins added.
+1. **plato set up the lesson.** Once, when a lesson starts: the lesson as written, the record **plato** keeps of it, and anything plugins added.
 2. **You sent.** What you wrote or did, exactly as **plato** received it.
 3. **plato prepared and sent the request.** **plato**’s code gathers the conversation so far and what it knows about you and the lesson, then sends it to the AI model.
 4. **The AI model answered.** The request to the model, its raw reply, and what **plato** read from it.
@@ -193,8 +185,9 @@ With Trace on for a conversation, each exchange of it is recorded step by step. 
 | Step | Stage | Decided by | Meaning |
 |---|---|---|---|
 | The lesson (`lesson`) | **plato** set up the lesson | A person | The lesson as its author wrote it, and when it was last edited. |
-| The Lesson Owner’s setup (`planned`) | **plato** set up the lesson | The AI model | The Lesson Owner, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the Assessor use this version, not the author’s wording. |
-| **plato** checked the Lesson Owner’s setup (`validation`) | **plato** set up the lesson | **plato**’s code | **plato**’s code checked the setup had everything the coach and the Assessor need (the exact list is shown). If not, it asked once more and used the second answer. |
+| The lesson record (`lessonRecord`) | **plato** set up the lesson | **plato**’s code | **plato**’s code copies the author’s objectives and exemplar, word for word, into this learner’s lesson record. The coach and the Assessor work from it. |
+| The Lesson Owner’s setup (`planned`) | **plato** set up the lesson | The AI model | Traces recorded before the Lesson Owner was removed: the Lesson Owner, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the Assessor use this version, not the author’s wording. |
+| **plato** checked the Lesson Owner’s setup (`validation`) | **plato** set up the lesson | **plato**’s code | Traces recorded before the Lesson Owner was removed: **plato**’s code checked the setup had everything the coach and the Assessor need. If not, it asked once more and used the second answer. |
 | Extra context from plugins (`plugins`) | **plato** set up the lesson | **plato**’s code | Plugins the classroom has turned on can add background for the coach when a lesson starts. Each plugin’s own work is listed with it: the AI calls it made, the outside requests it sent, and its notes. |
 | What you sent (`input`) | You sent | A person | Your message, with any images and attached web pages. |
 | Where the lesson stood (`state`) | **plato** prepared and sent the request | **plato**’s code | The progress and objectives on record before this message. |

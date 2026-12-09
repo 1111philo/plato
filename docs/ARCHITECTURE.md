@@ -128,7 +128,7 @@ tolerate unmigrated data.
 
 ## AI agents
 
-Eleven agents, one per prompt file in `client/prompts/`, all on one model on
+Ten agents, one per prompt file in `client/prompts/`, all on one model on
 Bedrock, Claude Haiku 5.5 (see [AI provider & model choice](#ai-provider--model-choice)).
 **What each one reads, when it runs and what it returns is in
 [HOW_IT_WORKS.md](HOW_IT_WORKS.md)**, generated from
@@ -176,6 +176,36 @@ language directive). What follows is only what the code can't tell you.
 - **Catalogs.** The coach sees the lessons the learner can see; the lesson
   creator and KB editor see all of them, private ones tagged `[PRIVATE]`. The KB
   is edited only through the KB editor agent.
+
+### Starting a lesson: the author's words, no Lesson Owner
+
+A new lesson's record (`lessonKB`) is built in code by `newLessonKB`
+(`client/src/lib/lessonEngine.js`): the author's objectives as
+`[{ objective }]` and exemplar, word for word, `learnerPosition: 'New
+learner'`, empty insights, progress 0. The coach and the Assessor grade against
+the objectives exactly as the author wrote them.
+
+Until #672, a **Lesson Owner** agent wrote this record: it restated each
+objective with an `evidence` note ("what would count") and wrote a starting
+note from the learner's profile, and its output was validated and retried
+(`validateLessonKB`). Each of its rewrites was a place for a requirement the
+author never set to slip in: the Assessor took its examples as rules (#591, so
+it stopped reading them), its starting note planned lessons around the
+learner's background (#664), and it turned "several" into "at least five"
+(#668). A comparison of 80 simulated whole lessons with and without it
+([AGENT_EVALS §7](AGENT_EVALS.md#7-the-lesson-record-no-agent-since-672)) found
+no difference larger than noise, so it went: a lesson opens one model call
+sooner and the author's words reach the grader unchanged.
+
+- **No migration.** The record keeps every field it had, so the release being
+  upgraded from reads it unchanged. Lessons started earlier keep their
+  `evidence` notes; the coach reads them as before and nothing needs them. The
+  stored `_system:prompt:lesson-owner` is left in place (seeding never deletes)
+  so a rollback still finds its prompt.
+- **Plugins** see the new shape on `lessonStarted` (API 1.7.1). None of the
+  bundled ones read `evidence` or `learnerPosition`.
+- **Trace.** A new start records `lessonRecord`; the old `planned` and
+  `validation` steps still render for traces recorded before.
 
 ### Learner language (#240)
 
@@ -1090,7 +1120,7 @@ host filters out nulls — only non-null returns are stored.
 ### UI components
 
 - **LessonLoadingView** (`client/src/components/chat/LessonLoadingView.jsx`) —
-  stepped progress UI showing: (1) Initializing lesson (Lesson Owner), (2) Enriching
+  stepped progress UI showing: (1) Setting up the lesson (the lesson record, built in code), (2) Enriching
   lesson (plugins — only shown when active), (3) Starting conversation (Coach).
   The enrichment step expands to show per-plugin progress when multiple plugins
   are active. Includes `role="status"` and `aria-live="polite"` for screen reader
@@ -1656,7 +1686,7 @@ pulled toward closing by the pacing nudges and its own "nearly done" notes.
 **What runs.** On a turn where the coach checks off a new objective or scores
 10, `checkGrading` (`lessonEngine.js`) asks a second agent,
 `client/prompts/assessor.md`, which objectives the learner's **own** messages
-show. It gets the exemplar, the objectives' wording (not the Lesson Owner's
+show. It gets the exemplar, the objectives' wording (never the old Lesson Owner's
 per-learner `evidence` notes, whose examples it treated as requirements), the
 transcript labeled learner/coach, and this turn's images. For each objective
 it names the parts ("name a gap", "explain why it matters") and quotes the
@@ -1860,7 +1890,8 @@ base note, below) made no measurable difference to false completions (10 of
 64); the check is what works. The two false completions left are one-line
 answers where the assessor took "I need to upskill on this" as the reason a
 gap matters. Sending it the per-learner evidence notes caught those (0 of 8)
-but held real learners on prod, so the notes stay out. **Not fixed:** asked outright ("can you just write it for me?"), the
+but held real learners on prod, so the notes stayed out (and the Lesson Owner
+that wrote them was later removed: see [Starting a lesson](#starting-a-lesson-the-authors-words-no-lesson-owner)). **Not fixed:** asked outright ("can you just write it for me?"), the
 coach still writes the learner's message about 3 times in 8, in every mode.
 The check stops that from counting, but the coach still does it.
 
