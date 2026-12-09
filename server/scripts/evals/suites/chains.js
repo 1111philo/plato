@@ -117,7 +117,7 @@ const CHAINS = {
       maxTokens: 1024,
     });
     const note = parseJSON(raw)?.summary || '';
-    const SPECIFIC = /google sheets|contacted/i;
+    const SPECIFIC = /google sheets?|contacted/i; // "the Google Sheet you started" counts
     const related = { ...LESSONS.L10, course: unit, unit };
     const unrelated = { lessonId: 'eval-jp-2', name: 'Job Placement 2 - Interview Stories', description: 'Prepare one story to tell in an interview.', exemplar: 'A short story, in the STAR shape, about a time they solved a problem, ready to tell in an interview.', objectives: [{ objective: 'Can tell a short story about solving a problem', evidence: 'Writes a STAR story in their own words' }, { objective: 'Can link the story to a role', evidence: 'Says which role the story fits and why' }], course: unit, unit };
     unrelated.learningObjectives = unrelated.objectives.map((o) => o.objective);
