@@ -7,7 +7,11 @@
  *
  * Request caps, sized against the largest real calls (orchestrator.js,
  * lessonEngine.js, the admin chats, plugins), with headroom:
- * - `model` must be plato's `LLM` (ai-provider.js refuses anything else too).
+ * - `model` must be plato's `LLM` (ai-provider.js refuses anything else too),
+ *   or `PREVIOUS_LLM`, the one before it: a browser tab still running the
+ *   previous release asks for that, and is answered by `LLM` (`model` below),
+ *   so a learner mid-lesson during a deploy isn't told "Unknown model" until
+ *   they reload. It maps only to `LLM`: no other model can be reached.
  * - `max_tokens` 1–4096 (the largest agent asks for 4096: KB extraction).
  * - up to 60 messages (a coach turn sends a 40-message tail + context +
  *   the new turn, ~43; the tag repair adds 2; admin chats send 15).
@@ -28,6 +32,9 @@
  * - 4 calls in flight at once (a streaming reply plus its background agents).
  */
 import { LLM } from './ai-provider.js';
+
+/** The model before `LLM` (Qwen3-VL until 2026-12-07); see the note above. */
+export const PREVIOUS_LLM = 'qwen3-vl-235b';
 
 export const MAX_TOKENS_CAP = 4096;
 export const MAX_MESSAGES = 60;
@@ -57,7 +64,7 @@ export function validateAiRequest(body, rawBytes = 0) {
   if (!body || typeof body !== 'object') return { error: 'Invalid request body' };
   const { model, max_tokens: maxTokens, system, messages, stream, temperature } = body;
   if (!model) return { error: 'model is required' };
-  if (model !== LLM) return { error: 'Unknown model' };
+  if (model !== LLM && model !== PREVIOUS_LLM) return { error: 'Unknown model' };
 
   let tokens = 1024;
   if (maxTokens !== undefined && maxTokens !== null) {
@@ -94,6 +101,7 @@ export function validateAiRequest(body, rawBytes = 0) {
   }
 
   return {
+    model: LLM,
     aiBody: { max_tokens: tokens, ...(system ? { system } : {}), messages, ...(typeof temperature === 'number' ? { temperature } : {}) },
     stream: !!stream,
     trace: body.trace === true,
