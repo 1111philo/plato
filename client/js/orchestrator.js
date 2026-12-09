@@ -1,6 +1,6 @@
 import { parseSSEStream, parseResponse, LLM, ApiError, backoffMs, isRetryable } from './api.js';
 import { authenticatedFetch } from './auth.js';
-import { withLanguage, learnerLanguageName } from './language.js';
+import { withLanguage } from './language.js';
 import { screenLearnerNotes, learnerNoteFlag, LEARNER_TEXT_FRAMING } from './learnerNoteFilter.js';
 import { loadLessons } from './lessonOwner.js';
 import { systemPromptParts, COACH_KB_NOTE, TAG_REPAIR_CUE } from './promptAssembly.js';
