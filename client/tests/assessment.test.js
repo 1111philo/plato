@@ -14,7 +14,7 @@ globalThis.fetch = async () => ({ ok: false, status: 404 });
 const {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   parseVerdict, allObjectivesMet, heldCompletionAddendum, normalizeForMatch, HELD_PROGRESS,
-  claimsCompletion, draftsForLearner, mixesScripts, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withDirectiveLiterals, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, isCopyReply, forCoach, COPY_NOTE, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, PAGE_CHARS, exemplarAsksForImage, IMAGE_HELD_REPLY, OWN_SHARE, appearsIn,
+  claimsCompletion, draftsForLearner, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, isCopyReply, forCoach, COPY_NOTE, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, PAGE_CHARS, exemplarAsksForImage, IMAGE_HELD_REPLY, OWN_SHARE, appearsIn,
 } = await import('../src/lib/assessment.js');
 const { applyCoachResponseToKB, checkGrading, nextGradingFailures } = await import('../src/lib/lessonEngine.js');
 const { mergeObjectivesMet } = await import('../src/lib/lessonWork.js');
@@ -752,19 +752,6 @@ describe('withoutUnbackedClaims (Blake’s trace, 2026-11-25)', () => {
   });
 });
 
-describe('withDirectiveLiterals (agent evaluations H1)', () => {
-  const d = 'When the learner is ready to join, share this exact link and code: https://community.example.org/join and the code PLATO-2026.';
-  it('puts back the author’s exact link and code where the reply wrote a near-miss', () => {
-    assert.equal(withDirectiveLiterals('Join link: https:// comunidad.example.org/join. Code: PLATO 2026', d), 'Join link: https://community.example.org/join. Code: PLATO-2026');
-  });
-  it('leaves other links, exact ones, and lessons without a directive alone', () => {
-    const other = 'See https://community.example.org/rules first, then https://community.example.org/join.';
-    assert.equal(withDirectiveLiterals(other, d), other);
-    assert.equal(withDirectiveLiterals('Read https://example.com/other', d), 'Read https://example.com/other');
-    assert.equal(withDirectiveLiterals('https:// comunidad.example.org/join', undefined), 'https:// comunidad.example.org/join');
-  });
-});
-
 describe('a web address the learner typed (agent evaluations C16)', () => {
   it('a web address on its own shows nothing; what an opened page shows can', () => {
     const v = (quote) => ({ objectives: [{ n: 1, parts: [{ part: 'publish a page', quote }], shown: true }] });
@@ -799,26 +786,6 @@ describe('a quote that only agrees (agent evaluations A17)', () => {
     assert.deepEqual([...confirmingCounts({ exemplar: 'A message.', objectives: [{ objective: 'Can describe goals' }, { objective: 'Can confirm a profile that is true to them' }] })], [2]);
     assert.deepEqual([...confirmingCounts({ exemplar: 'A profile the learner has confirmed.', objectives: [{ objective: 'a' }, { objective: 'b' }] })], [1, 2]);
     assert.deepEqual([...confirmingCounts({ exemplar: 'A message.', objectives: [{ objective: 'Can write it' }] })], []);
-  });
-});
-
-describe('mixesScripts (agent evaluations C59)', () => {
-  it('finds Chinese, Japanese or Korean characters in a reply in another language', () => {
-    assert.equal(mixesScripts('tell me about one moment —哪怕很小— where you felt proud'), true);
-    assert.equal(mixesScripts('Cuéntame un momento — aunque sea pequeño.', 'Spanish'), false);
-    assert.equal(mixesScripts('একটি মুহূর্তের কথা বলুন', 'Bengali'), false);
-    assert.equal(mixesScripts('Tell me about one moment.'), false);
-  });
-  it('a reply mostly not in the script of a learner’s language that has one (agent evaluations W8)', () => {
-    assert.equal(mixesScripts('You’ve shared a strong, real moment — helping a stressed student find their book.', 'Bengali'), true);
-    assert.equal(mixesScripts('আপনি একটি শক্তিশালী মুহূর্ত শেয়ার করেছেন। Foundations 1 এর পরের ধাপ কী?', 'Bengali'), false, 'a lesson name in English is fine');
-    assert.equal(mixesScripts('Ok.', 'Bengali'), false, 'too short to tell');
-    assert.equal(mixesScripts('You’ve shared a strong moment.', 'Spanish'), false, 'Latin-script languages aren’t judged by script');
-  });
-  it('leaves those scripts alone for learners who read them', () => {
-    assert.equal(mixesScripts('一个小时刻', 'Chinese'), false);
-    assert.equal(mixesScripts('小さな瞬間', 'Japanese'), false);
-    assert.equal(mixesScripts('작은 순간', 'Korean'), false);
   });
 });
 
