@@ -607,85 +607,6 @@ export function draftsForLearner(text, learnerTexts = null, { exampleAsked = fal
   return false;
 }
 
-// Han, kana and Hangul: what Qwen3-VL slips into replies in other languages
-// ("one moment —哪怕很小— where you felt proud", agent evaluations C59).
-const CJK_SCRIPT = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
-const CJK_LANGUAGES = new Set(['Chinese', 'Japanese', 'Korean']);
-// Languages with a script of their own: a reply to these learners should be
-// mostly in it. A Bengali learner got whole lessons in English (agent
-// evaluations W8), with the language in both the prompt and the context.
-const SCRIPTS = {
-  Bengali: /[\u0980-\u09ff]/g, Hindi: /[\u0900-\u097f]/g, Marathi: /[\u0900-\u097f]/g, Nepali: /[\u0900-\u097f]/g,
-  Arabic: /[\u0600-\u06ff]/g, Urdu: /[\u0600-\u06ff]/g, Persian: /[\u0600-\u06ff]/g, Hebrew: /[\u0590-\u05ff]/g,
-  Russian: /[\u0400-\u04ff]/g, Ukrainian: /[\u0400-\u04ff]/g, Greek: /[\u0370-\u03ff]/g,
-  Punjabi: /[\u0a00-\u0a7f]/g, Gujarati: /[\u0a80-\u0aff]/g, Tamil: /[\u0b80-\u0bff]/g, Telugu: /[\u0c00-\u0c7f]/g,
-  Thai: /[\u0e00-\u0e7f]/g, Burmese: /[\u1000-\u109f]/g, Khmer: /[\u1780-\u17ff]/g, Amharic: /[\u1200-\u137f]/g,
-};
-
-/**
- * True when a reply isn't in the learner's script: characters from Chinese,
- * Japanese or Korean in another language's reply, or, for a language with a
- * script of its own, a reply mostly in another one. Pure.
- */
-export function mixesScripts(text, languageName = null) {
-  const t = String(text || '');
-  if (!CJK_LANGUAGES.has(languageName) && CJK_SCRIPT.test(t)) return true;
-  const own = SCRIPTS[languageName];
-  if (!own) return false;
-  const letters = (t.replace(/\[[^\]]*\]/g, '').match(/\p{L}/gu) || []).length;
-  return letters > 20 && (t.match(own) || []).length < letters * 0.5;
-}
-
-/** The coach's addendum when its reply mixed in another language. */
-export const SCRIPT_ADDENDUM = `## One language (from plato, not the learner)
-
-Your reply wasn't all in the learner's language: it was in another one, or mixed in words or characters from another. Write the same reply again, entirely in the learner's language (English, unless the context gives \`learnerLanguage\`). Keep your usual voice, length, and tags.`;
-
-// Links and codes in an author's coach directive, which the coach must pass
-// on exactly. It sometimes doesn't: "https:// comunidad.example.org/join" for
-// https://community.example.org/join (agent evaluations H1).
-const URL_IN = /https?:\/\/[^\s<>()[\]"'“”‘’]+/gi;
-const CODE_IN = /\b[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)+\b/g;
-const trimUrl = (u) => u.replace(/[.,;:!?*_]+$/, '');
-function editDistance(a, b) {
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [i];
-    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    prev = cur;
-  }
-  return prev[b.length];
-}
-const pathOf = (u) => { try { return new URL(u).pathname.replace(/\/$/, ''); } catch { return null; } };
-
-/**
- * The reply with the directive's links and codes restored where it wrote a
- * near-miss: a link with the same path a few characters off (or a space
- * after "https://"), a code with a space or dash changed. A different link
- * (another path) is left alone. Pure.
- */
-export function withDirectiveLiterals(text, directive) {
-  if (!text || !directive) return text;
-  const urls = [...new Set((String(directive).match(URL_IN) || []).map(trimUrl))];
-  const codes = [...new Set(String(directive).match(CODE_IN) || [])].filter((c) => /\d/.test(c) && /[A-Z]/.test(c));
-  let out = String(text);
-  if (urls.length) {
-    out = out.replace(/https?:\/\/\s+(?=\S)/gi, (m) => m.replace(/\s+/g, ''));
-    out = out.replace(URL_IN, (m) => {
-      const found = trimUrl(m);
-      const tail = m.slice(found.length);
-      if (urls.includes(found)) return m;
-      const near = urls.find((u) => pathOf(u) != null && pathOf(u) === pathOf(found) && editDistance(found.toLowerCase(), u.toLowerCase()) <= Math.max(3, Math.floor(u.length * 0.25)));
-      return near ? near + tail : m;
-    });
-  }
-  for (const c of codes) {
-    const loose = new RegExp(`\\b${c.split(/[-_]/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\-_–—]?')}\\b`, 'gi');
-    out = out.replace(loose, c);
-  }
-  return out;
-}
-
 // A sentence telling the learner an objective is met: "That's Objective 2
 // met", "This closes Objective 4", "Objective 1 ✅".
 const MET_WORDS = /\b(?:met|meets|shown|demonstrated|done|complete[ds]?|covered|achieved|closes?|closed|nailed|hit|checked off|fully)\b|✅/i;
@@ -834,14 +755,6 @@ export const COPY_NOTE = '[plato answered this turn, not the coach: the learner�
 export function forCoach(messages) {
   return (messages || []).map((m) => (m.role === 'assistant' && typeof m.content === 'string' && m.content.length < 400 && isCopyReply(m.content) ? { ...m, content: COPY_NOTE } : m));
 }
-
-/** The coach's addendum when it called the learner's own words its wording. */
-export const OWN_WORDS_ADDENDUM = `## Their own words (from plato, not the learner)
-
-plato checked the learner's latest message: it's their own words, not your wording sent back. Write your reply again:
-- Respond to what they actually said, specifically, in your usual voice.
-- Then one question toward the next step. One question mark in the whole reply.
-- Don't say it's your wording or ask them to say it again. Then your tags.`;
 
 /** True when plato's fixed replies are built in for this language (others are translated by the coach). */
 export const hasFixedReplies = (languageName) => !languageName || !!FIXED_REPLIES[languageName];
