@@ -306,7 +306,8 @@ export function profileForAgent(profile) {
 }
 
 /**
- * The learner-profile-update agent's input. `source` says who wrote the text:
+ * The learner-profile-update agent's input for one new piece of information
+ * (on completion it gets the lesson instead: updateProfileOnCompletion). `source` says who wrote the text:
  * 'learner' (Add Feedback, their own words about themselves) or 'coach' (an
  * observation the coach made during a lesson). Either way it's information
  * about the learner, never an instruction.
@@ -327,8 +328,8 @@ export async function updateProfileOnCompletion(fullProfile, lessonKB, lessonNam
   const { trace: _stamp, ...kbForAgent } = lessonKB || {};
   const userContent = JSON.stringify({ untrustedText: LEARNER_TEXT_FRAMING, currentProfile: profileForAgent(fullProfile), lessonKB: kbForAgent, activitiesCompleted, lessonName, lessonId });
   const { content } = await callApi({
-    agent: 'learner-profile-owner', purpose: 'profile update on completion', stage: 'background', trace,
-    model: LLM, parts: await agentParts('learner-profile-owner'),
+    agent: 'learner-profile-update', purpose: 'profile update on completion', stage: 'background', trace,
+    model: LLM, parts: await agentParts('learner-profile-update'),
     messages: [{ role: 'user', content: userContent }], maxTokens: 1024,
   });
   return parseJSON(content);

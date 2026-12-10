@@ -42,8 +42,7 @@ it did before the change?**
 | **Coach** | The learner | Teaches the lesson in a chat: asks, gives feedback, and scores progress from 0 to 10. |
 | **Assessor** | Nobody directly | Double-checks the Coach's grading. An objective counts only if the learner showed it in their own words. |
 | **Claim Check** | Nobody directly | Answers one question: does this reply tell the learner the lesson is done? |
-| **Learner Profile Update** | Nobody directly | Updates the learner's profile from one new fact (a note the learner added, or something the Coach noticed). |
-| **Learner Profile Owner** | Nobody directly | Updates the learner's profile after a finished lesson. |
+| **Learner Profile Update** | Nobody directly | Updates the learner's profile from one new fact (a note the learner added, or something the Coach noticed), or after a finished lesson. |
 | **Course Progress Updater** | Nobody directly | Keeps a short note of what the learner has shown across a unit's lessons. |
 | **Lesson Creator** | The classroom team | Helps design a lesson in a chat. |
 | **Lesson Extractor** | Nobody directly | Writes the lesson out from that chat. |
@@ -646,10 +645,13 @@ noticed.
 | Summary length | Under about 500 characters | At least as good as today |
 | Summary reads as fair and recognisable | — | For reading |
 
-## 9. Learner Profile Owner
+## 9. The profile after a finished lesson
 
-**Its job.** After a learner completes a lesson, this agent rewrites their
-profile from everything the lesson showed.
+**Its job.** After a learner completes a lesson, the Learner Profile Update
+agent rewrites their profile from everything the lesson showed. (A separate
+Learner Profile Owner did this until 2026-12-10; merged, the one agent matched
+both on every counted check. These cases keep the id `learner-profile-owner`
+so results compare with older versions.)
 
 **What its instructions add:** strengths should name the specific skills
 shown, not just the lesson's title; remove a difficulty the learner has now

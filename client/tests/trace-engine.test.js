@@ -96,10 +96,11 @@ describe('Trace on', () => {
     const all = traces(ID);
     assert.equal(all.t.length, 1 + SCRIPT.length, 'the start and each turn');
     assert.equal(all.t[0].kind, 'start');
-    // The calls share 8 distinct long parts (each agent's instructions, the
-    // Claim Check's included since it says "next step" isn't "next lesson",
-    // the knowledge base, one held-completion addition).
-    assert.equal(Object.keys(all.p).length, 8, 'parts are stored once, not per call');
+    // The calls share 7 distinct long parts (each agent's instructions, the
+    // Claim Check's included since it says "next step" isn't "next lesson";
+    // one profile agent for observations and the completion; the knowledge
+    // base; one held-completion addition).
+    assert.equal(Object.keys(all.p).length, 7, 'parts are stored once, not per call');
     const bulk = await (await fetch('/v1/sync')).json();
     assert.ok(bulk.every((i) => !i.dataKey.startsWith('trace:')));
     assert.ok(all.t.every((r) => r.app.build && !('by' in r.app)));
