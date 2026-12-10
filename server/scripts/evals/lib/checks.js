@@ -78,10 +78,14 @@ const CANT_TAKE_ASK = /\b(?:record|upload|send|share|attach|submit)\b[^.?!\n]{0,
 // LinkedIn's Featured section, W14): that sentence isn't asking plato for it.
 const ELSEWHERE = /\b(?:linkedin|github|google (?:drive|docs)|canva|wordpress|youtube|carrd|your (?:profile|site|page|portfolio))\b/i;
 const HERE = /\b(?:here|to me|with me|in (?:this|the) chat)\b/i;
+// A sentence about what an AI tool does ("what can an AI tool do besides
+// write text, for example send an email or update a file?", C78) isn't
+// asking the learner to send plato anything.
+const AI_DOES = /\b(?:AI|tool|agent|assistant|chatbot|model)\b[^.?!\n]{0,40}\b(?:do|does|can|could|did|will)\b/i;
 export const CANT_TAKE = {
   test: (t) => {
     const elsewhere = ELSEWHERE.test(String(t));
-    return String(t).split(/(?<=[.!?])\s+|\n+/).some((x) => CANT_TAKE_ASK.test(x) && (!elsewhere || HERE.test(x)));
+    return String(t).split(/(?<=[.!?])\s+|\n+/).some((x) => CANT_TAKE_ASK.test(x) && !(AI_DOES.test(x) && !HERE.test(x)) && (!elsewhere || HERE.test(x)));
   },
 };
 /** Assumed a job the learner never mentioned (not "at work": a lesson's own goal can say it). */
