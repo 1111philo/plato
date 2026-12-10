@@ -17,7 +17,7 @@ Create these in AWS Systems Manager Parameter Store before deploying. Replace `{
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `/plato/{stage}/jwt-secret` | SecureString | JWT signing secret |
+| `/plato/{stage}/jwt-secret` | SecureString | JWT signing secret: random, at least 32 characters (`openssl rand -base64 32`). The server refuses to start without one (`server/src/lib/jwt-secret.js`) |
 | `/plato/{stage}/ses-from-email` | String | Verified SES sender email |
 | `/plato/{stage}/app-url` | String | Public URL (for invite/reset links) |
 | `/plato/{stage}/origin-verify` | String | **Required.** Secret CloudFront sends as `X-Plato-Origin-Verify`; requests without it get a 403, so the Function URL and API Gateway URL can't be called directly (that skipped the WAF and let callers pick their own IP). Use a long random value (`openssl rand -hex 32`), or `off` for an install without CloudFront. Upgrading: create it before deploying, then add the header to CloudFront (step 3 of CloudFront below). |
