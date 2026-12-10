@@ -162,8 +162,9 @@ describe('recorded steps and rules', () => {
       for (const m of f.text.matchAll(/(?:\btrace\??\.step|\bnote|\bstep)\('([A-Za-z]+)'/g)) used.add(m[1]);
     }
     used.delete('initializing'); // lesson-start progress callback, not a trace step
-    // Steps of the removed Lesson Owner: no longer recorded, still described for older traces.
-    for (const old of ['planned', 'validation']) used.add(old);
+    // Steps no longer recorded, still described for older traces: the removed
+    // Lesson Owner's, and the rewrites that never fired on Haiku.
+    for (const old of ['planned', 'validation', 'ownWordsRewrite', 'scriptCheck', 'scriptGuard', 'literals']) used.add(old);
     assert.deepEqual([...used].sort(), Object.keys(STEPS).sort());
     for (const s of Object.values(STEPS)) assert.ok(s.title && s.means && SOURCES[s.source]);
   });

@@ -159,6 +159,10 @@ For production deployment to AWS — SAM setup, CI/CD from a private fork, custo
 
 **plato** is designed to be fully usable with screen readers (VoiceOver, NVDA, JAWS) and keyboard-only navigation. The AI chat follows the [MITRE Chatbot Accessibility Playbook](https://mitre.github.io/chatbot-accessibility-playbook/) and [Orange accessibility guidelines](https://a11y-guidelines.orange.com/en/articles/chatbot/): silent-by-default chat log, controlled announcements for new messages, keyboard navigation between messages (`Alt+ArrowUp`/`Alt+ArrowDown`), and `Cmd/Ctrl+Enter` to send. Implementation details live in [CLAUDE.md](CLAUDE.md).
 
+## Security
+
+How **plato** handles sign-in, permissions, AI requests and data, how changes are tested, and its known limitations: [docs/SECURITY_AND_TESTING.md](docs/SECURITY_AND_TESTING.md). **plato** is provided without warranty (see the license). To report a vulnerability, use the repository's **Security** tab → **Report a vulnerability**, not a public issue.
+
 ## Contributing
 
 Plugins live in `plugins/` and have a lighter review bar — see [docs/plugins/AUTHORING.md](docs/plugins/AUTHORING.md). Core changes (anything outside `plugins/`) follow [CONTRIBUTING.md](CONTRIBUTING.md). The `main` branch is protected — all changes require a pull request.

@@ -29,6 +29,8 @@ export const COVERAGE = [
   // An agent's own instructions. The Coach runs with the Assessor and Claim
   // Check behind it, so their instructions change the Coach's results too.
   [/^client\/prompts\/(coach|assessor|claim-check)\.md$/, ['coach', 'assessor', 'claim-check']],
+  // One profile agent since 2026-12-10; its completion cases are still 'learner-profile-owner'.
+  [/^client\/prompts\/learner-profile-(update|owner)\.md$/, PROFILE],
   [/^client\/prompts\/([a-z-]+)\.md$/, (m) => (AGENTS.includes(m[1]) ? [m[1]] : [])],
   [/^client\/js\/(promptAssembly|orchestrator|language|agentHeader)\.js$/, 'all'],
   [/^client\/src\/lib\/constants\.js$/, 'all'],

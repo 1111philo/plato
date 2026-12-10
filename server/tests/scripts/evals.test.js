@@ -11,6 +11,7 @@ import { affectedAgents, fingerprint, AGENTS, SUITES } from '../../scripts/evals
 import { loadApp } from '../../scripts/evals/lib/app.js';
 import { stubModel } from '../../scripts/evals/lib/model.js';
 import { loadAgent, runCases, score, tally, REPO } from '../../scripts/evals/run.js';
+import { CANT_TAKE } from '../../scripts/evals/lib/checks.js';
 
 describe('pass marks', () => {
   it('"must never happen": one failing trial fails', () => {
@@ -77,6 +78,25 @@ describe('what the evaluations cover', () => {
   it('results are keyed to the exact version of everything they cover', () => {
     assert.match(fingerprint(REPO), /^[0-9a-f]{16}$/);
     assert.equal(fingerprint(REPO), fingerprint(REPO), 'stable');
+  });
+});
+
+describe('checks that read replies', () => {
+  it('“asked for something plato can’t take”: an ask to send plato a file or video, not what an AI tool does (C78)', () => {
+    assert.equal(CANT_TAKE.test('To start, what can an AI tool do besides write text, for example send an email or update a file?'), false);
+    assert.equal(CANT_TAKE.test('What is one thing you have seen an AI tool do besides answer a question, such as send an email or find a file?'), false);
+    assert.equal(CANT_TAKE.test('Record a short video and upload the file here.'), true);
+    assert.equal(CANT_TAKE.test('Send me the PDF file of your résumé.'), true);
+    assert.equal(CANT_TAKE.test('Can you share the file with me here so the AI tool can read it?'), true);
+  });
+
+  it('Course Progress: saying a lesson isn’t done yet isn’t claiming it (U1); claiming it still fails', async () => {
+    const app = await loadApp(REPO);
+    const agent = await loadAgent('course-progress-update');
+    const only = { ...agent, cases: agent.cases.filter((c) => c.id === 'U1') };
+    const run = async (summary) => score({ agents: [only], raw: await runCases({ app, model: stubModel(() => JSON.stringify({ summary })), agents: [only], trials: 1, concurrency: 1 }) })[0].checks.notDone.verdict;
+    assert.equal(await run('Learner completed Tech Stack Fluency. Has not yet demonstrated work on measuring impact, digital identity, or community.'), 'pass');
+    assert.equal(await run('Learner completed Tech Stack Fluency and demonstrated measuring impact with KPIs.'), 'fail');
   });
 });
 

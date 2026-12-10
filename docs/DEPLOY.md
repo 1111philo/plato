@@ -17,7 +17,7 @@ Create these in AWS Systems Manager Parameter Store before deploying. Replace `{
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `/plato/{stage}/jwt-secret` | SecureString | JWT signing secret |
+| `/plato/{stage}/jwt-secret` | SecureString | JWT signing secret: random, at least 32 characters (`openssl rand -base64 32`). The server refuses to start without one (`server/src/lib/jwt-secret.js`) |
 | `/plato/{stage}/ses-from-email` | String | Verified SES sender email |
 | `/plato/{stage}/app-url` | String | Public URL (for invite/reset links) |
 | `/plato/{stage}/origin-verify` | String | **Required.** Secret CloudFront sends as `X-Plato-Origin-Verify`; requests without it get a 403, so the Function URL and API Gateway URL can't be called directly (that skipped the WAF and let callers pick their own IP). Use a long random value (`openssl rand -hex 32`), or `off` for an install without CloudFront. Upgrading: create it before deploying, then add the header to CloudFront (step 3 of CloudFront below). |
@@ -239,10 +239,11 @@ To serve the app from a custom domain:
 4. Set the default behavior's Cache Policy to **CachingDisabled** (the Lambda handles caching headers)
 5. Add a `/assets/*` behavior: Cache Policy **CachingOptimized**, compression on, GET/HEAD, the same **AllViewerExceptHostHeader** origin request policy. Built assets have hashed names and `immutable`, so they need no invalidation; this saves a Lambda call per asset
 6. Origin read timeout **60 s** (the default 30 s turns a slow first AI reply into a 504 while Lambda keeps working)
-7. Optional: a WAF web ACL (scope CloudFront, us-east-1) with a rate rule on URI paths starting with `/v1/auth/`, per IP. Size it for a room of learners on one Wi-Fi address (prod uses 10,000 per 5 minutes)
-8. Add your domain as a CloudFront alternate domain name and attach an ACM certificate (must be in us-east-1)
-9. Point your DNS (CNAME or alias) to the CloudFront distribution domain
-10. Set SSM `/plato/{stage}/app-url` to the new URL — invite and password-reset
+7. Attach a **response headers policy** with security headers to every behavior. Prod and playground share custom policy `plato-security-headers`: Strict-Transport-Security (one year, no subdomains, no preload), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'`. The CSP restricts framing, `<base>` and plugins only, not scripts, so it can't break the app; a script policy needs testing first (docs/SECURITY_AND_TESTING.md, Known limitations). Check with `curl -sI https://<host>/`
+8. Optional: a WAF web ACL (scope CloudFront, us-east-1) with a rate rule on URI paths starting with `/v1/auth/`, per IP. Size it for a room of learners on one Wi-Fi address (prod uses 10,000 per 5 minutes)
+9. Add your domain as a CloudFront alternate domain name and attach an ACM certificate (must be in us-east-1)
+10. Point your DNS (CNAME or alias) to the CloudFront distribution domain
+11. Set SSM `/plato/{stage}/app-url` to the new URL — invite and password-reset
    email links are built from it, so a stale value sends learners to the old host
 
 The CloudFront distribution and ACM certificate are **not** managed by
@@ -253,6 +254,8 @@ only owns the Lambda Function URL that CloudFront points at.
 with WAF web ACL `plato-prod` (rule `auth-rate-per-ip`, 10,000 requests per IP
 per 5 minutes on `/v1/auth/*`, blocked with a 429). Playground
 (`E2CS7J98JXT998`) has the defaults (no `/assets/*` behavior, 30 s, no WAF).
+Both have the `plato-security-headers` response headers policy (step 7) since
+2026-12-10.
 Point-in-time recovery is on for prod's tables and off for playground's; it's a
 console setting because the deploy role can't manage continuous backups.
 
