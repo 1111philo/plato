@@ -19,12 +19,12 @@ this page says so. [DEPLOY.md](DEPLOY.md) describes one way to deploy it.
 
 ## Contents
 
-1. [How plato is built](#1-how-plato-is-built)
+1. [How **plato** is built](#1-how-plato-is-built)
 2. [Sign-in and sessions](#2-sign-in-and-sessions)
 3. [Single sign-on](#3-single-sign-on)
 4. [Roles and permissions](#4-roles-and-permissions)
 5. [Network edge](#5-network-edge)
-6. [Requests plato makes to other sites](#6-requests-plato-makes-to-other-sites)
+6. [Requests **plato** makes to other sites](#6-requests-plato-makes-to-other-sites)
 7. [AI controls](#7-ai-controls)
 8. [Data handling](#8-data-handling)
 9. [Secrets and configuration](#9-secrets-and-configuration)
@@ -37,7 +37,7 @@ this page says so. [DEPLOY.md](DEPLOY.md) describes one way to deploy it.
 16. [Known limitations](#16-known-limitations)
 17. [Reporting a vulnerability](#17-reporting-a-vulnerability)
 
-## 1. How plato is built
+## 1. How **plato** is built
 
 - **Client:** a React single-page app (`client/`).
 - **Server:** Node.js with Hono (`server/`), deployed as two AWS Lambda functions
@@ -144,7 +144,7 @@ Background: [ARCHITECTURE.md, "Roles and permissions"](ARCHITECTURE.md#roles--pe
 - HTTP security response headers. The reference deployment adds them with a
   CloudFront response headers policy (DEPLOY.md, CloudFront step 7).
 
-## 6. Requests plato makes to other sites
+## 6. Requests **plato** makes to other sites
 
 - **Attached web pages:** a learner can attach a page to a message, and the server
   fetches it (`POST /v1/links/fetch`). `server/src/lib/url-guard.js` defends
