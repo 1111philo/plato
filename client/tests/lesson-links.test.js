@@ -34,7 +34,7 @@ describe('buildUserParts', () => {
     assert.equal(parts.length, 2);
     assert.deepEqual(parts[0], { type: 'text', text: 'look at this' });
     assert.equal(parts[1].type, 'text');
-    assert.match(parts[1].text, /\[REFERENCE CONTEXT — Learner attached a web page for your review\]/);
+    assert.match(parts[1].text, /\[REFERENCE CONTEXT — The learner shared this web page; plato opened it\]/);
     assert.match(parts[1].text, /Page: Great Post/);
     assert.match(parts[1].text, /URL: https:\/\/example\.com\/post/);
     assert.match(parts[1].text, /The body of the article\./);
@@ -49,7 +49,7 @@ describe('buildUserParts', () => {
   it('orders blocks text → links → images', () => {
     const parts = buildUserParts('hi', [PNG], [{ url: 'https://x.io', title: 'X', text: 'words' }]);
     assert.deepEqual(parts.map((p) => p.type), ['text', 'text', 'image']);
-    assert.match(parts[1].text, /\[REFERENCE CONTEXT — Learner attached a web page for your review\]/);
+    assert.match(parts[1].text, /\[REFERENCE CONTEXT — The learner shared this web page; plato opened it\]/);
     assert.equal(parts[2].source.media_type, 'image/png');
   });
 

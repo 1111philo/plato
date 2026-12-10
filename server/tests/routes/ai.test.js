@@ -33,7 +33,7 @@ describe('POST /v1/ai/messages', () => {
 
   it('proxies valid request and returns response', async () => {
     aiProvider.invoke = async (model, body) => {
-      assert.equal(model, 'qwen3-vl-235b');
+      assert.equal(model, 'claude-haiku-5-5');
       assert.equal(body.max_tokens, 512);
       assert.equal(body.system, 'You are helpful.');
       assert.equal(body.messages.length, 1);
@@ -45,7 +45,7 @@ describe('POST /v1/ai/messages', () => {
     const app = new Hono();
     app.route('/', ai);
     const res = await authedReq(app, 'POST', '/v1/ai/messages', {
-      model: 'qwen3-vl-235b',
+      model: 'claude-haiku-5-5',
       max_tokens: 512,
       system: 'You are helpful.',
       messages: [{ role: 'user', content: 'Hi' }],
@@ -64,7 +64,7 @@ describe('POST /v1/ai/messages', () => {
     try {
       const app = new Hono();
       app.route('/', ai);
-      const res = await authedReq(app, 'POST', '/v1/ai/messages', { model: 'qwen3-vl-235b', messages: [{ role: 'user', content: 'Hi' }] });
+      const res = await authedReq(app, 'POST', '/v1/ai/messages', { model: 'claude-haiku-5-5', messages: [{ role: 'user', content: 'Hi' }] });
       assert.equal(res.status, 429);
       const data = await res.json();
       assert.equal(data.code, 'throttled');
@@ -103,7 +103,7 @@ describe('POST /v1/ai/messages', () => {
     const app = new Hono();
     app.route('/', ai);
     const res = await authedReq(app, 'POST', '/v1/ai/messages', {
-      model: 'qwen3-vl-235b',
+      model: 'claude-haiku-5-5',
     });
     assert.equal(res.status, 400);
     assert.equal((await res.json()).error, 'messages array is required');
@@ -113,7 +113,7 @@ describe('POST /v1/ai/messages', () => {
     const app = new Hono();
     app.route('/', ai);
     const res = await unauthReq(app, 'POST', '/v1/ai/messages', {
-      model: 'qwen3-vl-235b',
+      model: 'claude-haiku-5-5',
       messages: [{ role: 'user', content: 'Hi' }],
     });
     assert.equal(res.status, 401);
@@ -123,7 +123,7 @@ describe('POST /v1/ai/messages', () => {
     const app = new Hono();
     app.route('/', ai);
     const res = await authedReq(app, 'POST', '/v1/ai/messages', {
-      model: 'qwen3-vl-235b',
+      model: 'claude-haiku-5-5',
       messages: [{ role: 'user', content: '' }],
     });
     assert.equal(res.status, 400);
@@ -134,7 +134,7 @@ describe('POST /v1/ai/messages', () => {
     const app = new Hono();
     app.route('/', ai);
     const res = await authedReq(app, 'POST', '/v1/ai/messages', {
-      model: 'qwen3-vl-235b',
+      model: 'claude-haiku-5-5',
       messages: [{ role: 'user', content: [] }],
     });
     assert.equal(res.status, 400);
@@ -150,7 +150,7 @@ describe('POST /v1/ai/messages', () => {
     const app = new Hono();
     app.route('/', ai);
     await authedReq(app, 'POST', '/v1/ai/messages', {
-      model: 'qwen3-vl-235b',
+      model: 'claude-haiku-5-5',
       messages: [{ role: 'user', content: 'Hi' }],
     });
     assert.equal(receivedBody.system, undefined);
@@ -163,7 +163,7 @@ describe('POST /v1/ai/messages', () => {
   // converse.test.js.
   it('streams Converse-translated events as Anthropic SSE', async () => {
     aiProvider.invokeStream = async function* (model, body) {
-      assert.equal(model, 'qwen3-vl-235b');
+      assert.equal(model, 'claude-haiku-5-5');
       assert.equal(body.system, 'You are a coach.');
       for (const event of [
         { messageStart: { role: 'assistant' } },
@@ -179,7 +179,7 @@ describe('POST /v1/ai/messages', () => {
     const app = new Hono();
     app.route('/', ai);
     const res = await authedReq(app, 'POST', '/v1/ai/messages', {
-      model: 'qwen3-vl-235b',
+      model: 'claude-haiku-5-5',
       system: 'You are a coach.',
       messages: [{ role: 'user', content: 'Hi' }],
       stream: true,
@@ -210,7 +210,7 @@ describe('POST /v1/ai/messages', () => {
     const app = new Hono();
     app.route('/', ai);
     const res = await authedReq(app, 'POST', '/v1/ai/messages', {
-      model: 'qwen3-vl-235b',
+      model: 'claude-haiku-5-5',
       messages: [{ role: 'user', content: 'Hi' }],
     });
 
@@ -224,7 +224,7 @@ describe('POST /v1/ai/messages', () => {
 // A Trace request (docs/ARCHITECTURE.md "Trace mode") also gets what only the
 // server knows. Without `trace: true` nothing changes.
 describe('POST /v1/ai/messages with trace: true', () => {
-  const REQ = { model: 'qwen3-vl-235b', max_tokens: 512, messages: [{ role: 'user', content: 'Hi' }] };
+  const REQ = { model: 'claude-haiku-5-5', max_tokens: 512, messages: [{ role: 'user', content: 'Hi' }] };
   const app = () => { const a = new Hono(); a.route('/', ai); return a; };
   const sse = async (res) => (await res.text()).split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6));
   let saved;

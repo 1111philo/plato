@@ -38,7 +38,7 @@ Answers one question, yes or no: does this reply tell the learner the lesson is 
 Talks with the learner: teaches, asks questions, and reports how far along they are.
 
 - **Runs:** At the start of a lesson and on every message.
-- **Is given:** the classroom’s program knowledge base; the list of lessons; the lesson (exemplar, objectives, author’s coach directive); the learner’s profile summary; this lesson’s notes and progress; the last 40 messages; this message’s images and attached pages.
+- **Is given:** the classroom’s program knowledge base; the list of lessons; the lesson (exemplar, objectives, author’s coach directive); the learner’s profile summary; this lesson’s notes and progress; the last 40 messages; this message’s images and the pages **plato** opened from its links.
 - **Returns:** the reply the learner reads; a progress score from 0 to 10; notes about the learner’s work; which objectives it believes are met; sometimes an observation for the learner’s profile.
 
 ### Course Progress Updater (`course-progress-update`)
@@ -97,14 +97,6 @@ Writes the lesson itself from the editing conversation.
 - **Is given:** the editing conversation.
 - **Returns:** the lesson: name, description, exemplar, objectives, optional coach directive.
 
-### Lesson Owner (`lesson-owner`)
-
-Sets up this learner’s copy of the lesson: restates each objective with what would count as evidence.
-
-- **Runs:** Once, when the lesson starts.
-- **Is given:** the lesson as the author wrote it; the learner’s profile summary.
-- **Returns:** the objectives and evidence the Coach and the Assessor use; a copy of the exemplar; a starting note on where the learner is.
-
 ## What an agent’s instructions are made of
 
 | Part | Written by | What it is |
@@ -123,9 +115,9 @@ Sets up this learner’s copy of the lesson: restates each objective with what w
 | Your first name (`learnerName`) | A person | Your account. |
 | Lesson name (`lessonName`) | A person | The lesson, as its author wrote it. |
 | Lesson description (`lessonDescription`) | A person | The lesson, as its author wrote it. |
-| What finished work looks like (`exemplar`) | The AI model | The Lesson Owner’s copy of the author’s exemplar, made when the lesson started. |
+| What finished work looks like (`exemplar`) | A person | The lesson’s exemplar, as its author wrote it. |
 | Lesson status (`lessonStatus`) | **plato**’s code | Active, or completed. |
-| Objectives and what counts as evidence (`objectives`) | The AI model | The Lesson Owner’s version of the author’s objectives, made when the lesson started. |
+| Objectives (`objectives`) | A person | The lesson’s objectives, as its author wrote them. |
 | Objectives checked off so far (`objectivesMet`) | **plato**’s code | Kept by **plato**’s code; an objective stays checked off once it is. |
 | The coach’s notes on your work (`insights`) | The AI model | Written by the coach on earlier messages in this lesson. |
 | Your profile summary (`learnerProfile`) | The AI model | Written by the Learner Profile Update from earlier lessons and your own notes. |
@@ -171,6 +163,7 @@ The model suggests; **plato**’s code decides what is recorded. These apply wha
 | `VOICE_WORDS` | A quoted sample of 3 or more words written as the learner (“I…”, “my…”) that the learner didn’t write counts as writing their answer for them too. | `client/src/lib/assessment.js` |
 | `STARTER_WORDS` | A starter with a blank or that trails off (“Because I believe…”, “It mattered to me because ___”) and is under 8 words isn’t an answer written for the learner, and neither is the learner’s own idea echoed back in mostly their words. | `client/src/lib/assessment.js` |
 | `EXAMPLE_WORDS` | When the learner asks for an example, the coach’s example stays, even written as “I”, if it’s 40 words or fewer. Sent back word for word, **plato** says it’s its own wording; lightly reworded, the grading check still counts only the learner’s own words. Examples the coach gives unasked are cut. | `client/src/lib/assessment.js` |
+| `PAGE_CHARS` | The grading check reads up to 3000 characters of each web page **plato** opened from a link the learner pasted, to see whether the page shows what an objective about it asks for. | `client/src/lib/assessment.js` |
 | `REPEAT_WORDS` | A message of 5 or more words that is mostly the coach’s own wording is answered by **plato**’s code, asking for the learner’s own words. | `client/src/lib/assessment.js` |
 | `COPY_WORDS` | A quote of 8 or more words that the coach wrote first doesn’t count as the learner’s. | `client/src/lib/assessment.js` |
 | `COPIED_SHARE` | Nor does a quote mostly in the coach’s wording: when more than 50% of its three-word phrases appeared first in the coach’s messages (its sentences joined up, or sent back with a word swapped). The coach polishing the learner’s own words still counts as theirs. | `client/src/lib/assessment.js` |
@@ -181,7 +174,7 @@ The model suggests; **plato**’s code decides what is recorded. These apply wha
 
 With Trace on for a conversation, each exchange of it is recorded step by step. The Trace shows the steps grouped in these stages, in this order:
 
-1. **plato set up the lesson.** Once, when a lesson starts: the lesson as written, the Lesson Owner’s version of it, and anything plugins added.
+1. **plato set up the lesson.** Once, when a lesson starts: the lesson as written, the record **plato** keeps of it, and anything plugins added.
 2. **You sent.** What you wrote or did, exactly as **plato** received it.
 3. **plato prepared and sent the request.** **plato**’s code gathers the conversation so far and what it knows about you and the lesson, then sends it to the AI model.
 4. **The AI model answered.** The request to the model, its raw reply, and what **plato** read from it.
@@ -192,8 +185,9 @@ With Trace on for a conversation, each exchange of it is recorded step by step. 
 | Step | Stage | Decided by | Meaning |
 |---|---|---|---|
 | The lesson (`lesson`) | **plato** set up the lesson | A person | The lesson as its author wrote it, and when it was last edited. |
-| The Lesson Owner’s setup (`planned`) | **plato** set up the lesson | The AI model | The Lesson Owner, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the Assessor use this version, not the author’s wording. |
-| **plato** checked the Lesson Owner’s setup (`validation`) | **plato** set up the lesson | **plato**’s code | **plato**’s code checked the setup had everything the coach and the Assessor need (the exact list is shown). If not, it asked once more and used the second answer. |
+| The lesson record (`lessonRecord`) | **plato** set up the lesson | **plato**’s code | **plato**’s code copies the author’s objectives and exemplar, word for word, into this learner’s lesson record. The coach and the Assessor work from it. |
+| The Lesson Owner’s setup (`planned`) | **plato** set up the lesson | The AI model | Traces recorded before the Lesson Owner was removed: the Lesson Owner, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the Assessor use this version, not the author’s wording. |
+| **plato** checked the Lesson Owner’s setup (`validation`) | **plato** set up the lesson | **plato**’s code | Traces recorded before the Lesson Owner was removed: **plato**’s code checked the setup had everything the coach and the Assessor need. If not, it asked once more and used the second answer. |
 | Extra context from plugins (`plugins`) | **plato** set up the lesson | **plato**’s code | Plugins the classroom has turned on can add background for the coach when a lesson starts. Each plugin’s own work is listed with it: the AI calls it made, the outside requests it sent, and its notes. |
 | What you sent (`input`) | You sent | A person | Your message, with any images and attached web pages. |
 | Where the lesson stood (`state`) | **plato** prepared and sent the request | **plato**’s code | The progress and objectives on record before this message. |
@@ -265,8 +259,8 @@ A code and the lesson’s id. Never conversation text.
 
 | Service | Role | Used | What it is sent |
 |---|---|---|---|
-| Amazon Bedrock | Runs the AI model. | always | Each AI call: the agent’s instructions, the context **plato** assembled, the recent conversation, and this message’s images and attached page text. Amazon does not use prompts or replies to train models. |
-| Qwen3-VL 235B | The AI model behind every agent. | always | Reached through Amazon Bedrock. Open source (Apache-2.0 licence), made by Alibaba Cloud’s Qwen team, run by Amazon. |
+| Amazon Bedrock | Runs the AI model. | always | Each AI call: the agent’s instructions, the context **plato** assembled, the recent conversation, and this message’s images and the text of pages **plato** opened from its links. Received in us-east-2 and processed in a US AWS region (us-east-1, us-east-2 or us-west-2). Amazon does not use prompts or replies to train models. |
+| Claude Haiku 5.5 | The AI model behind every agent. | always | Reached through Amazon Bedrock. Made by Anthropic and run by Amazon; Anthropic doesn’t receive the prompts or replies. Not open source: no truly open model on Amazon Bedrock meets **plato**’s bar yet. |
 | Amazon DynamoDB | **plato**’s database. | always | Accounts, lessons, conversations, images, profiles, and traces. |
 | AWS Lambda and API Gateway | Run **plato**’s server code. | always | Every request to **plato** passes through them. |
 | Amazon CloudFront and AWS WAF | Deliver the app and screen incoming traffic. | always | Every request to **plato** passes through them. |

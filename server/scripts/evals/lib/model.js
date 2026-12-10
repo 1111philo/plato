@@ -7,7 +7,7 @@
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
 import { toConverseRequest, fromConverseResponse } from '../../../src/lib/converse.js';
 
-export const MODEL_ID = 'qwen.qwen3-vl-235b-a22b';
+export const MODEL_ID = 'us.anthropic.claude-haiku-5-5';
 
 /**
  * `call({ system, messages, maxTokens, temperature })` → reply text. Counts

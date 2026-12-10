@@ -325,7 +325,7 @@ describe('WordPress Info, traced', () => {
 
   it('untraced, and on a host without `ctx.trace`, it runs as it always did', async () => {
     const calls = fakeWorld();
-    const result = await wordpressInfo.hooks.lessonStarted({ userId, lessonId: 'blocks', lesson: LESSON, lessonKB: {} }, { ai, LLM: 'qwen3-vl-235b' });
+    const result = await wordpressInfo.hooks.lessonStarted({ userId, lessonId: 'blocks', lesson: LESSON, lessonKB: {} }, { ai, LLM: 'claude-haiku-5-5' });
     assert.equal(result.context, SYNTHESIS.context);
     assert.equal(result.sources.length, 2);
     assert.ok(!('trace' in result));

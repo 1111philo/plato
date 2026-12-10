@@ -64,12 +64,35 @@ function toConverseBlock(block) {
 }
 
 /**
+ * Claude 5.x models reject sampling settings (`temperature` is "deprecated
+ * for this model"): plato's grading check asked for 0, and every such call
+ * failed until it was left out (model comparison, 2026-12-06).
+ */
+export const rejectsSampling = (modelId) => /anthropic\.claude-[a-z]+-5/.test(String(modelId));
+/**
+ * Models whose Bedrock prompt cache plato uses: the system prompt (the agent's
+ * instructions, the program knowledge base and the lesson list) is the same on
+ * every call to an agent, and 80–93% of input was read from cache in the
+ * evaluations (Claude only; Qwen has no prompt cache on Bedrock).
+ */
+export const cachesPrompt = (modelId) => /anthropic\.claude/.test(String(modelId));
+/**
+ * Claude 5.x reasons before it answers, and Bedrock counts the reasoning
+ * against `maxTokens`. plato's limits were set for the visible reply (the
+ * Claim Check asks for 5 tokens), so on Haiku 5.5 a short limit left nothing
+ * to read: an empty yes/no, a cut-off profile (agent evaluations, 2026-12-07).
+ * The reasoning gets this much room on top of the reply's limit.
+ */
+export const REASONING_ROOM = 4096;
+export const reasonsFirst = (modelId) => /anthropic\.claude-[a-z]+-5/.test(String(modelId));
+
+/**
  * Translate an Anthropic-shaped request body into Converse command input.
  *
  * @param {string} modelId  Bedrock model ID (already resolved).
  * @param {object} body     `{ max_tokens, system?, messages }`.
  */
-export function toConverseRequest(modelId, body) {
+export function toConverseRequest(modelId, body, { reasoning = false } = {}) {
   const { max_tokens: maxTokens, system, messages, temperature, stop_sequences: stopSequences } = body;
 
   const input = {
@@ -81,8 +104,8 @@ export function toConverseRequest(modelId, body) {
         : [{ text: msg.content }],
     })),
     inferenceConfig: {
-      maxTokens: maxTokens || 1024,
-      ...(temperature != null ? { temperature } : {}),
+      maxTokens: (maxTokens || 1024) + (reasonsFirst(modelId) ? REASONING_ROOM : 0),
+      ...(temperature != null && !rejectsSampling(modelId) ? { temperature } : {}),
       ...(stopSequences ? { stopSequences } : {}),
     },
   };
@@ -90,9 +113,31 @@ export function toConverseRequest(modelId, body) {
   // plato always sends `system` as a plain string; Converse wants blocks.
   if (system) {
     input.system = typeof system === 'string' ? [{ text: system }] : system;
+    if (cachesPrompt(modelId)) input.system = [...input.system, { cachePoint: { type: 'default' } }];
+  }
+
+  // Claude 5.x leaves its reasoning out of the reply unless asked for a
+  // summary. Only a Trace request asks: the summary costs output tokens and
+  // can delay the first visible text.
+  if (reasoning && reasonsFirst(modelId)) {
+    input.additionalModelRequestFields = { thinking: { type: 'adaptive', display: 'summarized' } };
   }
 
   return input;
+}
+
+/**
+ * Converse usage in the Anthropic shape. With a prompt cache, `inputTokens`
+ * counts only the uncached input; what was read from or written to the cache
+ * is reported beside it, under the Anthropic names.
+ */
+function toUsage(u) {
+  return {
+    input_tokens: u?.inputTokens ?? 0,
+    output_tokens: u?.outputTokens ?? 0,
+    ...(u?.cacheReadInputTokens ? { cache_read_input_tokens: u.cacheReadInputTokens } : {}),
+    ...(u?.cacheWriteInputTokens ? { cache_creation_input_tokens: u.cacheWriteInputTokens } : {}),
+  };
 }
 
 /** The text of a reasoning block or delta, in either shape Converse uses. */
@@ -120,10 +165,7 @@ export function fromConverseResponse(response, { reasoning = false } = {}) {
     // text, and reasoning traces are not part of that contract.
     content: [{ type: 'text', text }],
     stop_reason: STOP_REASONS[response?.stopReason] || response?.stopReason || null,
-    usage: {
-      input_tokens: response?.usage?.inputTokens ?? 0,
-      output_tokens: response?.usage?.outputTokens ?? 0,
-    },
+    usage: toUsage(response?.usage),
     ...(thought ? { reasoning: thought } : {}),
   };
 }
@@ -171,10 +213,7 @@ export function fromConverseStreamEvent(event, { reasoning = false } = {}) {
   if (event.metadata) {
     return {
       type: 'message_stop',
-      usage: {
-        input_tokens: event.metadata.usage?.inputTokens ?? 0,
-        output_tokens: event.metadata.usage?.outputTokens ?? 0,
-      },
+      usage: toUsage(event.metadata.usage),
     };
   }
 

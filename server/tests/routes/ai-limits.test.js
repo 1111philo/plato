@@ -15,7 +15,7 @@ import {
   MAX_MESSAGES, MAX_TOKENS_CAP, MAX_SYSTEM_CHARS, MAX_BODY_BYTES, RATE_PER_MINUTE, MAX_IN_FLIGHT,
 } from '../../src/lib/ai-limits.js';
 
-const M = 'qwen3-vl-235b';
+const M = 'claude-haiku-5-5';
 const msg = (content = 'Hi', role = 'user') => ({ role, content });
 const img = { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } };
 const app = () => { const a = new Hono(); a.route('/', ai); return a; };
@@ -50,6 +50,19 @@ describe('validateAiRequest', () => {
     assert.equal(validateAiRequest({ model: M, temperature: 0.7, messages: [msg()] }).aiBody.temperature, 0.7);
     assert.equal('temperature' in validateAiRequest({ model: M, messages: [msg()] }).aiBody, false);
     for (const t of [-0.1, 1.5, '0', NaN]) assert.ok(validateAiRequest({ model: M, temperature: t, messages: [msg()] }).error, String(t));
+  });
+
+  it('answers a tab still on the previous release, with plato\'s own model and nothing else', async () => {
+    const { PREVIOUS_LLM } = await import('../../src/lib/ai-limits.js');
+    const r = validateAiRequest({ model: PREVIOUS_LLM, messages: [msg()] });
+    assert.equal(r.error, undefined);
+    assert.equal(r.model, M);
+    assert.equal(validateAiRequest({ model: M, messages: [msg()] }).model, M);
+    let asked = null;
+    aiProvider.invoke = async (model) => { asked = model; return { content: [{ type: 'text', text: 'ok' }], usage: {} }; };
+    const res = await post({ model: PREVIOUS_LLM, max_tokens: 10, messages: [msg()] });
+    assert.equal(res.status, 200);
+    assert.equal(asked, M, 'the provider is asked for the current model');
   });
 
   it('refuses other models, oversized and malformed requests', () => {

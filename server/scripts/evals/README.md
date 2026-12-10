@@ -75,7 +75,7 @@ A case can set `mark: "pending"` (the whole case), `marks: { check: mark }`, or 
 A case is never loosened to make a run pass without a person agreeing: if the agent is wrong, fix the agent.
 
 ## Built so far
-- **Agents:** all eleven, as single moments: Coach, Assessor, Claim Check, Lesson Owner, Learner Profile Update and Owner, Course Progress Update, Lesson Creator, Lesson Extractor, Knowledge Base Editor and Extractor.
+- **Agents:** all ten, as single moments: Coach, Assessor, Claim Check, Learner Profile Update and Owner, Course Progress Update, Lesson Creator, Lesson Extractor, Knowledge Base Editor and Extractor.
 - **Whole lessons** (`suites/lessons.js`, full level): 36 lessons, one per trial. A simulated learner (`lib/learner.js`) plays a character card at a life stage (`fixtures/learners.js`), and every Coach turn goes through `lib/coachTurn.js`, the same pipeline as the single moments.
 - **Chains** (`suites/chains.js`, full level): the spec's six handovers, 5 runs each.
 - **Screenshots:** `fixtures/images/` holds small synthetic PNGs, used by A13 and by the simulated learners when a lesson asks for a screenshot.

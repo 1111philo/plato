@@ -11,7 +11,7 @@ us-east-2, 2026-11-06); re-check the ones marked *check* before each event.
 | Resource | Limit | Needed for 900 learners |
 |---|---|---|
 | Lambda account concurrency | 50,000 (30-day peak used: 105) | a few hundred |
-| Bedrock, `qwen.qwen3-vl-235b-a22b` | 10,000 requests/min, 100M tokens/min | ~1,800 req/min, ~7M tokens/min (estimate) |
+| Bedrock, `us.anthropic.claude-haiku-5-5` (cross-region) | 10M tokens/min (no separate request limit listed) | ~1,800 req/min, **~7M tokens/min (estimate, made for Qwen; Haiku reasons first, so likely more)**. That's 70%+ of the quota: before an event, measure the tokens per turn on Haiku and ask AWS for a quota increase if needed (Service Quotas → Bedrock → "Cross-region model inference tokens per minute for Anthropic Claude Haiku 5.5"). Qwen3-VL had 10,000 requests/min and 100M tokens/min. |
 | SES | production access, 50,000/day, 14/s | invites and notifications only |
 | DynamoDB | on-demand tables; **per-partition** limit 3,000 RCU/s | the `_system` partition (lessons, prompts, settings) is the hot spot; see "Known limits" |
 

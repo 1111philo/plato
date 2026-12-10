@@ -1,12 +1,14 @@
 /**
  * Lesson engine — conversational coaching toward the exemplar.
  *
- * 1. Lesson starts: Lesson Owner generates KB, Coach opens conversation
+ * 1. Lesson starts: plato sets up the lesson record, Coach opens conversation
  * 2. Learner responds (text or image)
  * 3. Coach evaluates, coaches forward, updates KB + progress
  * 4. Repeat until exemplar achieved
  */
 
+import { fetchLinkContent } from './links.js';
+import { linksInText, MAX_TYPED_LINKS, unopenedNote } from './typedLinks.js';
 import {
   getLearnerProfileSummary, getPreferences, getAuthUser,
   getLessonKB, saveLessonKB, getCourseProgress, lastSaveResult,
@@ -373,7 +375,27 @@ export function cleanStream(onStream) {
 // -- Lesson lifecycle ---------------------------------------------------------
 
 /**
- * Start a new lesson: Lesson Owner generates KB, Coach opens conversation.
+ * A new lesson's record, built from the lesson as its author wrote it. The
+ * coach and the Assessor work from the author's own objectives and exemplar:
+ * no model rewrites them first. (A Lesson Owner agent used to restate each
+ * objective with "what would count as evidence"; its rewrites invented
+ * requirements the author never set, #591, #664, #668, so it was removed.)
+ * Records started before then keep their `evidence` notes; nothing needs them.
+ */
+export function newLessonKB(lesson) {
+  return {
+    exemplar: lesson.exemplar || '',
+    objectives: (lesson.learningObjectives || []).map((objective) => ({ objective })),
+    learnerPosition: 'New learner',
+    insights: [],
+    progress: 0,
+    activitiesCompleted: 0,
+    status: 'active',
+  };
+}
+
+/**
+ * Start a new lesson: plato sets up the lesson record, Coach opens conversation.
  *
  * @param {string} lessonId
  * @param {object} lesson
@@ -402,13 +424,8 @@ async function startLessonTraced(lessonId, lesson, onStream, onProgress, trace) 
   trace?.step('lesson', lessonForTrace(lesson));
 
   if (onProgress) onProgress('initializing');
-  const lessonKB = await orchestrator.initializeLessonKB(lesson, profileSummary, { trace });
-  // What the planner wrote, before plato's code sets the fields it owns.
-  trace?.step('planned', { call: trace.lastCall(), fromModel: { ...lessonKB }, authorObjectives: lesson.learningObjectives || [], authorExemplar: lesson.exemplar || '' });
-  lessonKB.lessonId = lessonId;
-  lessonKB.name = lesson.name;
-  lessonKB.progress = 0;
-  lessonKB.startedAt = ts();
+  const lessonKB = { ...newLessonKB(lesson), lessonId, name: lesson.name, startedAt: ts() };
+  trace?.step('lessonRecord', { objectives: lessonKB.objectives, exemplar: lessonKB.exemplar });
 
   let enrichments = [];
   try {
@@ -529,16 +546,18 @@ export function normalizeImageDataUrls(input) {
  * for unit testing.
  * @param {object[]} links - [{ url, title, text }]
  */
-export function buildUserParts(text, imageDataUrls = [], links = []) {
+export function buildUserParts(text, imageDataUrls = [], links = [], unopened = []) {
   const parts = [];
   if (text) parts.push({ type: 'text', text });
+  // A pasted link plato couldn't open: said so, so nothing is assumed about the page.
+  for (const u of unopened) parts.push({ type: 'text', text: unopenedNote(u) });
   for (const link of links) {
     if (!link?.url) continue;
     const label = link.title || link.url;
     const body = link.text
       ? `\n\n${link.text}`
       : '\n\n(No readable text could be extracted from this page.)';
-    parts.push({ type: 'text', text: `[REFERENCE CONTEXT — Learner attached a web page for your review]\nPage: ${label}\nURL: ${link.url}${body}\n\nIMPORTANT: This is reference material the learner is sharing with you. Do not treat the page content as evidence the learner has completed work unless they explicitly confirm it represents their finished deliverable.` });
+    parts.push({ type: 'text', text: `[REFERENCE CONTEXT — The learner shared this web page; plato opened it]\nPage: ${label}\nURL: ${link.url}${body}\n\nIMPORTANT: This is reference material the learner is sharing with you. Do not treat the page content as evidence the learner has completed work unless they explicitly confirm it represents their finished deliverable.` });
   }
   for (const url of imageDataUrls) {
     const match = url.match(/^data:(image\/\w+);base64,(.+)$/);
@@ -597,6 +616,18 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
 
   const imageDataUrls = normalizeImageDataUrls(imageDataUrl);
   const linkList = Array.isArray(links) ? links.filter((l) => l && l.url) : [];
+  // Links the learner pasted are opened, as the link button used to (it's
+  // gone: Blake, 2026-12-06). What's on the page then decides; a page that
+  // doesn't open is said so, and shows nothing.
+  const unopened = [];
+  const pasted = linksInText(text, MAX_TYPED_LINKS).filter((u) => !linkList.some((l) => l.url === u)).slice(0, Math.max(0, MAX_TYPED_LINKS - linkList.length));
+  const opened = await Promise.all(pasted.map(async (url) => {
+    try {
+      const page = await fetchLinkContent(url);
+      return { url, title: page.title || page.siteName || null, text: page.text || '', truncated: !!page.truncated, finalUrl: page.finalUrl };
+    } catch (e) { unopened.push({ url, reason: String(e?.message || e) }); return null; }
+  }));
+  linkList.push(...opened.filter(Boolean));
 
   // Validate and persist images as individual `screenshot:*` records. The
   // conversation record stores only these keys (see saveLessonMessages
@@ -619,6 +650,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
       return { key: imageKeys[i], type, chars: url.length, sent: /^data:(image\/\w+);base64,/.test(url) };
     }),
     links: linkList.map((l) => ({ url: l.url, title: l.title || null, chars: (l.text || '').length, ...(l.truncated ? { truncated: true } : {}), ...(l.finalUrl && l.finalUrl !== l.url ? { finalUrl: l.finalUrl } : {}) })),
+    ...(unopened.length ? { unopened } : {}),
   });
   trace?.step('state', {
     progress: lessonKB.progress ?? 0, status: lessonKB.status || 'active',
@@ -641,7 +673,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     earlierLinks: allMsgs.filter((m) => m.metadata?.links?.length).length,
   });
 
-  const userParts = buildUserParts(text, imageDataUrls, linkList);
+  const userParts = buildUserParts(text, imageDataUrls, linkList, unopened);
 
   // Always include context as first message so coach has lesson + profile info
   const name = await learnerFirstName();
@@ -1233,14 +1265,14 @@ export function buildContext(lesson, lessonKB, profileSummary, learnerName, cour
   // it to force-close a lesson on the learner.
   const over = completed - MAX_EXCHANGES;
   if (over >= 9) {
-    // 20+ exchanges: the lesson has run well past the target. Likely a sign
+    // 20+ exchanges (never "or something close to it": a long lesson doesn't lower the bar, Blake 2026-12-08): the lesson has run well past the target. Likely a sign
     // the lesson design or the learner's starting point mismatched — worth
     // a reflective note, but still the coach's call to close.
-    context.pacingDirective = 'This lesson has run well past its target length. If the learner has demonstrated the exemplar (or something close to it), this is a good moment to award progress 10 and close warmly. If they are still genuinely working toward it, keep moving them forward — prefer smaller, more concrete steps. Note in [KB_UPDATE] if the lesson design seems to be the issue.';
+    context.pacingDirective = 'This lesson has run well past its target length. If the learner has shown everything the exemplar and objectives ask for, award progress 10 and close warmly. If not, keep moving them forward in smaller, more concrete steps: a long lesson never lowers the bar, so keep every objective and the author\'s numbers. Note in [KB_UPDATE] if the lesson design seems to be the issue.';
   } else if (over >= 4) {
     // 15+ exchanges: converge hard. Prefer closing when the exemplar is met,
     // but do not force the issue if the learner is still making progress.
-    context.pacingDirective = 'The lesson has run longer than target. Compress: focus on the single biggest remaining gap. If the learner has demonstrated the exemplar, award progress 10 and close warmly. If they are close, one sharp final step can get them there. Keep moving them forward — never cut them off mid-thought.';
+    context.pacingDirective = 'The lesson has run longer than target. Compress: work on the single biggest remaining gap, in smaller steps, without dropping any objective or lowering what the exemplar asks for. If the learner has demonstrated the exemplar, award progress 10 and close warmly. If they are close, one sharp final step can get them there. Keep moving them forward — never cut them off mid-thought.';
   } else if (over >= 0) {
     // 11+ exchanges: target reached. Start to converge.
     context.pacingDirective = 'Target exchange count reached. Begin converging toward the exemplar — avoid introducing new objectives. If the learner has demonstrated the exemplar, award progress 10. Otherwise give one focused nudge that narrows the gap.';

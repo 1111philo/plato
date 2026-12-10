@@ -249,7 +249,7 @@ plugins/wordpress-info/
 
 - **Agent prompts** — Phase 1 loads via `fs.readFile`; Phase 3's `agent` capability will formalize prompt upsertion to sync-data
 - **Structured output** — Agents are instructed to return JSON; parsing happens in the hook handler (no native structured-output tool yet)
-- **Timing** — Enrichment runs after Lesson Owner KB init but before Coach starts; total lesson-start latency must stay reasonable (~3-5s)
+- **Timing** — Enrichment runs after the lesson record is set up but before Coach starts; total lesson-start latency must stay reasonable (~3-5s)
 - **Resume** — Enrichment is cached on `lessonKB.enrichments`; never re-runs on resume (learner sees same artifacts every time)
 
 See `plugins/wordpress-info/CLAUDE.md` for the full deep-dive.

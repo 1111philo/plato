@@ -113,13 +113,21 @@ Resources:
               Resource: '*'
         - Statement:
             # plato's one model only (CLAUDE.md: `LLM` in ai-provider.js),
-            # invoked by its bare model id, so no other model on this shared
-            # account can be reached through plato.
+            # named exactly, so no other model on this shared account can be
+            # reached through plato.
             - Effect: Allow
               Action:
                 - bedrock:InvokeModel
                 - bedrock:InvokeModelWithResponseStream
-              Resource: !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/qwen.qwen3-vl-235b-a22b"
+              # Claude Haiku 5.5 (plato's model since 2026-12-07) through the US
+              # cross-region inference profile: the profile here, and the model
+              # in each region it can route to. Qwen stays for a rollback.
+              Resource:
+                - !Sub "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-5-5"
+                - "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-5-5"
+                - "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-5-5"
+                - "arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-haiku-5-5"
+                - !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/qwen.qwen3-vl-235b-a22b"
         - Statement:
             # FilterLogEvents supports per-group resource scoping.
             - Effect: Allow
@@ -210,13 +218,21 @@ Resources:
               Resource: '*'
         - Statement:
             # plato's one model only (CLAUDE.md: `LLM` in ai-provider.js),
-            # invoked by its bare model id, so no other model on this shared
-            # account can be reached through plato.
+            # named exactly, so no other model on this shared account can be
+            # reached through plato.
             - Effect: Allow
               Action:
                 - bedrock:InvokeModel
                 - bedrock:InvokeModelWithResponseStream
-              Resource: !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/qwen.qwen3-vl-235b-a22b"
+              # Claude Haiku 5.5 (plato's model since 2026-12-07) through the US
+              # cross-region inference profile: the profile here, and the model
+              # in each region it can route to. Qwen stays for a rollback.
+              Resource:
+                - !Sub "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-5-5"
+                - "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-5-5"
+                - "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-5-5"
+                - "arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-haiku-5-5"
+                - !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/qwen.qwen3-vl-235b-a22b"
         - Statement:
             # FilterLogEvents supports per-group resource scoping.
             - Effect: Allow

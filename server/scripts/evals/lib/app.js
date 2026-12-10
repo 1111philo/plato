@@ -23,7 +23,7 @@ const tryImport = async (path) => (existsSync(path) ? import(pathToFileURL(path)
 /** Everything an agent module needs from one version of plato. */
 export async function loadApp(root) {
   const c = (p) => join(root, 'client', p);
-  const [engine, assessment, orchestrator, assembly, language, validators, work, creation, markdown, notes, profiles, lessonOwner, authoring] = await Promise.all([
+  const [engine, assessment, orchestrator, assembly, language, validators, work, creation, markdown, notes, profiles, lessonOwner, authoring, typedLinks] = await Promise.all([
     tryImport(c('src/lib/lessonEngine.js')),
     tryImport(c('src/lib/assessment.js')),
     tryImport(c('js/orchestrator.js')),
@@ -37,6 +37,7 @@ export async function loadApp(root) {
     tryImport(c('src/lib/profileQueue.js')),
     tryImport(c('js/lessonOwner.js')),
     tryImport(c('src/lib/authoringEngine.js')),
+    tryImport(c('src/lib/typedLinks.js')),
   ]);
   const prompt = (id) => {
     const p = c(`prompts/${id}.md`);
@@ -67,5 +68,13 @@ export async function loadApp(root) {
     if (assembly.assembleSystemPrompt) return assembly.assembleSystemPrompt({ prompt: text, kb, kbNote, catalog, addendum, languageDirective: directive });
     return [text, kb && `\n\n---\n\n## Program Knowledge Base\n\n${kb}`, catalog && `\n\n---\n\n## Lessons in This Classroom\n\n${catalog}`, addendum && `\n\n---\n\n${addendum}`, directive].filter(Boolean).join('');
   };
-  return { root, languageFor, engine, assessment, orchestrator, assembly, language, validators, work, creation, markdown, notes, profiles, lessonOwner, authoring, prompt, system };
+  // The model this version runs on: its own `LLM`, resolved through its own
+  // MODEL_MAP (server/src/lib/ai-provider.js), so main's baseline runs on
+  // main's model and the candidate on its own (Haiku 5.5 replaced Qwen on
+  // playground, 2026-12-07). Read as text: importing it would create a client.
+  const providerSrc = (() => { const f = join(root, 'server/src/lib/ai-provider.js'); return existsSync(f) ? readFileSync(f, 'utf8') : ''; })();
+  const llm = (providerSrc.match(/export const LLM = '([^']+)'/) || [])[1];
+  const mapped = llm && (providerSrc.match(new RegExp(String.raw`'${llm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}':\s*'([^']+)'`)) || [])[1];
+  const modelId = mapped || llm || null;
+  return { root, modelId, languageFor, engine, assessment, orchestrator, assembly, language, validators, work, creation, markdown, notes, profiles, lessonOwner, authoring, typedLinks, prompt, system };
 }

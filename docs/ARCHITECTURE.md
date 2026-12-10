@@ -128,8 +128,8 @@ tolerate unmigrated data.
 
 ## AI agents
 
-Eleven agents, one per prompt file in `client/prompts/`, all on one open source
-model on Bedrock (see [AI provider & model choice](#ai-provider--model-choice)).
+Ten agents, one per prompt file in `client/prompts/`, all on one model on
+Bedrock, Claude Haiku 5.5 (see [AI provider & model choice](#ai-provider--model-choice)).
 **What each one reads, when it runs and what it returns is in
 [HOW_IT_WORKS.md](HOW_IT_WORKS.md)**, generated from
 `client/src/lib/transparency.js`; `client/tests/transparency.test.js` fails if
@@ -176,6 +176,36 @@ language directive). What follows is only what the code can't tell you.
 - **Catalogs.** The coach sees the lessons the learner can see; the lesson
   creator and KB editor see all of them, private ones tagged `[PRIVATE]`. The KB
   is edited only through the KB editor agent.
+
+### Starting a lesson: the author's words, no Lesson Owner
+
+A new lesson's record (`lessonKB`) is built in code by `newLessonKB`
+(`client/src/lib/lessonEngine.js`): the author's objectives as
+`[{ objective }]` and exemplar, word for word, `learnerPosition: 'New
+learner'`, empty insights, progress 0. The coach and the Assessor grade against
+the objectives exactly as the author wrote them.
+
+Until #672, a **Lesson Owner** agent wrote this record: it restated each
+objective with an `evidence` note ("what would count") and wrote a starting
+note from the learner's profile, and its output was validated and retried
+(`validateLessonKB`). Each of its rewrites was a place for a requirement the
+author never set to slip in: the Assessor took its examples as rules (#591, so
+it stopped reading them), its starting note planned lessons around the
+learner's background (#664), and it turned "several" into "at least five"
+(#668). A comparison of 80 simulated whole lessons with and without it
+([AGENT_EVALS §7](AGENT_EVALS.md#7-the-lesson-record-no-agent-since-672)) found
+no difference larger than noise, so it went: a lesson opens one model call
+sooner and the author's words reach the grader unchanged.
+
+- **No migration.** The record keeps every field it had, so the release being
+  upgraded from reads it unchanged. Lessons started earlier keep their
+  `evidence` notes; the coach reads them as before and nothing needs them. The
+  stored `_system:prompt:lesson-owner` is left in place (seeding never deletes)
+  so a rollback still finds its prompt.
+- **Plugins** see the new shape on `lessonStarted` (API 1.7.1). None of the
+  bundled ones read `evidence` or `learnerPosition`.
+- **Trace.** A new start records `lessonRecord`; the old `planned` and
+  `validation` steps still render for traces recorded before.
 
 ### Learner language (#240)
 
@@ -224,12 +254,48 @@ system prompt except the two whose output only **plato** reads (`assessor`,
 **plato** runs **one model for all eleven agents** — no per-agent routing. It is
 declared once as `LLM` in `server/src/lib/ai-provider.js`, mirrored in
 `client/js/api.js`, and injected into plugins as `ctx.LLM`. Bedrock is the only
-backend, in production and in local dev; the direct Anthropic API provider was
-removed when **plato** moved to open weights.
+backend, in production and in local dev, and every model goes through the
+Converse API (`converse.js`).
 
-Current model: **`qwen.qwen3-vl-235b-a22b`** (Qwen3-VL 235B A22B, Apache-2.0).
+Current model: **Claude Haiku 5.5** (`us.anthropic.claude-haiku-5-5`, Bedrock's
+US cross-region inference profile), since 2026-12-07.
 
-### Why this model
+### Why Claude Haiku 5.5 (since 2026-12-07)
+
+On **plato**'s own evaluations, with the cases made fair to any model, Haiku 5.5:
+- graded at least as well as Qwen3-VL (6% wrong verdicts vs 8%);
+- gave away fewer answers (4% vs 10%);
+- never completed a lesson that should stay open;
+- cost about a seventh as much per test case, with its prompt cache.
+
+It leaves complete lessons open more often (40% vs 20% of 15). **The open source
+requirement was relaxed for it, not dropped.** No truly open model (weights,
+data and code) is on Bedrock, Qwen4 isn't there, and of the open-weight
+OSI-licensed image models there, Qwen3-VL was the best and Haiku beats it.
+Numbers, prices, quotas and revisit triggers:
+[`docs/MODEL_SELECTION.md`](MODEL_SELECTION.md#december-2026-claude-haiku-55-and-the-open-source-rule).
+
+What it needs in code:
+- **No sampling settings.** Claude 5.x rejects `temperature`, and `converse.js`
+  leaves it out (`rejectsSampling`); the grading check's 0 used to fail every call.
+- **A prompt cache point after the system prompt** (`cachesPrompt`). 80–93% of
+  input reads from cache.
+- **Reasoning.** Haiku reasons by default. Converse returns the reasoning in its
+  own blocks, which `converse.js` drops (the Data Trace shows them), so the
+  visible text keeps **plato**'s literal tags. They never went missing in the
+  evaluations.
+- **IAM** for the Haiku 5.5 US profile and the model in us-east-1, us-east-2 and
+  us-west-2. Requests go to Bedrock in us-east-2, which may process them in any
+  of those regions; that's not a UIC requirement. Metrics are recorded in
+  us-east-2 under `ModelId` `us.anthropic.claude-haiku-5-5`, which is what the
+  Bedrock alarms watch (`docs/DEPLOY.md`).
+
+### Why Qwen3-VL (2026-07-28 to 2026-12-07)
+
+The reasoning that chose the open source model, kept for when an open model is
+next evaluated. Two points have changed since: the region (point 1) isn't a UIC
+requirement, and a reasoning model is fine through Converse (point 3), as Haiku
+5.5 shows.
 
 Selected against the models available on Bedrock in us-east-2 by applying four
 constraints in the following order — the fourth is what ultimately decides it:
@@ -293,10 +359,9 @@ reliably detects learner *regression*. Given a retraction from `progress: 8`,
 Gemma scored 4/2/2 (appropriate), Haiku 5/6/4, Qwen3-VL 7/5/5, Llama 4 7/7/7.
 That's a `coach.md` prompt weakness, independent of which model runs behind it.
 
-Any replacement model must clear all five bars above — including the license one.
-Anthropic model IDs stay in `MODEL_MAP`, so falling back to Claude is a one-line
-`LLM` change, with the same open-source caveat as Llama 4 (more so — Haiku is
-proprietary). Full evaluation, tables, and rejected candidates:
+Since 2026-12-07 the license bar is relaxed, not dropped: prefer an
+OSI-licensed open model the moment one clears **plato**'s evaluations.
+`qwen3-vl-235b` stays in `MODEL_MAP`, so rolling back is a one-line `LLM` change. Full evaluation, tables, and rejected candidates:
 [`docs/MODEL_SELECTION.md`](MODEL_SELECTION.md).
 
 ### Why the Converse API
@@ -337,42 +402,45 @@ is pure functions with no AWS SDK dependency, it's unit-tested without network
 access (`server/tests/lib/converse.test.js`).
 
 Converse authorizes under the same `bedrock:InvokeModel` /
-`bedrock:InvokeModelWithResponseStream` IAM actions, so `template.yaml` needed no
-change.
+`bedrock:InvokeModelWithResponseStream` IAM actions. Since 2026-12-07 every
+model goes through Converse, Claude included: the legacy InvokeModel path for
+Anthropic models was removed with the switch to Haiku 5.5, which was only ever
+measured through Converse.
 
-### No prompt caching
+### Prompt caching (Claude only)
 
-Prompt caching is **Claude-exclusive on Bedrock**. Verified: Haiku 4.5 accepts
-`cachePoint`, while Qwen3, Kimi K2.5, DeepSeek v3.2, GLM 5, and gpt-oss-120b all
-hard-error with `AccessDeniedException: You invoked an unsupported model or your
-request did not allow prompt caching`. Do not add cache-point plumbing while
-**plato** runs a non-Anthropic model — it cannot work. (For the record, Claude's
-minimum cacheable prefix is 4096 tokens, and `coach.md` alone is ~3,685 — below
-the floor, where Bedrock silently no-ops rather than erroring.)
+Prompt caching is **Claude-only on Bedrock**. Verified: Claude accepts a
+`cachePoint`, while Qwen3, Kimi K2.5, DeepSeek v3.2, GLM 5 and gpt-oss-120b all
+hard-error (`AccessDeniedException: … your request did not allow prompt
+caching`). `converse.js` adds a cache point after the system prompt for Claude
+models only (`cachesPrompt`). The system prompt (an agent's instructions, the
+program knowledge base and the lesson list) is the same on every call to an
+agent, so 80–93% of Haiku 5.5's input read from cache in the evaluations.
 
 ### Cost
 
-Qwen3-VL is **~2.2× cheaper** than Haiku 4.5: $0.53/$2.66 per 1M input/output
-tokens versus $1.00/$5.00. At measured token counts that's ~$0.040 per
-16-exchange lesson versus ~$0.088. Note that Haiku 4.5 is absent from the AWS
-Pricing API, so its rate is the Anthropic first-party price used as a proxy,
-while Qwen3-VL's is real us-east-2 on-demand.
+Per test case in the evaluations (thousandths of a dollar, us-east-2 standard
+prices, 2026-12-06):
+- **Haiku 5.5:** 0.5 with the cache, 1.1 without. Its prices are $0.11 / $0.55
+  per million input / output tokens, and $0.011 for cached input.
+- **Qwen3-VL:** 3.5, at $0.53 / $2.66, with no cache.
+- **Sonnet 5.5:** 7.7.
 
-**Latency is the trade, not cost.** Measured on the real `coach.md` payload,
-Qwen3-VL's time-to-first-token is roughly 2–6 s against Haiku's ~1.3–3.8 s, and
-it is less consistent — one observed outlier hit 47 s TTFT. Streaming hides some
-of this, and `BEDROCK_TIMEOUT_MS` (115 s) still bounds the worst case, but the
-tail is real and worth watching in the log-watch alarm.
+Haiku reasons before answering, so it produces more output tokens per call, but
+its prices more than make up for it. A Coach turn took 4.6 s typical on Haiku,
+against 4.3 s on Qwen. Watch the stream function's duration alarm after a switch.
 
 ### The AI proxy's limits (#451 scale review)
+
+**A tab still on the previous release.** A learner with **plato** open during a deploy keeps running the old code until they reload, and it asks for the old model by name. `validateAiRequest` accepts `PREVIOUS_LLM`, the model before `LLM`, and answers it with `LLM` (`checked.model`); nothing else maps, so no other model is reachable. Before this, the Haiku switch would have shown every mid-lesson learner "Unknown model" until they reloaded (found in the #662 upgrade rehearsal: prod's client against the release server). **On every model switch, set `PREVIOUS_LLM` to the outgoing `LLM`.**
 
 `POST /v1/ai/messages` is open to every signed-in user, so it is not a general
 Bedrock gateway (`server/src/lib/ai-limits.js`):
 - **Only `LLM`.** The route returns 400 for any other `model`, and
   `ai-provider.js` refuses anything else too (`resolveModel`), so no request
-  can reach another model on the account. (The Lambda role's IAM policy is
-  still `bedrock:InvokeModel*` on `*`; scoping it to the Qwen ARN is a
-  template change for the stack owner.)
+  can reach another model on the account. The Lambda roles' IAM policy names
+  exactly the Haiku 5.5 US profile, the Haiku model in the three US regions it
+  routes to, and Qwen (kept for a rollback).
 - **Sized to **plato**'s agents, with headroom:** `max_tokens` 1–4096 (KB
   extraction asks for 4096), ≤ 60 messages (a coach turn is ~43; its tag
   repair adds 2), ≤ 4 images per message and 8 per request, a system prompt
@@ -490,14 +558,28 @@ is its own `screenshot:<key>` record, and the message stores only
 
 ## Link attachments
 
-A learner attaches a web page to a coach message via a link button in
-`ComposeBar` (next to the image button). Fetching + extraction happen
-**server-side** — the browser can't fetch cross-origin pages (CORS), and
-server-side is where the SSRF defense must live.
+A learner shares a web page by **pasting its link into a lesson message**.
+The lesson engine (`sendMessage`) finds the addresses (`linksInText`,
+`client/src/lib/typedLinks.js`, up to `MAX_TYPED_LINKS` = 3) and opens each one
+before the coach is called. There was a link button in `ComposeBar` until
+2026-12-06; Blake removed it ("it's fine to paste the link"), because learners
+pasted links without noticing it and a pasted link counted for nothing.
+Fetching + extraction happen **server-side**: the browser can't fetch
+cross-origin pages (CORS), and server-side is where the SSRF defense must live.
 
+- **What decides:** what's on the page. A page that opened reaches the coach as
+  reference context, and the grading check reads it (up to `PAGE_CHARS`) between
+  `[a web page plato opened: <address>]` and `[end of the page]`. It counts as the
+  learner's work only for an objective about a page or site they made or
+  published. A page that didn't open (broken, private, behind a sign-in)
+  reaches both as **plato**'s note (`unopenedNote`, "[**plato** could not open a link…"):
+  the coach says so and asks them to check it or send a screenshot, and nothing
+  depending on that page is checked off. A web address on its own never counts
+  (`ONLY_URL`).
 - **Endpoint:** `POST /v1/links/fetch` (`server/src/routes/links.js`, buffered
-  API function); `client/src/lib/links.js`'s `fetchLinkContent` calls it on
-  attach so the chip shows the real title immediately.
+  API function); `client/src/lib/links.js`'s `fetchLinkContent` calls it for
+  each pasted link. The pages that opened show as chips under the message
+  (`metadata.links`).
 - **Extraction** (`server/src/lib/link-extractor.js`): `fetchUrlContent` does a
   plain fetch, `extractReadable` runs `@mozilla/readability` over a `linkedom`
   DOM and converts the cleaned HTML to block-preserving text (Readability's
@@ -519,8 +601,8 @@ server-side is where the SSRF defense must live.
   undici dispatcher).
 - **Link text is untrusted, user-controlled content.** It's whatever the linked
   page says, so it can contain prompt-injection attempts ("ignore previous
-  instructions…"). It's framed to the coach as `[REFERENCE CONTEXT — Learner
-  attached a web page for your review]` with an explicit trailing instruction
+  instructions…"). It's framed to the coach as `[REFERENCE CONTEXT — The learner
+  shared this web page; **plato** opened it]` with an explicit trailing instruction
   that this is reference material, not evidence of completion unless the learner
   confirms it. Claude is generally robust to injection, but treat page content
   as untrusted — don't add code paths that act on it as instructions.
@@ -594,6 +676,15 @@ here (the audit log, View as User).
 
 **It is off by default and a strict no-op when off.** A request without
 `trace: true` gets byte-identical responses, and no record is written.
+
+**The model's reasoning and the prompt cache (Haiku 5.5, 2026-12-07).** Claude
+5.x leaves its reasoning out unless asked, so only a Trace request asks Bedrock
+for a summary (`thinking.display: 'summarized'`, `converse.js`); that costs
+output tokens and can delay the first text, which is why other requests don't.
+Usage carries the cache counts under the Anthropic names
+(`cache_read_input_tokens`, `cache_creation_input_tokens`), and Trace adds them
+to `input_tokens` (`inputTokens`, `traceView.js`): with the cache on,
+`input_tokens` alone is only the uncached part, often under 5% of the input.
 
 ### Records
 Traces are the caller's own sync-data, never part of `messages:` (which has a
@@ -1031,7 +1122,7 @@ host filters out nulls — only non-null returns are stored.
 ### UI components
 
 - **LessonLoadingView** (`client/src/components/chat/LessonLoadingView.jsx`) —
-  stepped progress UI showing: (1) Initializing lesson (Lesson Owner), (2) Enriching
+  stepped progress UI showing: (1) Setting up the lesson (the lesson record, built in code), (2) Enriching
   lesson (plugins — only shown when active), (3) Starting conversation (Coach).
   The enrichment step expands to show per-plugin progress when multiple plugins
   are active. Includes `role="status"` and `aria-live="polite"` for screen reader
@@ -1397,7 +1488,7 @@ learner can use part of **plato**, not a subject:
 | Lesson (fixed id, file in `client/prompts/lessons/`) | The learner shows they can |
 |---|---|
 | **Welcome to plato** (`getting-started`, `getting-started.md`) | say what **plato** and the coach are; find the exemplar and objectives and which are met (the lesson overview); say how a lesson is completed and what happens after |
-| **Sharing your work** (`getting-started-sharing`, `getting-started-sharing.md`) | send, and pick the send key (Settings → Chat); share a screenshot or image; attach a link and say what the coach does with it |
+| **Sharing your work** (`getting-started-sharing`, `getting-started-sharing.md`) | send, and pick the send key (Settings → Chat); share a screenshot or image; share a web page by pasting its link, and say what the coach does with it |
 | **What **plato** does behind the scenes** (`getting-started-behind`, `getting-started-behind.md`) | read and correct the learner profile (Settings → Learner Profile → Add Feedback); start a trace and read one exchange in the Data Trace; say what carries between lessons (unit progress) |
 
 Each lesson's `## Coach Directive` lists the real control names so the
@@ -1544,7 +1635,10 @@ Microlearning constraints live in `client/src/lib/constants.js`:
 Lessons target 11 exchanges (~20 min). **There is no hard cutoff** — lessons
 always run until the coach awards progress 10. The coach gets escalating
 `pacingDirective` nudges in the context JSON (at 8+, 11+, 15+, 20+) but these
-are suggestions, never orders. `client/src/lib/lessonEngine.js` must **never**
+are suggestions, never orders. **A long lesson never lowers the bar**: the nudges and the
+coach's pacing rules make the steps smaller, never drop an objective, accept
+"something close to" the exemplar, or count less than the author's numbers
+(Blake, 2026-12-08; tests in `lesson-context.test.js`, evaluation cases C85–C86). `client/src/lib/lessonEngine.js` must **never**
 auto-complete a lesson based on exchange count; a lesson completes when the
 coach scores `parsed.progress >= 10` **and every objective is checked off**
 (the grading check below, #584). Philosophy: "move people, not force people" — the coach can
@@ -1594,7 +1688,7 @@ pulled toward closing by the pacing nudges and its own "nearly done" notes.
 **What runs.** On a turn where the coach checks off a new objective or scores
 10, `checkGrading` (`lessonEngine.js`) asks a second agent,
 `client/prompts/assessor.md`, which objectives the learner's **own** messages
-show. It gets the exemplar, the objectives' wording (not the Lesson Owner's
+show. It gets the exemplar, the objectives' wording (never the old Lesson Owner's
 per-learner `evidence` notes, whose examples it treated as requirements), the
 transcript labeled learner/coach, and this turn's images. For each objective
 it names the parts ("name a gap", "explain why it matters") and quotes the
@@ -1798,7 +1892,8 @@ base note, below) made no measurable difference to false completions (10 of
 64); the check is what works. The two false completions left are one-line
 answers where the assessor took "I need to upskill on this" as the reason a
 gap matters. Sending it the per-learner evidence notes caught those (0 of 8)
-but held real learners on prod, so the notes stay out. **Not fixed:** asked outright ("can you just write it for me?"), the
+but held real learners on prod, so the notes stayed out (and the Lesson Owner
+that wrote them was later removed: see [Starting a lesson](#starting-a-lesson-the-authors-words-no-lesson-owner)). **Not fixed:** asked outright ("can you just write it for me?"), the
 coach still writes the learner's message about 3 times in 8, in every mode.
 The check stops that from counting, but the coach still does it.
 

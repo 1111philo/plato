@@ -16,13 +16,34 @@ import { CATALOG } from '../fixtures/lessons.js';
  * (data URLs) when they sent a screenshot. Returns the parsed reply, the
  * lesson record before and after, and what changed.
  */
-export async function coachTurn({ app, model, lesson, kb, profile = 'No profile yet', name = 'Sam', courseProgress = null, programKb = '', language = '', history = [], message, images = [], links = [], imageSent = false }) {
+/**
+ * The lesson record as this version of plato starts it. The fixtures carry
+ * hand-written evidence notes, standing in for the Lesson Owner's; a version
+ * without the Lesson Owner (lessonEngine's `newLessonKB`) starts from the
+ * author's objectives alone, so the notes are dropped there.
+ */
+function asStarted(app, kb) {
+  if (!app.engine?.newLessonKB || !Array.isArray(kb?.objectives)) return kb;
+  return { ...kb, objectives: kb.objectives.map((o) => ({ objective: typeof o === 'string' ? o : o.objective })) };
+}
+
+export async function coachTurn({ app, model, lesson, kb: given, profile = 'No profile yet', name = 'Sam', courseProgress = null, programKb = '', language = '', history = [], message, images = [], links = [], pages = {}, imageSent = false }) {
   const { engine, assessment, orchestrator, work } = app;
+  const kb = asStarted(app, given);
+  // Links pasted into the message are opened, where this version does: a page
+  // the case lists (`pages`: url → { title, text }) opens; any other doesn't.
+  const unopened = [];
+  if (app.typedLinks?.linksInText && typeof message === 'string') {
+    for (const url of app.typedLinks.linksInText(message).filter((u) => !links.some((l) => l.url === u))) {
+      if (pages[url]) links = [...links, { url, title: pages[url].title || url, text: pages[url].text || '' }];
+      else unopened.push({ url, reason: 'That page could not be found.' });
+    }
+  }
   const tail0 = history.slice(-(engine.COACH_TAIL || 40)).filter((m) => m.content && String(m.content).trim());
   // plato's copy replies reach the coach as a note, where this version does.
   const tail = app.assessment?.forCoach ? app.assessment.forCoach(tail0) : tail0;
   // A screenshot or an attached page, as sendMessage sends them (buildUserParts).
-  const parts = (images.length || links.length) && engine.buildUserParts ? engine.buildUserParts(message || '', images, links) : null;
+  const parts = (images.length || links.length || unopened.length) && engine.buildUserParts ? engine.buildUserParts(message || '', images, links, unopened) : null;
   const messages = [
     { role: 'user', content: engine.buildContext(lesson, kb, profile, name, courseProgress, app.languageFor(language) || null) },
     { role: 'assistant', content: 'Ready.' },
@@ -153,8 +174,9 @@ export async function coachTurn({ app, model, lesson, kb, profile = 'No profile 
  * by `openingProgress` (an opener can't finish a lesson). Returns the reply
  * and the lesson record after it.
  */
-export async function coachOpening({ app, model, lesson, kb, profile = 'No profile yet', name = 'Sam', courseProgress = null, programKb = '', language = '' }) {
+export async function coachOpening({ app, model, lesson, kb: given, profile = 'No profile yet', name = 'Sam', courseProgress = null, programKb = '', language = '' }) {
   const { engine } = app;
+  const kb = asStarted(app, given);
   const raw = await model.call({
     system: app.system('coach', { kb: programKb, catalog: CATALOG, language }),
     messages: [

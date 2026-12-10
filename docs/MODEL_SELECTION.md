@@ -1,9 +1,63 @@
-# Model selection: choosing an open source model for **plato**
+# Model selection: choosing a model for **plato**
 
-**Status:** decided — `qwen.qwen3-vl-235b-a22b`. Re-checked 2026-11-19 against three more Apache-2.0 image models (see [Re-check: grading, #584](#re-check-grading-584)); still the choice.
-**Date:** 2026-07-28
-**Supersedes:** Claude Haiku 4.5 (`us.anthropic.claude-haiku-4-5-20251001-v1:0`)
-**Implementation:** [PR #332](https://github.com/1111philo/plato/pull/332)
+**Status:** decided, 2026-12-07: **Claude Haiku 5.5** (`us.anthropic.claude-haiku-5-5`), through Amazon Bedrock's US cross-region inference profile. It replaces `qwen.qwen3-vl-235b-a22b` (Apache-2.0), **plato**'s open source model from 2026-07-28, which stays configured for a one-line rollback. See [December 2026](#december-2026-claude-haiku-55-and-the-open-source-rule).
+**Earlier decision:** 2026-07-28, Qwen3-VL over Claude Haiku 4.5 ([PR #332](https://github.com/1111philo/plato/pull/332)); re-checked 2026-11-19 ([Re-check: grading](#re-check-grading-584)).
+
+## December 2026: Claude Haiku 5.5, and the open source rule
+
+**The decision** (Blake, 2026-12-07): **plato** runs on Claude Haiku 5.5. The open source requirement below is relaxed for it, not dropped. **plato** is AGPL-3.0, and an open model is still the goal; today no truly open model is good enough on **plato**'s own tests, and none is available where **plato** runs.
+
+**The evidence.** **plato**'s agent evaluations (`docs/AGENT_EVALS.md`) on 2026-12-06:
+- every Coach and grading case, 3 trials each;
+- single moments, through **plato**'s own pipeline and guards, with the independent judge;
+- each Claude model at its default effort, with Bedrock's prompt cache.
+
+First, the cases were made fair to any model. Sorting each failure on Haiku 5.5 and Sonnet 5.5 by cause showed some expected answers had been set to Qwen's behaviour rather than to the rules. For example, one tool counted as "each of their main tools", and a typed link counted as a published page (A1, A21, A15, C9; [AGENT_EVALS.md](AGENT_EVALS.md)). With those fixed:
+
+| Lower is better | Qwen3-VL 235B | Claude Haiku 5.5 | Claude Sonnet 5.5 |
+|---|---|---|---|
+| Grading verdict wrong | 8% | 6% | 0% |
+| Grading counted evidence that wasn't there | 14% | 7% | 0% |
+| Grading missed real evidence | 0% | 3% | 0% |
+| Gave the learner the answer (independent judge) | 10% | 4% | 1% |
+| Completed a lesson that should stay open | 0% | 0% | 0% |
+| Left open a lesson that should complete (15 trials) | 20% | 40% | 7% |
+| Asked for more than one thing | 11% | 13% | 7% |
+| Reply too long | 12% | 15% | 26% |
+| Cost per test case (thousandths of a dollar) | 3.5 | 0.5 | 7.7 |
+
+- **Cost.** Bedrock's standard us-east-2 prices are:
+  - Haiku 5.5: $0.11 / $0.55 per million input / output tokens, and $0.011 for cached input.
+  - Sonnet 5.5: $2.20 / $11.
+  - Qwen3-VL: $0.53 / $2.66, with no prompt cache on Bedrock.
+
+  80–93% of Claude's input was read from cache: the system prompt (an agent's instructions, the program knowledge base, the lesson list) is the same on every call. Without the cache, Haiku would still cost about a third of Qwen.
+- **Why Haiku and not Sonnet.** Sonnet is better on nearly every row, at about 15 times Haiku's cost. Haiku is better than Qwen on most rows at a seventh of the cost.
+- **Haiku's weak spot.** It leaves complete lessons open more often (6 of 15). That's concentrated in two cases (C9, C60) where it asks for more than the objectives need. Watch `coach_completion_held` and learners' completion rates after the switch.
+- **Latency** was about the same: a Coach turn took 4.3 s typical on Qwen and 4.6 s on Haiku.
+
+**Why not an open model.** We support projects like the [ATOM Project](https://www.atomproject.ai/) (American Truly Open Models), which calls for truly open models: weights, training data and training code, under permissive licenses. We hope truly open models catch up. Today they aren't where **plato** needs them:
+- **No truly open model is on Amazon Bedrock,** **plato**'s only backend. Every open model there publishes weights only: no training data or code. That includes Qwen3-VL.
+- **Of the open-weight models there with an OSI-approved license and image input:**
+  - Qwen3-VL was the best on **plato**'s tests, and Haiku 5.5 now beats it.
+  - Mistral Large 3, Magistral Small 1.2 and Ministral 3 14B did worse than Qwen on 2026-11-19.
+  - Not yet evaluated: GLM-5.4 and Nemotron Nano 12B v2 (licenses to check first).
+- **Qwen4 isn't on Bedrock.** The newest Qwen there is still Qwen3, and only Qwen3-VL reads images.
+- **Llama 4, Gemma 3, Kimi K3 and Pixtral Large** stay out on license grounds (below).
+
+**What the switch changed:**
+- **Every model goes through the Converse API.** The legacy InvokeModel path for Anthropic models was removed: Haiku was only ever measured through Converse.
+- **Claude 5.x rejects `temperature`.** The grading check asked for 0, so `converse.js` leaves it out (`rejectsSampling`).
+- **The system prompt gets a cache point** (`cachesPrompt`).
+- **IAM** allows the Haiku 5.5 US profile, and the model in us-east-1, us-east-2 and us-west-2 (`server/template.yaml`).
+- **Region.** Requests go to Bedrock in us-east-2, which may process them in any of those three regions. Its metrics are recorded in us-east-2, under `ModelId` `us.anthropic.claude-haiku-5-5`.
+- **Quota.** 10 million tokens a minute (Qwen had 10,000 requests and 100 million tokens), about 1,600 turns a minute.
+- **The evaluations run each version on its own model.** `main`'s baseline runs on `main`'s, so a comparison is Haiku against the Qwen prod ran.
+
+**Revisit when:**
+- an open model clears **plato**'s evaluations: run `npm run eval` with it set as `LLM`;
+- Qwen4, or a truly open model with image input, reaches Bedrock;
+- Haiku's held completions turn out to be a problem for learners.
 
 ## The goal
 
@@ -32,7 +86,7 @@ comparisons as the incumbent baseline — the bar to clear — not as a candidat
 declared once as `LLM` in `server/src/lib/ai-provider.js`, mirrored in
 `client/js/api.js`, and injected into plugins as `ctx.LLM`. Nine models to reason
 about is nine ways for prompt behavior to drift, and **plato**'s agents share one
-output contract, so one model is the simpler and more testable choice.
+output contract, so one model is the simpler and more testable choice. **Switching models:** change `LLM` in both places and set `PREVIOUS_LLM` (`server/src/lib/ai-limits.js`) to the outgoing one, so learners with **plato** open during the deploy keep working until they reload.
 
 ## Hard constraints
 

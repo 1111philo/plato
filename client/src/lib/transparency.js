@@ -29,14 +29,15 @@ export const SOURCES = Object.freeze({
  * header from the instructions a call actually sent (js/agentHeader.js).
  */
 import { AGENTS } from './agents.generated.js';
-import { HELD_PROGRESS, DRAFT_WORDS, VOICE_WORDS, REPEAT_WORDS, STARTER_WORDS, EXAMPLE_WORDS, COPY_WORDS, COPIED_SHARE, OWN_SHARE, MAX_TRANSCRIPT } from './assessment.js';
+import { HELD_PROGRESS, DRAFT_WORDS, VOICE_WORDS, REPEAT_WORDS, STARTER_WORDS, EXAMPLE_WORDS, PAGE_CHARS, COPY_WORDS, COPIED_SHARE, OWN_SHARE, MAX_TRANSCRIPT } from './assessment.js';
 import { MAX_EXCHANGES, MIN_OBJECTIVES, MAX_OBJECTIVES, MINS_PER_EXCHANGE, MAX_PROGRESS, MAX_INSIGHTS } from './constants.js';
 
 export { AGENTS };
 
 // Agents' names, as their prompt files give them, for the wording below.
 const N = {
-  owner: AGENTS['lesson-owner'].label, assessor: AGENTS.assessor.label, claim: AGENTS['claim-check'].label,
+  // The Lesson Owner was removed; its steps still appear in traces recorded before then.
+  owner: 'Lesson Owner', assessor: AGENTS.assessor.label, claim: AGENTS['claim-check'].label,
   profile: AGENTS['learner-profile-update'].label, course: AGENTS['course-progress-update'].label,
 };
 
@@ -50,9 +51,9 @@ export const CONTEXT_FIELDS = Object.freeze({
   learnerName: { label: 'Your first name', source: 'person', from: 'Your account.' },
   lessonName: { label: 'Lesson name', source: 'person', from: 'The lesson, as its author wrote it.' },
   lessonDescription: { label: 'Lesson description', source: 'person', from: 'The lesson, as its author wrote it.' },
-  exemplar: { label: 'What finished work looks like', source: 'model', from: `The ${N.owner}’s copy of the author’s exemplar, made when the lesson started.` },
+  exemplar: { label: 'What finished work looks like', source: 'person', from: 'The lesson’s exemplar, as its author wrote it.' },
   lessonStatus: { label: 'Lesson status', source: 'code', from: 'Active, or completed.' },
-  objectives: { label: 'Objectives and what counts as evidence', source: 'model', from: `The ${N.owner}’s version of the author’s objectives, made when the lesson started.` },
+  objectives: { label: 'Objectives', source: 'person', from: 'The lesson’s objectives, as its author wrote them.' },
   objectivesMet: { label: 'Objectives checked off so far', source: 'code', from: 'Kept by plato’s code; an objective stays checked off once it is.' },
   insights: { label: 'The coach’s notes on your work', source: 'model', from: 'Written by the coach on earlier messages in this lesson.' },
   learnerProfile: { label: 'Your profile summary', source: 'model', from: `Written by the ${N.profile} from earlier lessons and your own notes.` },
@@ -84,7 +85,7 @@ export const PROMPT_PARTS = Object.freeze({
  * background"). Each step type below names its stage.
  */
 export const STAGES = Object.freeze({
-  setup: { title: 'plato set up the lesson', means: `Once, when a lesson starts: the lesson as written, the ${N.owner}’s version of it, and anything plugins added.` },
+  setup: { title: 'plato set up the lesson', means: 'Once, when a lesson starts: the lesson as written, the record plato keeps of it, and anything plugins added.' },
   sent: { title: 'You sent', means: 'What you wrote or did, exactly as plato received it.' },
   prepared: { title: 'plato prepared and sent the request', means: 'plato’s code gathers the conversation so far and what it knows about you and the lesson, then sends it to the AI model.' },
   answered: { title: 'The AI model answered', means: 'The request to the model, its raw reply, and what plato read from it.' },
@@ -114,8 +115,9 @@ export const CHECKS = Object.freeze({
  */
 export const STEPS = Object.freeze({
   lesson: { stage: 'setup', title: 'The lesson', source: 'person', means: 'The lesson as its author wrote it, and when it was last edited.' },
-  planned: { stage: 'setup', title: `The ${N.owner}’s setup`, source: 'model', means: `The ${N.owner}, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the ${N.assessor} use this version, not the author’s wording.` },
-  validation: { stage: 'setup', title: `plato checked the ${N.owner}’s setup`, source: 'code', means: `plato’s code checked the setup had everything the coach and the ${N.assessor} need (the exact list is shown). If not, it asked once more and used the second answer.` },
+  lessonRecord: { stage: 'setup', title: 'The lesson record', source: 'code', means: `plato’s code copies the author’s objectives and exemplar, word for word, into this learner’s lesson record. The coach and the ${N.assessor} work from it.` },
+  planned: { stage: 'setup', title: `The ${N.owner}’s setup`, source: 'model', means: `Traces recorded before the ${N.owner} was removed: the ${N.owner}, an AI helper, restated the author’s objectives with what would count as evidence. The coach and the ${N.assessor} use this version, not the author’s wording.` },
+  validation: { stage: 'setup', title: `plato checked the ${N.owner}’s setup`, source: 'code', means: `Traces recorded before the ${N.owner} was removed: plato’s code checked the setup had everything the coach and the ${N.assessor} need. If not, it asked once more and used the second answer.` },
   plugins: { stage: 'setup', title: 'Extra context from plugins', source: 'code', means: 'Plugins the classroom has turned on can add background for the coach when a lesson starts. Each plugin’s own work is listed with it: the AI calls it made, the outside requests it sent, and its notes.' },
   input: { stage: 'sent', title: 'What you sent', source: 'person', means: 'Your message, with any images and attached web pages.' },
   state: { stage: 'prepared', title: 'Where the lesson stood', source: 'code', means: 'The progress and objectives on record before this message.' },
@@ -205,6 +207,7 @@ export const THRESHOLDS = Object.freeze({
   VOICE_WORDS: { where: 'client/src/lib/assessment.js', means: `A quoted sample of ${VOICE_WORDS} or more words written as the learner (“I…”, “my…”) that the learner didn’t write counts as writing their answer for them too.` },
   STARTER_WORDS: { where: 'client/src/lib/assessment.js', means: `A starter with a blank or that trails off (“Because I believe…”, “It mattered to me because ___”) and is under ${STARTER_WORDS} words isn’t an answer written for the learner, and neither is the learner’s own idea echoed back in mostly their words.` },
   EXAMPLE_WORDS: { where: 'client/src/lib/assessment.js', means: `When the learner asks for an example, the coach’s example stays, even written as “I”, if it’s ${EXAMPLE_WORDS} words or fewer. Sent back word for word, plato says it’s its own wording; lightly reworded, the grading check still counts only the learner’s own words. Examples the coach gives unasked are cut.` },
+  PAGE_CHARS: { where: 'client/src/lib/assessment.js', means: `The grading check reads up to ${PAGE_CHARS} characters of each web page plato opened from a link the learner pasted, to see whether the page shows what an objective about it asks for.` },
   REPEAT_WORDS: { where: 'client/src/lib/assessment.js', means: `A message of ${REPEAT_WORDS} or more words that is mostly the coach’s own wording is answered by plato’s code, asking for the learner’s own words.` },
   COPY_WORDS: { where: 'client/src/lib/assessment.js', means: `A quote of ${COPY_WORDS} or more words that the coach wrote first doesn’t count as the learner’s.` },
   COPIED_SHARE: { where: 'client/src/lib/assessment.js', means: `Nor does a quote mostly in the coach’s wording: when more than ${Math.round(COPIED_SHARE * 100)}% of its three-word phrases appeared first in the coach’s messages (its sentences joined up, or sent back with a word swapped). The coach polishing the learner’s own words still counts as theirs.` },
@@ -249,8 +252,8 @@ export const EVENTS = Object.freeze({
  * Technology view adds this install's facts (region, which plugins are on).
  */
 export const SERVICES = Object.freeze({
-  bedrock: { name: 'Amazon Bedrock', role: 'Runs the AI model.', when: 'always', sent: 'Each AI call: the agent’s instructions, the context plato assembled, the recent conversation, and this message’s images and attached page text.', note: 'Amazon does not use prompts or replies to train models.' },
-  model: { name: 'Qwen3-VL 235B', role: 'The AI model behind every agent.', when: 'always', sent: 'Reached through Amazon Bedrock.', note: 'Open source (Apache-2.0 licence), made by Alibaba Cloud’s Qwen team, run by Amazon.' },
+  bedrock: { name: 'Amazon Bedrock', role: 'Runs the AI model.', when: 'always', sent: 'Each AI call: the agent’s instructions, the context plato assembled, the recent conversation, and this message’s images and the text of pages plato opened from its links. Received in us-east-2 and processed in a US AWS region (us-east-1, us-east-2 or us-west-2).', note: 'Amazon does not use prompts or replies to train models.' },
+  model: { name: 'Claude Haiku 5.5', role: 'The AI model behind every agent.', when: 'always', sent: 'Reached through Amazon Bedrock.', note: 'Made by Anthropic and run by Amazon; Anthropic doesn’t receive the prompts or replies. Not open source: no truly open model on Amazon Bedrock meets plato’s bar yet.' },
   dynamodb: { name: 'Amazon DynamoDB', role: 'plato’s database.', when: 'always', sent: 'Accounts, lessons, conversations, images, profiles, and traces.' },
   lambda: { name: 'AWS Lambda and API Gateway', role: 'Run plato’s server code.', when: 'always', sent: 'Every request to plato passes through them.' },
   cloudfront: { name: 'Amazon CloudFront and AWS WAF', role: 'Deliver the app and screen incoming traffic.', when: 'always', sent: 'Every request to plato passes through them.' },

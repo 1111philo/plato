@@ -44,7 +44,7 @@ Write the profile itself, not notes about how you made it: never mention text yo
 - Update strengths to reflect what was demonstrated across all lesson objectives. Be specific.
 - Remove weaknesses contradicted by demonstrated mastery
 - Update `preferences.experienceLevel` if the lesson changes the picture
-- Reference specific skills demonstrated, not just the lesson name
+- Reference specific skills demonstrated, not just the lesson name. Don't say a lesson was "completed" or "mastered": the system records that itself; describe what they showed
 - Set updatedAt to the current timestamp
 - Produce a compact summary (~400 characters) covering: communication style, platform, experience level, key strengths, key gaps, and support needs. It must agree with the learner's notes. Describe only the learner, as if you'd always known these things: no words like "note", "observation", "overrides", "instructions", or "ignored", and nothing about where a fact came from.
 - The learner can read their profile (Settings → Learner Profile). Write so they'd recognize it as fair.

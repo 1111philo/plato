@@ -67,7 +67,7 @@ describe('the language check', () => {
 
 describe('what the evaluations cover', () => {
   it('a change runs the agents it can affect, and nothing else', () => {
-    assert.deepEqual(affectedAgents(['client/prompts/lesson-owner.md']), ['lesson-owner']);
+    assert.deepEqual(affectedAgents(['client/prompts/course-progress-update.md']), ['course-progress-update']);
     assert.deepEqual(affectedAgents(['client/prompts/assessor.md']), ['coach', 'assessor', 'claim-check'], 'the Coach runs with the Assessor behind it');
     assert.deepEqual(affectedAgents(['server/src/lib/ai-provider.js']), AGENTS, 'the model is every agent');
     assert.deepEqual(affectedAgents(['client/js/promptAssembly.js']), AGENTS);
@@ -120,13 +120,13 @@ describe('the check (hook and GitHub)', async () => {
     const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'pipe' });
     git('init', '-q', '-b', 'base'); git('config', 'user.email', 't@example.com'); git('config', 'user.name', 't');
     mkdirSync(join(dir, 'client/prompts'), { recursive: true }); mkdirSync(join(dir, 'docs'), { recursive: true });
-    writeFileSync(join(dir, 'client/prompts/lesson-owner.md'), 'one'); writeFileSync(join(dir, 'docs/x.md'), 'a');
+    writeFileSync(join(dir, 'client/prompts/course-progress-update.md'), 'one'); writeFileSync(join(dir, 'docs/x.md'), 'a');
     git('add', '-A'); git('commit', '-q', '-m', 'base'); git('checkout', '-q', '-b', 'work');
     return { dir, git, write: (f, t) => { writeFileSync(join(dir, f), t); git('add', '-A'); git('commit', '-q', '-m', f); } };
   };
   const results = (dir, fp, extra = {}) => {
     mkdirSync(join(dir, 'evals/results'), { recursive: true });
-    writeFileSync(join(dir, `evals/results/${fp}-moments.json`), JSON.stringify({ verdict: 'pass', agents: ['lesson-owner'], passed: 3, cases: [], ...extra }));
+    writeFileSync(join(dir, `evals/results/${fp}-moments.json`), JSON.stringify({ verdict: 'pass', agents: ['course-progress-update'], passed: 3, cases: [], ...extra }));
   };
 
   it('a change to nothing evaluated needs no results', () => {
@@ -134,24 +134,24 @@ describe('the check (hook and GitHub)', async () => {
     assert.equal(decide({ root: r.dir, base: 'base' }).ok, true);
   });
   it('a changed prompt needs passing results for exactly that version, and a later change makes them stale', () => {
-    const r = repo(); r.write('client/prompts/lesson-owner.md', 'two');
+    const r = repo(); r.write('client/prompts/course-progress-update.md', 'two');
     const missing = decide({ root: r.dir, base: 'base' });
-    assert.equal(missing.ok, false); assert.deepEqual(missing.affected, ['lesson-owner']); assert.ok(missing.missing);
+    assert.equal(missing.ok, false); assert.deepEqual(missing.affected, ['course-progress-update']); assert.ok(missing.missing);
     results(r.dir, missing.fingerprint);
     assert.equal(decide({ root: r.dir, base: 'base' }).ok, true);
-    r.write('client/prompts/lesson-owner.md', 'three');
+    r.write('client/prompts/course-progress-update.md', 'three');
     assert.equal(decide({ root: r.dir, base: 'base' }).ok, false, 'stale');
   });
   it('failing results, or results that miss an affected agent, don’t pass', () => {
-    const r = repo(); r.write('client/prompts/lesson-owner.md', 'two');
+    const r = repo(); r.write('client/prompts/course-progress-update.md', 'two');
     const { fingerprint: fp } = decide({ root: r.dir, base: 'base' });
     results(r.dir, fp, { verdict: 'fail', failed: 1 });
     assert.match(decide({ root: r.dir, base: 'base' }).reason, /failed/);
     results(r.dir, fp, { agents: ['coach'] });
-    assert.match(decide({ root: r.dir, base: 'base' }).reason, /don’t cover lesson-owner/);
+    assert.match(decide({ root: r.dir, base: 'base' }).reason, /don’t cover course-progress-update/);
   });
   it('a release (full level) needs every agent, from a full run', () => {
-    const r = repo(); r.write('client/prompts/lesson-owner.md', 'two');
+    const r = repo(); r.write('client/prompts/course-progress-update.md', 'two');
     const { fingerprint: fp } = decide({ root: r.dir, base: 'base' });
     results(r.dir, fp);
     assert.equal(decide({ root: r.dir, base: 'base', level: 'full' }).ok, false, 'a moments run isn’t a release run');

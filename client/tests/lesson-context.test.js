@@ -88,6 +88,15 @@ describe('buildContext', () => {
     assert.equal(context.postCompletionDirective, undefined);
   });
 
+  it('never lowers the bar for a long lesson, at any length', () => {
+    // The 20+ nudge once said "the exemplar (or something close to it)" (Blake, 2026-12-08).
+    for (const n of [8, 11, 15, 20, 40]) {
+      const { pacingDirective } = JSON.parse(buildContext(sampleLesson(), { status: 'active', progress: 6, activitiesCompleted: n }, 'Learner profile summary', 'Alex'));
+      assert.ok(pacingDirective, `a nudge at ${n}`);
+      assert.doesNotMatch(pacingDirective, /close to it|drop (?:an |non-essential )?objectives?|good enough|lower the bar(?!,)/i, `at ${n}: ${pacingDirective}`);
+    }
+  });
+
   // Placement (#408): the server inlines the unit (stored as
   // `lesson.course`, also sent as `lesson.unit`) and its course
   // (`lesson.program`). buildContext surfaces just the names to the coach, as
@@ -365,5 +374,16 @@ describe('openingProgress', () => {
     assert.equal(openingProgress(999), 9);
     assert.equal(openingProgress(-3), 0);
     assert.equal(openingProgress(null), null);
+  });
+});
+
+describe('newLessonKB: the lesson record comes from the author, word for word', () => {
+  it('keeps the author’s objectives and exemplar exactly, with nothing added', async () => {
+    const { newLessonKB } = await import('../src/lib/lessonEngine.js');
+    const lesson = { exemplar: 'A list of five ideas, ranked, with a reason for each.', learningObjectives: ['Can brainstorm several ideas', 'Can rank ideas with a reason'] };
+    const kb = newLessonKB(lesson);
+    assert.equal(kb.exemplar, lesson.exemplar);
+    assert.deepEqual(kb.objectives, [{ objective: 'Can brainstorm several ideas' }, { objective: 'Can rank ideas with a reason' }]);
+    assert.deepEqual({ ...kb, objectives: undefined, exemplar: undefined }, { objectives: undefined, exemplar: undefined, learnerPosition: 'New learner', insights: [], progress: 0, activitiesCompleted: 0, status: 'active' });
   });
 });

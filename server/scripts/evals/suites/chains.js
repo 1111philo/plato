@@ -36,8 +36,13 @@ async function profileUpdate({ app, model, profile, text, source }) {
   return { profile: app.profiles?.mergeProfile ? app.profiles.mergeProfile(profile, r.profile) : r.profile, summary: summary || null };
 }
 
-/** The Lesson Owner's setup, as initializeLessonKB runs it (validated, one retry). */
+/**
+ * The lesson record a learner starts with, as this version of plato makes it:
+ * from the author's words (lessonEngine's newLessonKB), or, in a version that
+ * still has one (the baseline), by the Lesson Owner (validated, one retry).
+ */
 async function lessonOwner({ app, model, lesson, profile }) {
+  if (app.engine?.newLessonKB) return { ...app.engine.newLessonKB(lesson), objectivesMet: [] };
   const ask = async () => parseJSON(await model.call({
     system: app.system('lesson-owner'),
     messages: [{ role: 'user', content: JSON.stringify({ lessonId: lesson.lessonId, lessonName: lesson.name, lessonDescription: lesson.description, exemplar: lesson.exemplar, learningObjectives: lesson.learningObjectives, learnerProfile: profile || 'New learner, no profile yet.' }) }], // English learners: no learnerLanguage
@@ -49,7 +54,7 @@ async function lessonOwner({ app, model, lesson, profile }) {
 }
 
 const CHAINS = {
-  /** An author designs L12 with a link and a code → Lesson Extractor → Lesson Owner → Coach. */
+  /** An author designs L12 with a link and a code → Lesson Extractor → the lesson record → Coach. */
   async design({ app, model }) {
     const LINK = 'https://community.example.org/join';
     const CODE = 'PLATO-2026';
@@ -112,7 +117,7 @@ const CHAINS = {
       maxTokens: 1024,
     });
     const note = parseJSON(raw)?.summary || '';
-    const SPECIFIC = /google sheets|contacted/i;
+    const SPECIFIC = /google sheets?|contacted/i; // "the Google Sheet you started" counts
     const related = { ...LESSONS.L10, course: unit, unit };
     const unrelated = { lessonId: 'eval-jp-2', name: 'Job Placement 2 - Interview Stories', description: 'Prepare one story to tell in an interview.', exemplar: 'A short story, in the STAR shape, about a time they solved a problem, ready to tell in an interview.', objectives: [{ objective: 'Can tell a short story about solving a problem', evidence: 'Writes a STAR story in their own words' }, { objective: 'Can link the story to a role', evidence: 'Says which role the story fits and why' }], course: unit, unit };
     unrelated.learningObjectives = unrelated.objectives.map((o) => o.objective);

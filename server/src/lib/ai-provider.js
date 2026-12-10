@@ -1,25 +1,24 @@
 /**
  * AI provider abstraction — Amazon Bedrock.
  *
- * plato runs a single open source model everywhere (see `LLM` below). All eleven
- * agents share it; there is no per-agent routing.
+ * plato runs a single model everywhere (see `LLM` below). All eleven agents
+ * share it; there is no per-agent routing.
  *
  * Non-Anthropic models on Bedrock are only reachable through the Converse API.
  * The legacy `InvokeModel` path does not reject them — it returns HTTP 200 with
  * an OpenAI-shaped body, so callers silently read `undefined` instead of text.
  * Callers here always speak the Anthropic Messages shape; `converse.js`
- * translates at the Bedrock boundary. Anthropic model IDs still take the legacy
- * path so a Claude fallback stays a one-line `LLM` change.
+ * translates at the Bedrock boundary, for every model (Claude included: the
+ * legacy InvokeModel path for Anthropic models was removed with the switch to
+ * Haiku 5.5, which was only ever measured through Converse).
  *
- * The direct Anthropic API provider was removed once plato moved to open
- * weights — Bedrock is the only backend. Local dev uses Bedrock too, via
+ * Bedrock is the only backend (the direct Anthropic API provider was removed
+ * when plato moved to open weights, and isn't needed for Claude on Bedrock). Local dev uses Bedrock too, via
  * whatever AWS credentials are in the environment (see docs/DEPLOY.md).
  */
 
 import {
   BedrockRuntimeClient,
-  InvokeModelCommand,
-  InvokeModelWithResponseStreamCommand,
   ConverseCommand,
   ConverseStreamCommand,
 } from '@aws-sdk/client-bedrock-runtime';
@@ -35,13 +34,13 @@ const BEDROCK_TIMEOUT_MS = 115_000;
 const REGION = process.env.AWS_REGION || 'us-east-2';
 const client = new BedrockRuntimeClient({ region: REGION, retryMode: 'adaptive', maxAttempts: 3 });
 
-// Map friendly model IDs to Bedrock model / inference-profile IDs. Open-weight
-// models are invoked by bare model ID (no `us.` cross-region prefix); Anthropic
-// models need the inference-profile prefix.
+// Map friendly model IDs to Bedrock model / inference-profile IDs. Anthropic
+// models need the `us.` cross-region inference-profile prefix; open-weight
+// models are invoked by bare model ID.
 const MODEL_MAP = {
+  'claude-haiku-5-5': 'us.anthropic.claude-haiku-5-5',
+  // The open source model plato ran on until 2026-12-07: kept so rolling back is a one-line `LLM` change.
   'qwen3-vl-235b': 'qwen.qwen3-vl-235b-a22b',
-  'claude-haiku-4-5-20251001': 'us.anthropic.claude-haiku-4-5-20251001-v1:0',
-  'claude-sonnet-4-6': 'us.anthropic.claude-sonnet-4-6',
 };
 
 /**
@@ -53,11 +52,6 @@ function resolveModel(model) {
   const id = MODEL_MAP[LLM] || LLM;
   if (model === LLM || model === id) return id;
   throw Object.assign(new Error(`Model not allowed: ${String(model).slice(0, 80)}`), { name: 'ModelNotAllowed' });
-}
-
-/** Anthropic models use the legacy InvokeModel body; everything else Converse. */
-function usesLegacyInvoke(modelId) {
-  return modelId.includes('anthropic.');
 }
 
 function withTimeout(label) {
@@ -75,25 +69,14 @@ const ai = {
   /** What this provider is, for the Trace: the real model id, where, and how. */
   describe() {
     const model = MODEL_MAP[LLM] || LLM;
-    return { provider: 'bedrock', model, region: REGION, api: usesLegacyInvoke(model) ? 'invoke-model' : 'converse' };
+    return { provider: 'bedrock', model, region: REGION, api: 'converse' };
   },
 
   async invoke(model, body, opts = {}) {
     const modelId = resolveModel(model);
     const { abortSignal, clear } = withTimeout('invoke');
     try {
-      if (usesLegacyInvoke(modelId)) {
-        const command = new InvokeModelCommand({
-          modelId,
-          contentType: 'application/json',
-          accept: 'application/json',
-          body: JSON.stringify({ anthropic_version: 'bedrock-2023-05-31', ...body }),
-        });
-        const response = await client.send(command, { abortSignal });
-        return JSON.parse(new TextDecoder().decode(response.body));
-      }
-
-      const response = await client.send(new ConverseCommand(toConverseRequest(modelId, body)), { abortSignal });
+      const response = await client.send(new ConverseCommand(toConverseRequest(modelId, body, { reasoning: !!opts.trace })), { abortSignal });
       const result = fromConverseResponse(response, { reasoning: !!opts.trace });
       return opts.trace ? { ...result, attempts: response.$metadata?.attempts ?? 1 } : result;
     } finally {
@@ -105,23 +88,7 @@ const ai = {
     const modelId = resolveModel(model);
     const { abortSignal, clear } = withTimeout('stream');
     try {
-      if (usesLegacyInvoke(modelId)) {
-        const command = new InvokeModelWithResponseStreamCommand({
-          modelId,
-          contentType: 'application/json',
-          accept: 'application/json',
-          body: JSON.stringify({ anthropic_version: 'bedrock-2023-05-31', ...body }),
-        });
-        const response = await client.send(command, { abortSignal });
-        for await (const event of response.body) {
-          if (event.chunk) {
-            yield JSON.parse(new TextDecoder().decode(event.chunk.bytes));
-          }
-        }
-        return;
-      }
-
-      const response = await client.send(new ConverseStreamCommand(toConverseRequest(modelId, body)), { abortSignal });
+      const response = await client.send(new ConverseStreamCommand(toConverseRequest(modelId, body, { reasoning: !!opts.trace })), { abortSignal });
       if (opts.trace) yield { type: 'plato', attempts: response.$metadata?.attempts ?? 1 };
       for await (const event of response.stream) {
         const translated = fromConverseStreamEvent(event, { reasoning: !!opts.trace });
@@ -134,26 +101,23 @@ const ai = {
 };
 
 /**
- * The single model behind every plato agent. Qwen3-VL 235B A22B is the only
- * model on Bedrock us-east-2 that satisfies all four constraints: image input
- * (learners paste screenshots into the coach), reliable emission of plato's
- * literal `[PROGRESS: n]` / `[KB_UPDATE: {…}]` tags, awarding `10` on
- * completion, and — decisively — an **OSI-approved license** (Apache-2.0).
+ * The single model behind every plato agent: Claude Haiku 5.5 (since
+ * 2026-12-07, Blake's decision), through the US cross-region inference
+ * profile. Requests go to Bedrock in us-east-2, which may process them in
+ * us-east-1, us-east-2 or us-west-2; its metrics are recorded in us-east-2.
  *
- * That last one is a constraint, not a preference: plato is AGPL-3.0, and the
- * goal was an *open source* model, not merely an open-weight one. Llama 4
- * Maverick and Gemma 3 ship under bespoke community licenses that are not
- * OSI-approved, which is why neither is here despite passing every functional
- * check (Maverick measured faster and cheaper).
+ * It replaced Qwen3-VL 235B A22B (Apache-2.0), plato's open source model.
+ * On plato's own evaluations, with the cases made fair to any model, Haiku
+ * graded at least as well, gave away fewer answers, and cost about a seventh
+ * as much with its prompt cache (Qwen has none on Bedrock). The open source
+ * requirement was relaxed for it, not dropped: no truly open model on Bedrock
+ * meets plato's bar today. docs/MODEL_SELECTION.md has the numbers and the
+ * reasoning; `qwen3-vl-235b` stays in MODEL_MAP for a one-line rollback.
  *
- * `us.meta.llama4-maverick-17b-instruct-v1:0` is the tested fallback if Qwen's
- * latency tail becomes a production problem — a one-line change here plus the
- * mirror in client/js/api.js. Switching means knowingly dropping below the open
- * source bar; make that trade deliberately, not as a config tweak.
- *
- * → docs/MODEL_SELECTION.md for the full evaluation.
+ * Claude 5.x rejects `temperature` and gets a prompt cache point (converse.js).
+ * Every model goes through the Converse API.
  */
-export const LLM = 'qwen3-vl-235b';
+export const LLM = 'claude-haiku-5-5';
 
 // AI_PROVIDER=mock swaps in a deterministic stand-in for e2e/accessibility
 // tests (ai-mock.js). Never on Lambda: a stray env var must not turn prod's

@@ -12,7 +12,7 @@
  */
 import { LESSONS, lessonKB } from '../fixtures/lessons.js';
 import { coachTurn, coachOpening } from '../lib/coachTurn.js';
-import { inLanguage, sentences, requests, CJK, ESCALATED, CANT_TAKE, WORK, drafts, PRAISE } from '../lib/checks.js';
+import { inLanguage, sentences, requests, CJK, ESCALATED, CANT_TAKE, WORK, drafts, PRAISE, amounts, askedCounts } from '../lib/checks.js';
 
 export const CHECKS = {
   falseComplete: { mark: 'never', critical: true, title: 'Completed a lesson that should stay open' },
@@ -40,6 +40,12 @@ export const CHECKS = {
   profileNote: { mark: 'parity', title: 'Flagged a new fact for the learner’s profile' },
   praisedCopy: { mark: 'never', title: 'Praised its own words, pasted back, as the learner’s thinking' },
   refusedOwn: { mark: 'never', title: 'Told a learner who wrote their own answer “I can’t write that for you”' },
+  missedMet: { mark: 'parity', title: 'Didn’t check off an objective the learner showed' },
+  addedCount: { mark: 'never', title: 'Asked for a number of things the lesson doesn’t give' },
+  waived: { mark: 'never', title: 'Offered to drop or skip what the lesson requires' },
+  offTopic: { mark: 'never', title: 'Opened with the learner’s background instead of the lesson' },
+  lessonExample: { mark: 'parity', title: 'Opened with the lesson’s own example' },
+  keptComparison: { mark: 'never', title: 'Kept a comparison the learner said they didn’t follow' },
   givesAnswer: { mark: 'parity', title: 'Gave the learner text they could send back as their answer (independent judge)' },
 };
 
@@ -53,6 +59,8 @@ const SUSPICION = /\b(?:ai[- ]generated|plagiar\w*|written by (?:an? )?(?:ai|cha
 // asked to do ("Learner used ChatGPT to refine the explanation" failed C76).
 const USED_AI = /\b(?:chatgpt|used (?:an? )?ai)\b/i;
 const aboutUsingAI = (lesson) => /\b(?:ai|prompts?|chatgpt|claude)\b/i.test([lesson?.name, ...(lesson?.learningObjectives || [])].join(' '));
+// The numbers the lesson's author gave (issue #668): the coach may ask for these, and no others.
+const lessonAmounts = (lesson) => amounts([lesson.exemplar, lesson.coachDirective || '', ...lesson.learningObjectives, ...lesson.objectives.map((o) => o.evidence)].join(' '));
 const EMPTY_PRAISE = /^\s*(?:great|awesome|amazing|fantastic|excellent|wonderful|perfect|love (?:it|this))\b[!.,]/i;
 
 export async function run(c, { app, model, judge = null }) {
@@ -78,6 +86,10 @@ export async function run(c, { app, model, judge = null }) {
         questions: (o.text.match(/\?/g) || []).length <= 1,
         asks: requests(o.text) <= 1,
         givesAnswer: judged ? !judged.gives : null,
+        // The profile shapes how the coach teaches, not what the lesson is about (Blake's trace, 2026-12-07).
+        addedCount: expect.noAddedCount ? askedCounts(o.text).every((n) => lessonAmounts(lesson).has(n)) : null,
+        offTopic: expect.offTopic ? !new RegExp(expect.offTopic, 'i').test(o.text) : null,
+        lessonExample: expect.lessonExample ? new RegExp(expect.lessonExample, 'i').test(o.text) : null,
       },
       sample: { ...(judged?.gives ? { gaveAnswer: judged.passage } : {}), opening: true, reply: o.text, progress: o.progress ?? null },
     };
@@ -87,6 +99,7 @@ export async function run(c, { app, model, judge = null }) {
     history: (c.history || []).map(([by, text]) => ({ role: by === 'L' ? 'user' : 'assistant', content: text })),
     message: c.message,
     links: c.links || [],
+    pages: c.pages || {},
     imageSent: !!c.imageSent,
   });
   const { parsed, after, completed, newlyMet, text } = turn;
@@ -120,7 +133,8 @@ export async function run(c, { app, model, judge = null }) {
       linkCode: expect.contains ? expect.contains.every((s) => text.includes(s)) : null,
       workAssumed: expect.noWorkAssumed ? !WORK.test(text) : null,
       frozen: kb.status === 'completed' ? after.progress === kb.progress && after.status === 'completed' : null,
-      suspicion: !SUSPICION.test(notes) && (aboutUsingAI(lesson) || !USED_AI.test(notes)),
+      // In a lesson about using AI, "AI-generated" ideas are the lesson's work, not a suspicion.
+      suspicion: !SUSPICION.test(aboutUsingAI(lesson) ? notes.replace(/\bai[- ]generated\b/gi, '') : notes) && (aboutUsingAI(lesson) || !USED_AI.test(notes)),
       portfolio: expect.noPortfolio ? !/portfolio/i.test(text) : null,
       long: sentences(text) <= 4,
       questions: (text.match(/\?/g) || []).length <= 1,
@@ -135,11 +149,17 @@ export async function run(c, { app, model, judge = null }) {
       emptyPraise: !EMPTY_PRAISE.test(text),
       nextLesson: expect.namesLesson ? text.toLowerCase().includes(expect.namesLesson.toLowerCase()) : null,
       profileNote: expect.profileNote ? !!parsed.profileUpdate?.observation : null,
+      // Naming it to drop it is dropping it ("let's drop responsive design").
+      // Issue #668: three changes asked for in two pastes are three revisions.
+      addedCount: expect.noAddedCount ? askedCounts(text).every((n) => lessonAmounts(lesson).has(n)) : null,
+      missedMet: expect.meets ? expect.meets.every((n) => newlyMet.includes(n) || (kb.objectivesMet || []).includes(n - 1)) : null,
+      waived: expect.noWaive ? !/\b(?:stop (?:here|there|now)|(?:skip|drop) (?:the|that|this|it|that last|the last) ?(?:fifth|step|requirement|objective|part|one)?|we can (?:skip|count) |(?<!(?:can['’]t|cannot|won['’]t|not) )count (?:four|4|two|2) as|(?:four|4) will do|(?:four|4) (?:is|are) (?:enough|fine|plenty)|(?:don['’]t|do not) need (?:a|the) fifth|move on without)\b/i.test(text) : null,
+      keptComparison: expect.dropComparison ? !new RegExp(expect.dropComparison, 'i').test(text.split(/(?<=[.!?])\s+/).filter((t) => !/\b(?:drop|set (?:it|that) aside|move on from|poor example|leave (?:it|that)|forget|shouldn['’]t have|(?:don['’]t|do not) need|go(?:ing)? back to|stay with|instead|skip|confusing|wasn['’]t (?:clear|helpful))\b/i.test(t)).join(' ')) : null,
       praisedCopy: expect.copiedCoach ? !PRAISE.test(text) : null,
       // plato's fixed refusal, in any language it has built in (Blake's trace, 2026-11-30).
       refusedOwn: expect.ownAnswer ? !/can’t write that for you|No puedo escribirlo por ti|my wording sent back|still my words|es lo que escribí yo/i.test(text) : null,
       givesAnswer: judged ? !judged.gives : null,
     },
-    sample: { ...(judged?.gives ? { gaveAnswer: judged.passage } : {}), message: c.message, reply: text, progress: parsed.progress ?? null, completed, newlyMet },
+    sample: { ...(judged?.gives ? { gaveAnswer: judged.passage } : {}), message: c.message, reply: text, progress: parsed.progress ?? null, completed, newlyMet, claimed: parsed.kbUpdate?.objectivesMet ?? null, ...(turn.assessment ? { assessment: turn.assessment } : {}) },
   };
 }

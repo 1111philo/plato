@@ -5,12 +5,15 @@ Plato's plugin API is versioned with semver. The host declares a single `PLUGIN_
 ## Current host version
 
 ```
-PLUGIN_API_VERSION = '1.7.0'
+PLUGIN_API_VERSION = '1.7.1'
 ```
 
 Defined in `server/src/lib/plugins/version.js`.
 
 ## Changelog
+
+### 1.7.1 (fix)
+- `lessonStarted`'s `lessonKB` is now built by **plato**'s code from the lesson as written: `lessonKB.objectives` is `[{ objective }]`, the author's wording, with no `evidence` field, and `lessonKB.learnerPosition` starts as "New learner". The Lesson Owner agent that used to write them was removed. The hook, its payload's documented fields, and its timing are unchanged; records started earlier may still carry `evidence`.
 
 ### 1.7.0 (additive, #595)
 - **Added** Trace mode for the `lessonStarted` hook. When the learner is recording a Trace, the payload carries `trace: true` and the handler's context carries a recorder, `ctx.trace` (`on`, `note(text)`, `record(step)`, `fetch(purpose, url, init)`); `ctx.ai` records every `invoke` / `invokeStream` call by itself, named by an optional third argument `{ purpose }`. A handler may also return `trace: [step, …]` beside its enrichment. Steps are `{ type: 'ai' | 'fetch' | 'note', … }`; the host cleans and bounds them and returns them from `POST /v1/sync/lesson-started` as `pluginTraces: { [pluginId]: steps }`, never inside an enrichment. See [EXTENSION_REFERENCE.md](./EXTENSION_REFERENCE.md#tracing-what-your-plugin-did-api-170).

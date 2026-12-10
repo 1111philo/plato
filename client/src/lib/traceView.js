@@ -16,8 +16,10 @@ import { MAX_PROGRESS, MAX_EXCHANGES } from './constants.js';
 import { rebuildRequest } from './lessonTrace.js';
 import { parseAgentHeader } from '../../js/agentHeader.js';
 import { TAG_REPAIR_CUE, READY } from '../../js/promptAssembly.js';
-import { LESSON_KB_CHECKS } from '../../js/validators.js';
 import { NOTE_RULE_REASONS } from '../../js/learnerNoteFilter.js';
+
+/** Every input token the model counted: uncached, plus read from and written to its prompt cache. */
+export const inputTokens = (u) => (u?.input_tokens || 0) + (u?.cache_read_input_tokens || 0) + (u?.cache_creation_input_tokens || 0);
 
 const pretty = (v) => (typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -25,7 +27,8 @@ const clip = (s, n = 90) => { const t = String(s ?? '').replace(/\s+/g, ' ').tri
 const agentLabel = (id) => AGENTS[id]?.label || id;
 // Agents' names, as their prompt files give them.
 const N = {
-  owner: agentLabel('lesson-owner'), assessor: agentLabel('assessor'), claim: agentLabel('claim-check'),
+  // The Lesson Owner was removed (its steps still appear in traces recorded before then).
+  owner: 'Lesson Owner', assessor: agentLabel('assessor'), claim: agentLabel('claim-check'),
   profile: agentLabel('learner-profile-update'), course: agentLabel('course-progress-update'),
 };
 const seconds = (ms) => (ms == null ? null : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
@@ -115,13 +118,14 @@ function callSteps(s, { history, parts, sameAs, seenMessage }) {
   const messageChars = req.messages.reduce((n, m) => n + textLength(m.content), 0);
   const images = req.messages.reduce((n, m) => n + (Array.isArray(m.content) ? m.content.filter((x) => x.type === 'image').length : 0), 0);
   // A count of 0 means the model didn't report one (the test stand-in never does).
-  const tokensIn = s.usage?.input_tokens || null;
+  const tokensIn = inputTokens(s.usage) || null;
+  const cached = s.usage?.cache_read_input_tokens || 0;
   const tokensOut = s.usage?.output_tokens || null;
   const request = {
     title: `Sent to the ${who}${s.purpose ? `: ${s.purpose}` : ''}`,
     summary: [
       `plato sent ${where} the ${who}’s instructions (${chars(instructionChars)}, in ${plural(s.system.length, 'part')}${sameAs ? `, the same as in exchange ${sameAs}` : ''}) and ${plural(req.messages.length, 'message')} (${chars(messageChars)}${images ? `, ${plural(images, 'image')}` : ''}).`,
-      tokensIn ? `The model counted it as ${tokensIn.toLocaleString()} tokens.` : null,
+      tokensIn ? `The model counted it as ${tokensIn.toLocaleString()} tokens${cached ? ` (${cached.toLocaleString()} read from its prompt cache)` : ''}.` : null,
       `It allowed a reply of up to ${s.maxTokens.toLocaleString()} tokens${s.temperature != null ? ` at temperature ${s.temperature}` : ''}.`,
       s.attempts?.length ? `The first ${plural(s.attempts.length, 'try', 'tries')} failed and ${s.attempts.length === 1 ? 'was' : 'were'} sent again.` : null,
     ].filter(Boolean).join(' '),
@@ -229,11 +233,17 @@ const DESCRIBE = {
   }),
   validation: (s) => ({
     summary: s.ok && !s.firstError
-      ? `plato’s code checked the setup for the ${LESSON_KB_CHECKS.length} things the coach and the ${N.assessor} need. All were there.`
+      ? `plato’s code checked the ${N.owner}’s setup. Everything the coach and the ${N.assessor} need was there.`
       : s.ok
-        ? `The first setup was missing something (${s.firstError}), so plato asked the ${N.owner} again. The second had all ${LESSON_KB_CHECKS.length}.`
+        ? `The first setup was missing something (${s.firstError}), so plato asked the ${N.owner} again. The second was complete.`
         : `The first setup was missing something (${s.firstError}), and so was the second (${s.secondError}). plato used the second anyway, so the lesson could start.`,
-    details: [{ label: 'What plato checks for', text: LESSON_KB_CHECKS.map((c, i) => `${i + 1}. ${c}`).join('\n') }],
+  }),
+  lessonRecord: (s) => ({
+    summary: `plato set up the lesson record from the author’s ${plural((s.objectives || []).length, 'objective')} and exemplar, word for word. The coach and the ${N.assessor} work from these.`,
+    details: [
+      { label: 'Objectives', text: (s.objectives || []).map((o, i) => `${i + 1}. ${o.objective}`).join('\n') || '(none)' },
+      { label: 'Exemplar', text: s.exemplar || '(none)' },
+    ],
   }),
   plugins: (s) => ({
     summary: s.failed ? `Asking plugins for background failed (${s.failed}); the lesson started without it.` : s.enrichments?.length ? `${plural(s.enrichments.length, 'plugin')} added background for the coach: ${s.enrichments.map((e) => e.label || e.pluginId).join(', ')}.` : 'No plugin added anything.',
@@ -458,7 +468,7 @@ function pluginStepText(st, i) {
       st.system ? `Instructions:\n${st.system}` : null,
       st.messages?.length ? `Sent:\n${st.messages.map((m) => `${m.role}: ${contentText(m.content)}`).join('\n')}` : null,
       st.reply != null ? `Reply:\n${st.reply}` : null,
-      st.usage ? `${st.usage.input_tokens ?? '?'} tokens in, ${st.usage.output_tokens ?? '?'} out${st.ms != null ? `, ${seconds(st.ms)}` : ''}` : null,
+      st.usage ? `${inputTokens(st.usage) || '?'} tokens in${st.usage.cache_read_input_tokens ? ` (${st.usage.cache_read_input_tokens} from the prompt cache)` : ''}, ${st.usage.output_tokens ?? '?'} out${st.ms != null ? `, ${seconds(st.ms)}` : ''}` : null,
     ].filter(Boolean).join('\n');
   }
   if (st?.type === 'fetch') return `${n} Requested ${st.url}: ${st.purpose || 'no purpose given'}${st.status ? ` (answered ${st.status})` : ''}${st.error ? `. It failed: ${st.error}` : ''}`;

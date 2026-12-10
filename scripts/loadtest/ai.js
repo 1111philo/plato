@@ -86,7 +86,7 @@ export default function (data) {
   }
   messages.push({ role: 'user', content: LEARNER[turn % LEARNER.length] });
 
-  const res = http.post(`${BASE}/v1/ai/messages`, JSON.stringify({ model: 'qwen3-vl-235b', max_tokens: 2048, system: data.system, messages, stream: true }),
+  const res = http.post(`${BASE}/v1/ai/messages`, JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 2048, system: data.system, messages, stream: true }),
     { headers: { ...json, authorization: `Bearer ${access}` }, tags: { name: 'POST /v1/ai/messages (stream)' }, timeout: '130s' });
   const body = res.body || '';
   const done = body.includes('data: [DONE]');

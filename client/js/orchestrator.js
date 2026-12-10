@@ -1,7 +1,6 @@
 import { parseSSEStream, parseResponse, LLM, ApiError, backoffMs, isRetryable } from './api.js';
 import { authenticatedFetch } from './auth.js';
-import { validateLessonKB } from './validators.js';
-import { withLanguage, learnerLanguageName } from './language.js';
+import { withLanguage } from './language.js';
 import { screenLearnerNotes, learnerNoteFlag, LEARNER_TEXT_FRAMING } from './learnerNoteFilter.js';
 import { loadLessons } from './lessonOwner.js';
 import { systemPromptParts, COACH_KB_NOTE, TAG_REPAIR_CUE } from './promptAssembly.js';
@@ -77,22 +76,6 @@ function parseJSON(text) {
   const match = trimmed.match(/\{[\s\S]*\}/);
   if (match) { try { return JSON.parse(match[0]); } catch { /* fall through */ } }
   throw new ApiError('parse', 'Failed to parse agent JSON response.');
-}
-
-async function callWithValidation(agentFn, validator, trace) {
-  const parsed = await agentFn('first try');
-  const error = validator(parsed);
-  if (!error) { trace?.step('validation', { ok: true, call: trace.lastCall() }); return parsed; }
-  console.error(`[plato] Validation failed (retrying): ${error}`);
-  const retry = await agentFn('second try, after the first failed validation');
-  const retryError = validator(retry);
-  // The second try is used even when it also fails validation, unless it is unsafe.
-  trace?.step('validation', { ok: !retryError, call: trace.lastCall(), firstError: error, ...(retryError ? { secondError: retryError, accepted: !retryError.includes('unsafe') } : {}) });
-  if (retryError) {
-    console.error(`[plato] Validation failed after retry: ${retryError}`);
-    if (retryError.includes('unsafe')) throw new ApiError('safety', retryError);
-  }
-  return retry;
 }
 
 // `trace` (lib/lessonTrace.js) is a recorder while Trace mode is recording
@@ -291,29 +274,6 @@ export async function checkCompletionClaim(text, { trace, purpose = 'does the he
   return /^\s*yes/i.test(content || '');
 }
 
-export async function initializeLessonKB(lesson, profileSummary, { trace } = {}) {
-  const parts = await agentParts('lesson-owner');
-  const userContent = JSON.stringify({
-    lessonId: lesson.lessonId, lessonName: lesson.name,
-    lessonDescription: lesson.description, exemplar: lesson.exemplar,
-    learningObjectives: lesson.learningObjectives,
-    learnerProfile: profileSummary || 'New learner, no profile yet.',
-    // The learner's language (#240), when it isn't English: in the input, as
-    // for the coach, since the prompt's Language section alone left the
-    // learner-facing note in English for Bengali (agent evaluations L2-bn).
-    ...(learnerLanguageName() ? { learnerLanguage: learnerLanguageName() } : {}),
-  });
-  const callAgent = async (purpose) => {
-    const { content } = await callApi({
-      agent: 'lesson-owner', purpose, stage: 'setup', trace,
-      model: LLM, parts,
-      messages: [{ role: 'user', content: userContent }], maxTokens: 1536,
-    });
-    return parseJSON(content);
-  };
-  return callWithValidation(callAgent, validateLessonKB, trace);
-}
-
 // The profile-update agents only revise the "soft" fields (name, goal,
 // strengths, weaknesses, preferences, summary). `masteredLessons`/
 // `activeLessons` are system-managed bookkeeping arrays that grow without
@@ -411,6 +371,18 @@ export async function extractLessonMarkdown(conversationText, { trace } = {}) {
   return content.trim();
 }
 
+/**
+ * The markdown inside a reply wrapped in one code block (```markdown … ```):
+ * the knowledge base prompt shows its format in a code block, and Claude
+ * Haiku 5.5 copied the fence into the knowledge base (agent evaluations B1,
+ * B6). Anything else is returned trimmed, as it was.
+ */
+export function unwrapCodeBlock(text) {
+  const t = String(text || '').trim();
+  const m = t.match(/^```[a-z]*\n([\s\S]*?)\n```$/i);
+  return m ? m[1].trim() : t;
+}
+
 export async function extractKBMarkdown(conversationText, existingKB = '', { trace } = {}) {
   const userContent = existingKB
     ? `## EXISTING KNOWLEDGE BASE\n\n${existingKB}\n\n## CONVERSATION\n\n${conversationText}`
@@ -420,5 +392,5 @@ export async function extractKBMarkdown(conversationText, existingKB = '', { tra
     model: LLM, parts: await agentParts('knowledge-base-extractor'),
     messages: [{ role: 'user', content: userContent }], maxTokens: 4096,
   });
-  return content.trim();
+  return unwrapCodeBlock(content);
 }

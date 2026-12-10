@@ -2,7 +2,7 @@
  * Stepped build progress shown when starting a lesson.
  *
  * Shows 3 phases:
- * 1. Initializing lesson (Lesson Owner agent generates KB)
+ * 1. Setting up the lesson (plato's code builds the lesson record)
  * 2. Enriching lesson (plugins run — only shown if plugins are active)
  * 3. Starting conversation (Coach opens with first message)
  *
@@ -67,8 +67,7 @@ export default function LessonLoadingView({ step, enrichments = [] }) {
   const steps = [
     {
       key: STEPS.INITIALIZING,
-      label: 'Initializing lesson',
-      detail: 'The Lesson Owner is reviewing the objectives and creating your personalized learning plan',
+      label: 'Setting up the lesson',
       status: step === STEPS.INITIALIZING
         ? 'in_progress'
         : (step === STEPS.ENRICHING || step === STEPS.STARTING ? 'completed' : 'pending'),
