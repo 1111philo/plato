@@ -34,7 +34,7 @@ export const WINDOWS = { '7d': 7, '30d': 30 };
 
 /** The agents the counters name (the prompt files in client/prompts/); anything else counts as `other`. */
 export const AGENTS = [
-  'coach', 'assessor', 'claim-check', 'learner-profile-update', 'learner-profile-owner',
+  'coach', 'assessor', 'claim-check', 'learner-profile-update',
   'course-progress-update', 'lesson-creator', 'lesson-extractor', 'knowledge-base-editor', 'knowledge-base-extractor',
 ];
 /** Typed AI errors (ai-limits.js classifyAiError). */
