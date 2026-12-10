@@ -1,0 +1,24 @@
+{
+  "_about": "Thresholds for scripts/agent-health.js (the weekly agent-health check). A 7-day rate past its threshold opens or updates the agent-health issue. Set 2026-12-10 from the agent evaluations on Claude Haiku 5.5 (whole lessons and coach moments, server/scripts/evals) and 14 days of playground logs, with headroom: they flag a clear change, not noise. Raising one is a decision to record in the PR that does it, with the numbers behind it.",
+  "coach": {
+    "coach_tags_recovered": { "max": 5, "why": "Evaluations: tag repair on about 1 in 100 whole-lesson turns, about 5 in 100 coach moments." },
+    "coach_tags_unrecovered": { "max": 0.5, "why": "Evaluations: never. A reply plato couldn't score." },
+    "coach_draft_rewritten": { "max": 5, "why": "Evaluations: 1.5 in 100 whole-lesson turns." },
+    "coach_draft_kept": { "max": 2, "why": "Evaluations: under 1 in 100 whole-lesson turns." },
+    "coach_wording_repeated": { "max": 20, "why": "Evaluations: 10 to 15 in 100 turns, most from the learner card that copies the coach. Real learners copy less." },
+    "coach_completion_held": { "max": 3, "why": "Evaluations: under 1 in 100 whole-lesson turns." },
+    "coach_objectives_unverified": { "max": 5, "why": "Playground: about 30 in 14 days, against roughly 150 tag repairs." },
+    "coach_assessment_failed": { "max": 1, "why": "Evaluations: never. The Assessor failing to answer." },
+    "coach_assessment_failed_open": { "max": 0.5, "why": "Evaluations: never." },
+    "conversation_too_long": { "max": 1, "why": "Lessons are about 11 exchanges; a conversation past the size budget is rare." }
+  },
+  "ai": {
+    "errorsPer100Calls": { "max": 2, "why": "Bedrock throttles and outages; above 2 in 100 learners notice." },
+    "callsPerTurn": { "max": 2, "why": "Evaluations: 1.2 AI calls per coach reply across whole lessons." }
+  },
+  "lessons": {
+    "completionsPer100Starts": { "min": 30, "why": "Evaluations: about 65 in 100 simulated lessons complete within 16 exchanges. Real learners also leave and come back, so the floor is low." },
+    "medianExchanges": { "max": 11, "why": "MAX_EXCHANGES: the lesson is designed for 11." },
+    "pastLimitPer100Completions": { "max": 25, "why": "The dashboard's Lesson Pacing warns when more than 1 in 4 completions run long." }
+  }
+}

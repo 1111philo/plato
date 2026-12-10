@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/authenticate.js';
 import ai from '../lib/ai-provider.js';
 import { logger } from '../lib/logger.js';
 import { validateAiRequest, acquire, classifyAiError, describeAiError } from '../lib/ai-limits.js';
+import { count, callDeltas } from '../lib/agent-health.js';
 
 const aiRoute = new Hono();
 
@@ -27,6 +28,7 @@ aiRoute.post('/v1/ai/events', async (c) => {
   // Lesson ids are slugs (`getting-started`, `custom-…`); anything else isn't logged.
   const lessonId = typeof body.lessonId === 'string' && LESSON_ID_RE.test(body.lessonId) ? body.lessonId : null;
   logger.warn(body.code, { userId: c.get('userId'), lessonId });
+  await count({ [`ev_${body.code}`]: 1 });
   return c.json({ ok: true });
 });
 
@@ -50,21 +52,28 @@ aiRoute.post('/v1/ai/messages', async (c) => {
 
   const tracing = checked.trace;
   const started = Date.now();
+  // Agent health counters (lib/agent-health.js): which agent asked, and
+  // whether it was a coach reply, as the client names them. Best-effort.
+  const agent = c.req.header('X-Plato-Agent') || null;
+  const purpose = c.req.header('X-Plato-Purpose') || null;
+  const tally = (ok, errorCode) => count(callDeltas({ agent, purpose, ok, errorCode, ms: Date.now() - started }));
   // Test doubles of the provider may not describe themselves.
   const facts = () => ({ provider: ai.describe?.() ?? null, applied: checked.applied });
 
   const slot = acquire(c.get('userId'));
   if (!slot.ok) {
     logger.warn('ai_rate_limited', { userId: c.get('userId'), reason: slot.reason });
+    await tally(false, 'rate_limited');
     c.header('Retry-After', String(Math.ceil(slot.retryAfterMs / 1000)));
     return c.json({
       error: 'Too many AI requests. Please wait a moment.', code: 'rate_limited', retryAfterMs: slot.retryAfterMs,
       ...(tracing ? { plato: { ...facts(), limit: slot.reason } } : {}),
     }, 429);
   }
-  const fail = (err, logCode) => {
+  const fail = async (err, logCode) => {
     const t = classifyAiError(err);
     logger.error(logCode, { error: err?.message || String(err), name: err?.name, code: t.code });
+    await tally(false, t.code);
     if (t.retryAfterMs) c.header('Retry-After', String(Math.ceil(t.retryAfterMs / 1000)));
     return c.json({
       error: t.message, code: t.code, ...(t.retryAfterMs ? { retryAfterMs: t.retryAfterMs } : {}),
@@ -74,8 +83,13 @@ aiRoute.post('/v1/ai/messages', async (c) => {
 
   if (!checked.stream) {
     try {
-      if (!tracing) return c.json(await ai.invoke(checked.model, checked.aiBody));
+      if (!tracing) {
+        const result = await ai.invoke(checked.model, checked.aiBody);
+        await tally(true);
+        return c.json(result);
+      }
       const { attempts, ...result } = await ai.invoke(checked.model, checked.aiBody, { trace: true });
+      await tally(true);
       return c.json({ ...result, plato: { ...facts(), ms: Date.now() - started, attempts: attempts ?? null } });
     } catch (err) {
       // Coded like the stream path, so background agents' failures (profile,
@@ -115,10 +129,13 @@ aiRoute.post('/v1/ai/messages', async (c) => {
       }
       if (tracing) await s.write(`data: ${JSON.stringify({ type: 'plato', ms: Date.now() - started })}\n\n`);
       await s.write('data: [DONE]\n\n');
+      await tally(true);
     } catch (err) {
       // A coded event, so the logs endpoint can count failed AI turns (OBSERVABILITY.md).
       const t = classifyAiError(err);
       logger.error('ai_stream_failed', { error: err?.message || String(err), name: err?.name, code: t.code });
+      // A learner who closed the tab isn't a failed call (OBSERVABILITY.md, tier C).
+      if (!s.aborted) await tally(false, t.code);
       await s.write(`data: ${JSON.stringify({ type: 'error', error: { message: t.message, code: t.code, ...(t.retryAfterMs ? { retryAfterMs: t.retryAfterMs } : {}) }, ...(tracing ? { plato: { ms: Date.now() - started, error: describeAiError(err) } } : {}) })}\n\n`);
     } finally {
       slot.release();

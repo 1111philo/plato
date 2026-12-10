@@ -181,6 +181,39 @@ If a benign log line is showing up as an error, filter it in
 `cloudwatch-logs.js` (follow `isProcessWarning`). If **plato** itself logs the
 benign condition, downgrade it to `logger.warn` or stop logging it.
 
+## Agent health (Tier B, rates)
+
+How often the AI agents need **plato**'s help is a trend, not an error, so it
+isn't read from the logs: `server/src/lib/agent-health.js` keeps one counter
+record per UTC day (`_stats` / `health:<YYYY-MM-DD>` in the sync-data table,
+atomic adds; `db.incrementCounters` / `db.getCounters`). It counts:
+
+- every AI proxy call by agent, its typed failures, and, for a coach reply
+  (`X-Plato-Agent: coach`, `X-Plato-Purpose: reply`, sent by
+  `client/js/orchestrator.js`), one coach **turn** and its reply time bucket;
+- every client event above (`/v1/ai/events`);
+- public-lesson starts and completions (`applyActivityEffects`), with the
+  exchanges a completion took.
+
+`GET /v1/health/agents` is **public**: it publishes rates over the last 7 and
+30 days, never counts. A rate whose base is too small (under 200 coach turns
+or AI calls, under 30 lesson starts and completions) is left out, so a quiet
+week can't point at one learner, and totals don't reveal an install's size.
+Cached an hour per container. Admin Home shows the same report ("Coach
+health"); the weekly [agent-health workflow](AUTOMATION.md#agent-health-agent-healthyml)
+opens an issue when a rate passes its threshold.
+
+Counters are written only in Lambda or on the SQLite dev backend
+(`countersEnabled`): tests and scripts load the DynamoDB backend with the
+production table names, so they never write. A counter write is best-effort
+and never fails a request.
+
+To add a rate: count it in `agent-health.js` (an allow-listed key), publish it
+in `summarize` with a minimum base, describe it in `DEFINITIONS` or
+`COACH_SIGNALS`, and give it a threshold with its reason in
+`scripts/agent-health-thresholds.json` (a test fails if a coach signal has
+none).
+
 ## Anti-goals (never violate)
 
 - **Don't let the critical alarm fire on non-critical signals.** A `data-loss`
@@ -200,4 +233,6 @@ benign condition, downgrade it to `logger.warn` or stop logging it.
 - `server/src/routes/admin.js` — `GET /v1/admin/logs` (the `view=groups` aggregation).
 - `scripts/log-watch.js` + `.github/workflows/log-watch.yml` — the alarm (Tier A).
 - `scripts/pilot-report.js` — the pilot's daily report, incl. the data-loss callout.
+- `server/src/lib/agent-health.js` + `GET /v1/health/agents` — agent-health counters and the public rates.
+- `scripts/agent-health.js` + `scripts/agent-health-thresholds.json` + `.github/workflows/agent-health.yml` — the weekly agent-health check.
 - `.github/workflows/pilot.yml` — the severity interrupt in the picking order.

@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import sync from '../../src/routes/sync.js';
@@ -776,5 +776,53 @@ describe('trace:* records', () => {
     assert.equal(readFor, 'usr_target');
     const denied = await authedReq(app(), 'GET', '/v1/sync?prefix=trace:wp-1:&asUserId=usr_target');
     assert.equal(denied.status, 403);
+  });
+});
+
+describe('PUT /v1/sync counts public lesson starts and completions (agent health)', () => {
+  let store;
+  let app;
+  let writes;
+  let savedFn;
+  const put = (dataKey, data) => authedReq(app, 'PUT', `/v1/sync/${encodeURIComponent(dataKey)}`, { data, version: store.get(dataKey)?.version || 0 });
+
+  beforeEach(() => {
+    savedFn = process.env.AWS_LAMBDA_FUNCTION_NAME;
+    process.env.AWS_LAMBDA_FUNCTION_NAME = 'test';
+    store = new Map();
+    writes = [];
+    db.getUserById = async () => ({ userId: 'usr_test', role: 'user' });
+    db.getSyncData = async (uid, key) => {
+      if (uid === '_system') return key === 'lesson:pub' ? { data: { status: 'public', markdown: '# L' } } : key === 'lesson:priv' ? { data: { status: 'private', markdown: '# L' } } : null;
+      return uid === 'usr_test' ? store.get(key) || null : null;
+    };
+    db.getAllSyncData = async () => [];
+    db.putSyncData = async (uid, key, data) => {
+      const version = (store.get(key)?.version || 0) + 1;
+      store.set(key, { dataKey: key, data, version });
+      return { version, updatedAt: new Date().toISOString() };
+    };
+    db.incrementUserCounter = async () => {};
+    db.incrementCounters = async (u, k, d) => { writes.push(d); };
+    app = new Hono();
+    app.route('/', sync);
+  });
+  afterEach(() => {
+    if (savedFn === undefined) delete process.env.AWS_LAMBDA_FUNCTION_NAME; else process.env.AWS_LAMBDA_FUNCTION_NAME = savedFn;
+  });
+
+  it('a public lesson’s first record is a start; its completion counts its exchanges; later writes count nothing', async () => {
+    await put('lessonKB:pub', { progress: 0 });
+    await put('lessonKB:pub', { progress: 4 });
+    store.set('messages:pub', { data: [{ role: 'assistant', content: 'Welcome' }], version: 1 });
+    await put('lessonKB:pub', { progress: 10, status: 'completed', activitiesCompleted: 6 });
+    await put('lessonKB:pub', { progress: 10, status: 'completed', activitiesCompleted: 6 });
+    assert.deepEqual(writes, [{ started: 1 }, { completed: 1, ex_6: 1 }]);
+  });
+
+  it('private and custom lessons count nothing', async () => {
+    await put('lessonKB:priv', { progress: 0 });
+    await put('lessonKB:custom-abc', { progress: 0 });
+    assert.deepEqual(writes, []);
   });
 });

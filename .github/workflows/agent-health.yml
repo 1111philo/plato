@@ -1,0 +1,40 @@
+name: agent-health
+
+# The weekly agent-health check. Reads the public GET /v1/health/agents
+# (rates, no counts; server/src/lib/agent-health.js), compares the 7-day
+# rates with scripts/agent-health-thresholds.json, and keeps one open issue
+# labelled `agent-health`: opened when a rate is past its threshold, updated
+# while it stays past, closed when every rate is back within.
+#
+# Each issue warns that the fix may be the metric, the threshold or the
+# evaluations rather than plato, and isn't labelled ready-for-pilot: a person
+# decides first. No AWS credentials and no sign-in: the endpoint is public.
+on:
+  schedule:
+    - cron: '17 14 * * 1'  # Mondays, 14:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: agent-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check agent health
+        env:
+          PLATO_API_URL: ${{ secrets.PLATO_API_URL }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/agent-health.js
