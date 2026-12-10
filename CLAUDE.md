@@ -140,6 +140,7 @@ Full procedure, SSM parameters, environments (prod / playground), CloudFront, an
 - [`docs/MODEL_SELECTION.md`](docs/MODEL_SELECTION.md) — why Qwen3-VL: constraints, benchmarks, rejected candidates
 - [`docs/WAITLIST_API.md`](docs/WAITLIST_API.md) — public wait-list API guide for outside forms/integrations
 - [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) — error-reporting tiers + how to add an alert
+- [`docs/SECURITY_AND_TESTING.md`](docs/SECURITY_AND_TESTING.md) — security controls in the code, automated and manual testing, release process, known limitations (no warranty)
 - [`docs/SSO.md`](docs/SSO.md) — single sign-on: account rules, flow, security, Entra setup
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — AWS deploy, environments, backups
 - [`docs/RUNBOOK_EVENT_DAY.md`](docs/RUNBOOK_EVENT_DAY.md) — before, during, and after a session with many learners at once (deploy freeze, backups, what to watch, rollback)
