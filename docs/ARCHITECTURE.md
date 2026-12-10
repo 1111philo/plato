@@ -128,7 +128,7 @@ tolerate unmigrated data.
 
 ## AI agents
 
-Ten agents, one per prompt file in `client/prompts/`, all on one model on
+Nine agents, one per prompt file in `client/prompts/`, all on one model on
 Bedrock, Claude Haiku 5.5 (see [AI provider & model choice](#ai-provider--model-choice)).
 **What each one reads, when it runs and what it returns is in
 [HOW_IT_WORKS.md](HOW_IT_WORKS.md)**, generated from

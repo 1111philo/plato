@@ -919,7 +919,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   }
   if (achieved) {
     updateProfileOnCompletionInBackground(lessonKB, lesson);
-    trace?.step('followUp', { agent: 'learner-profile-owner', why: 'the lesson was completed' });
+    trace?.step('followUp', { agent: 'learner-profile-update', why: 'the lesson was completed' });
     // When the lesson belongs to a course, refresh the cross-lesson progress
     // note so the coach for sibling lessons sees what was just demonstrated.
     if (lesson.course?.id) {
