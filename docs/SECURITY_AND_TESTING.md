@@ -141,7 +141,8 @@ Background: [ARCHITECTURE.md, "Roles and permissions"](ARCHITECTURE.md#roles--pe
   origin-request policy.
 - A web application firewall and its rules. The reference deployment rate-limits
   `/v1/auth/*` per IP address at the edge.
-- HTTP security response headers (see [section 16](#16-known-limitations)).
+- HTTP security response headers. The reference deployment adds them with a
+  CloudFront response headers policy (DEPLOY.md, CloudFront step 7).
 
 ## 6. Requests plato makes to other sites
 
@@ -325,10 +326,13 @@ handle them:
   the institution's own sign-in, including its MFA.
 - **Session tokens are kept in the browser's local storage**, so a script
   injection in the app would expose them. Rendering escapes content to prevent
-  that (section 10), but there's no Content Security Policy.
-- **No HTTP security headers** (Content-Security-Policy,
-  Strict-Transport-Security, X-Frame-Options, X-Content-Type-Options,
-  Referrer-Policy) are set by the code. They can be added at the CDN.
+  that (section 10), but no Content-Security-Policy restricts scripts yet.
+- **HTTP security headers aren't set by the code.** They belong at the CDN:
+  [DEPLOY.md](DEPLOY.md) (CloudFront, step 7) describes the response headers
+  policy the reference deployment uses (HSTS, nosniff, frame and referrer
+  policies, and a Content-Security-Policy that restricts framing but not
+  scripts). A script-restricting Content-Security-Policy hasn't been tested with
+  the app yet.
 - **The password rule** is a minimum of 8 characters, with no check against
   known breached passwords.
 - **Rate limits in the app** are per server container; an edge firewall is needed
@@ -340,9 +344,9 @@ handle them:
   agents recognizes English phrasing only.
 - **No automatic retention period** for learner data or the audit log.
 - **Plugins aren't sandboxed** (section 11).
-- **The token-signing secret has a development fallback** in
-  `server/src/config.js`. A deployment must set the real secret (the reference
-  deployment reads it from Systems Manager).
+- **The token-signing secret** falls back to a development value when the
+  server runs locally. On Lambda the server refuses to start without a real
+  secret of at least 32 characters (`server/src/lib/jwt-secret.js`, #679).
 
 ## 17. Reporting a vulnerability
 
