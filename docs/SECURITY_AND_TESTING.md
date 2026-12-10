@@ -203,10 +203,12 @@ any images, and the text of an attached page. See
   rest by default; the template doesn't set a customer-managed key.
 - **Images** are compressed in the browser and stored as their own records, never
   inside a conversation record. The server refuses records over 380 KB.
-- **Learners' own data:** a learner can download their data (`GET /v1/me/export`)
-  and delete their account (`DELETE /v1/me`). Resetting a lesson deletes its
-  progress and its trace. Admins can delete accounts, which removes the user's
-  records.
+- **Learners' own data:** the server has endpoints for a learner to download
+  their data (`GET /v1/me/export`) and delete their account (`DELETE /v1/me`), but
+  the app doesn't offer them in Settings yet; the Privacy page tells learners to
+  contact their administrator. Resetting a lesson deletes its conversation,
+  screenshots, progress and trace. Admins can delete accounts, which removes the
+  user's records.
 - **Outside services:** every service **plato** sends data to, what it sends, and
   when, is listed in `client/src/lib/transparency.js` and shown on the in-app
   Privacy page. **plato** has no analytics or tracking.
