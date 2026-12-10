@@ -65,20 +65,12 @@ Writes the program knowledge base from the editing conversation.
 - **Is given:** the existing knowledge base; the editing conversation.
 - **Returns:** the program knowledge base.
 
-### Learner Profile Owner (`learner-profile-owner`)
-
-Updates the learner’s profile from a whole finished lesson.
-
-- **Runs:** Once, when a lesson is completed.
-- **Is given:** the current profile; this lesson’s notes and progress.
-- **Returns:** an updated profile and a short summary.
-
 ### Learner Profile Update (`learner-profile-update`)
 
-Keeps the learner’s profile up to date from one new piece of information.
+Keeps the learner’s profile up to date, from one new piece of information or a finished lesson.
 
-- **Runs:** When the Coach notes something about the learner, or the learner adds or removes a note in Settings.
-- **Is given:** the current profile; the new observation or note.
+- **Runs:** When the Coach notes something about the learner, the learner adds or removes a note in Settings, or a lesson is completed.
+- **Is given:** the current profile; the new observation or note, or the finished lesson’s notes and progress.
 - **Returns:** an updated profile and a short summary.
 
 ### Lesson Creator (`lesson-creator`)

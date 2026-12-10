@@ -194,7 +194,7 @@ export function updateProfileInBackground(lessonId, assessmentResult) {
  * Deep profile update on lesson completion (LLM call).
  */
 export function updateProfileOnCompletionInBackground(lessonKB, lesson) {
-  queueProfileUpdate(() => tracedFollowUp(lesson.lessonId, 'learner-profile-owner', 'the lesson was completed', async (trace) => {
+  queueProfileUpdate(() => tracedFollowUp(lesson.lessonId, 'learner-profile-update', 'the lesson was completed', async (trace) => {
     const profile = await ensureProfileExists();
     const result = await orchestrator.updateProfileOnCompletion(
       profile, lessonKB, lesson.name, lesson.lessonId, lessonKB.activitiesCompleted, trace ? { trace } : undefined
