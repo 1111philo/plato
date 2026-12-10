@@ -491,7 +491,7 @@ async function startLessonTraced(lessonId, lesson, onStream, onProgress, trace) 
     () => {},
     1024,
     '',
-    trace ? { trace, purpose: 'opening message' } : undefined,
+    { purpose: 'opening message', ...(trace ? { trace } : {}) },
   );
 
   const firstOpening = parseCoachResponse(coachMsg);
@@ -612,7 +612,9 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   // kept in the signature for the page; nothing unchecked reaches it.
   const stream = () => {};
   // `stage` and `check`: where the call belongs in the Trace (orchestrator.converseStream).
-  const opts = (purpose, where = {}) => (trace ? { trace, purpose, ...where } : undefined);
+  // The purpose goes with every call, traced or not: the server counts a
+  // coach 'reply' as one turn (agent health, server/src/lib/agent-health.js).
+  const opts = (purpose, where = {}) => ({ purpose, ...where, ...(trace ? { trace } : {}) });
 
   const imageDataUrls = normalizeImageDataUrls(imageDataUrl);
   const linkList = Array.isArray(links) ? links.filter((l) => l && l.url) : [];
@@ -872,7 +874,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     // Only the recorder and its label are passed on: the request itself is
     // the same with Trace on or off.
     // The retry after an unreadable reply asks for RETRY_TEMPERATURE: pass it on (#604).
-    assess: (input, images, o) => orchestrator.assessTurn(input, images, { temperature: o?.temperature, ...(trace ? { trace, purpose: o?.purpose } : {}) }),
+    assess: (input, images, o) => orchestrator.assessTurn(input, images, { temperature: o?.temperature, purpose: o?.purpose, ...(trace ? { trace } : {}) }),
     regenerate: (addendum) => orchestrator.converseStream('coach', messages, stream, 2048, addendum, opts('rewrite: completion was held', { stage: 'checked', check: 'grading' })),
     judgeClaim: (t) => orchestrator.checkCompletionClaim(t, opts()),
     // plato's own held message, in the learner's language (not streamed: it replaces the reply).

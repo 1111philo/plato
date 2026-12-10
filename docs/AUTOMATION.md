@@ -95,6 +95,22 @@ the pilot. Exists because a write-size bug lost learner conversations for 8 days
 unnoticed (#195). See [`OBSERVABILITY.md`](OBSERVABILITY.md) for the tier model
 and how to add a detector.
 
+## agent-health (`agent-health.yml`)
+
+Runs weekly (Mondays 14:17 UTC) and on demand. `scripts/agent-health.js` reads
+the **public** `GET /v1/health/agents` (rates over the last 7 and 30 days, no
+counts; see [Agent health](OBSERVABILITY.md#agent-health-tier-b-rates)),
+compares the 7-day rates with `scripts/agent-health-thresholds.json`, and keeps
+**one** open issue labelled `agent-health`: opened when a rate is past its
+threshold, its body updated (plus a comment) while one stays past, closed with
+a comment when every rate is back within. Each issue says what is measured,
+over what window, from which model and release, and why each threshold is
+what it is, and warns that the fix may be the **metric, the threshold or the
+evaluations** rather than **plato**. It is not labelled `ready-for-pilot`: a
+person decides first. No AWS credentials and no sign-in; it uses the
+`PLATO_API_URL` secret. `DRY_RUN=1 PLATO_API_URL=… node scripts/agent-health.js`
+prints the issue without touching GitHub.
+
 ## Issue forms (`issue-template-check.yml`)
 
 GitHub applies the issue forms (`.github/ISSUE_TEMPLATE/`) only on github.com's

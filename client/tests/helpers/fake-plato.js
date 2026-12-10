@@ -17,6 +17,7 @@ const PROMPTS = join(dirname(fileURLToPath(import.meta.url)), '../../prompts');
 export const store = new Map();
 const versions = new Map();
 export const ai = []; // every /v1/ai/messages request body, in order
+export const aiHeaders = []; // the same requests' headers (agent health: X-Plato-Agent, X-Plato-Purpose)
 export const events = []; // every /v1/ai/events code
 export const lessonStarts = []; // every /v1/sync/lesson-started request body
 // What the fake's one plugin did, returned only to a request that asks (`trace: true`), as the server does.
@@ -72,7 +73,7 @@ globalThis.fetch = async (url, opts = {}) => {
   const method = opts.method || 'GET';
   const body = opts.body ? JSON.parse(opts.body) : null;
 
-  if (path === '/v1/ai/messages') return aiMessages(body);
+  if (path === '/v1/ai/messages') { aiHeaders.push(new Headers(opts.headers || {})); return aiMessages(body); }
   if (path === '/v1/ai/events') { events.push(body.code); return json({ ok: true }); }
   if (path.startsWith('/v1/prompts/')) return json({ content: readFileSync(join(PROMPTS, `${decodeURIComponent(path.slice(12))}.md`), 'utf8'), updatedAt: '2026-11-01T00:00:00Z' });
   if (path === '/v1/knowledge-base') return json({ content: '# Program\n\nA program for tests. '.padEnd(900, 'About the program. ') });
@@ -115,7 +116,7 @@ export function signIn() {
 }
 
 export function reset() {
-  store.clear(); versions.clear(); ai.length = 0; events.length = 0; lessonStarts.length = 0;
+  store.clear(); versions.clear(); ai.length = 0; aiHeaders.length = 0; events.length = 0; lessonStarts.length = 0;
   signIn();
 }
 

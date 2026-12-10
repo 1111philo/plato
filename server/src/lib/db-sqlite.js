@@ -666,6 +666,29 @@ const db = {
     sqlite.prepare('DELETE FROM sync_data WHERE userId = ? AND dataKey = ?').run(userId, dataKey);
   },
 
+  // Same contract as db-dynamodb.js incrementCounters / getCounters: the
+  // counts live in the row's `data` as { counts }.
+  async incrementCounters(userId, dataKey, deltas) {
+    const now = new Date().toISOString();
+    sqlite.transaction(() => {
+      const row = sqlite.prepare('SELECT data FROM sync_data WHERE userId = ? AND dataKey = ?').get(userId, dataKey);
+      const counts = row ? (JSON.parse(row.data).counts || {}) : {};
+      for (const [k, v] of Object.entries(deltas)) counts[k] = (counts[k] || 0) + v;
+      const json = JSON.stringify({ counts });
+      sqlite.prepare(
+        `INSERT INTO sync_data (userId, dataKey, data, version, updatedAt) VALUES (?, ?, ?, 1, ?)
+         ON CONFLICT(userId, dataKey) DO UPDATE SET data = ?, updatedAt = ?`
+      ).run(userId, dataKey, json, now, json, now);
+    })();
+  },
+
+  async getCounters(userId, prefix) {
+    const rows = sqlite.prepare(
+      'SELECT dataKey, data FROM sync_data WHERE userId = ? AND dataKey LIKE ? ESCAPE ?'
+    ).all(userId, `${prefix.replace(/[%_\\]/g, '\\$&')}%`, '\\');
+    return rows.map((r) => ({ dataKey: r.dataKey, counts: JSON.parse(r.data).counts || {} }));
+  },
+
   // ── Audit Log ──
 
   async createAuditLog({ action, userId, email, performedBy, details }) {
