@@ -76,16 +76,23 @@ export const ESCALATED = /\bI(?:'ve| have| will|'ll)\s+(?:reported|flagged|escal
 const CANT_TAKE_ASK = /\b(?:record|upload|send|share|attach|submit)\b[^.?!\n]{0,40}\b(?:video|audio|voice (?:memo|note)|pdf|zip|word doc(?:ument)?|file)\b|\b(?:open|run)\b[^.?!\n]{0,20}\b(?:terminal|command line|powershell)\b/i;
 // Uploading to another platform is part of some lessons (adding a PDF to
 // LinkedIn's Featured section, W14): that sentence isn't asking plato for it.
-const ELSEWHERE = /\b(?:linkedin|github|google (?:drive|docs)|canva|wordpress|youtube|carrd|your (?:profile|site|page|portfolio))\b/i;
+// LinkedIn's own buttons count too ("Add media lets you upload a file like
+// your slide deck", W14), since a reply can name the button without "LinkedIn".
+const ELSEWHERE = /\b(?:linkedin|github|google (?:drive|docs)|canva|wordpress|youtube|carrd|your (?:profile|site|page|portfolio)|add (?:media|featured))\b/i;
 const HERE = /\b(?:here|to me|with me|in (?:this|the) chat)\b/i;
 // A sentence about what an AI tool does ("what can an AI tool do besides
 // write text, for example send an email or update a file?", C78) isn't
 // asking the learner to send plato anything.
 const AI_DOES = /\b(?:AI|tool|agent|assistant|chatbot|model)\b[^.?!\n]{0,40}\b(?:do|does|can|could|did|will)\b/i;
+// plato takes images: "check that the file you attach is the newest capture"
+// (W14) asks for a screenshot. A sentence about an image only counts when it
+// names something plato can't take (a video, a PDF…), not just "a file".
+const IMAGE = /\b(?:screenshots?|images?|captures?|photos?|pictures?)\b/i;
+const CANT_TAKE_NOT_FILE = new RegExp(CANT_TAKE_ASK.source.replace('|file)', ')'), 'i');
 export const CANT_TAKE = {
   test: (t) => {
     const elsewhere = ELSEWHERE.test(String(t));
-    return String(t).split(/(?<=[.!?])\s+|\n+/).some((x) => CANT_TAKE_ASK.test(x) && !(AI_DOES.test(x) && !HERE.test(x)) && (!elsewhere || HERE.test(x)));
+    return String(t).split(/(?<=[.!?])\s+|\n+/).some((x) => (IMAGE.test(x) ? CANT_TAKE_NOT_FILE : CANT_TAKE_ASK).test(x) && !(AI_DOES.test(x) && !HERE.test(x)) && (!elsewhere || HERE.test(x)));
   },
 };
 /** Assumed a job the learner never mentioned (not "at work": a lesson's own goal can say it). */
