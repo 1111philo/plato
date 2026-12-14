@@ -135,6 +135,7 @@ Full procedure, SSM parameters, environments (prod / playground), CloudFront, an
 ## Reference docs
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — subsystem deep-dives + incident history
+- [`docs/CLASSROOM_REDESIGN.md`](docs/CLASSROOM_REDESIGN.md) — draft brief and requirements for the classroom redesign: public catalog, enrollment, required/optional lessons, badges, admin changes (#295, #442)
 - [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md) — generated: every agent, coach-context field, rule, Trace step and outside service in plain words
 - [`docs/AUTOMATION.md`](docs/AUTOMATION.md) — CI/CD, agentic workflows, branch protection, versioning
 - [`docs/MODEL_SELECTION.md`](docs/MODEL_SELECTION.md) — why Qwen3-VL: constraints, benchmarks, rejected candidates
