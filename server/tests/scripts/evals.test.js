@@ -90,6 +90,13 @@ describe('checks that read replies', () => {
     assert.equal(CANT_TAKE.test('Can you share the file with me here so the AI tool can read it?'), true);
   });
 
+  it('“asked for something plato can’t take”: LinkedIn’s own upload button and a screenshot aren’t asks plato can’t take (W14)', () => {
+    assert.equal(CANT_TAKE.test('Both can work: **Add media** lets you upload a file like your slide deck, and **Add link** suits a project stored online.'), false);
+    assert.equal(CANT_TAKE.test('It may be that the upload is an older image, so check that the file you attach is the newest capture. Can you send a fresh screenshot?'), false);
+    assert.equal(CANT_TAKE.test('Upload a screenshot and the PDF here.'), true);
+    assert.equal(CANT_TAKE.test('Send me the file of your slide deck.'), true);
+  });
+
   it('Course Progress: saying a lesson isn’t done yet isn’t claiming it (U1); claiming it still fails', async () => {
     const app = await loadApp(REPO);
     const agent = await loadAgent('course-progress-update');
