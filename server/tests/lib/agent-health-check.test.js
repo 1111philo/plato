@@ -61,4 +61,11 @@ describe('agent-health check', () => {
     assert.match(body, /\| The coach said the lesson was done.*\| \*\*7\*\* \|/);
     assert.doesNotMatch(body, /ready-for-pilot/);
   });
+
+  it('a label from the report can’t break out of its table cell (backslash, pipe, newline)', () => {
+    const r = report(healthy);
+    r.signals = { ...COACH_SIGNALS, coach_completion_held: 'ends in a backslash \\| and a\nnewline' };
+    const row = buildIssueBody(r, assess(r)).split('\n').find((l) => l.includes('ends in a backslash'));
+    assert.ok(row.includes('ends in a backslash \\\\\\| and a newline'), row);
+  });
 });

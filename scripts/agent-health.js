@@ -66,7 +66,7 @@ export function assess(report, thresholds = THRESHOLDS) {
 
 const UNIT = { coach: 'per 100 coach replies', ai: '', lessons: '' };
 const show = (v) => (v == null ? '—' : String(v));
-const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const cell = (s) => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 /** The issue's body. Pure. */
 export function buildIssueBody(report, rows, { url } = {}) {
