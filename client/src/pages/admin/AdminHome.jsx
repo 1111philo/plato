@@ -155,7 +155,8 @@ function PacingSection({ stats }) {
     <>
       <h2 className="text-lg font-semibold mt-8 mb-4">Lesson Pacing</h2>
 
-      <Card className={`mb-4 ${cardClasses}`}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <Card className={cardClasses}>
         <CardContent>
           <div className="flex items-baseline justify-between">
             <div>
@@ -191,24 +192,35 @@ function PacingSection({ stats }) {
         </CardContent>
       </Card>
 
-      {hasCompletions && overTarget > 0 && (
+      {hasCompletions && (
         <Card className={overTargetWarning || overTargetFractionHigh ? 'border-yellow-300 bg-yellow-50 ring-2 ring-yellow-200' : ''}>
           <CardContent>
             <div className="text-sm font-medium">Lessons that ran long</div>
-            <div className="text-2xl font-bold mt-1">{avgExchangesOverTarget ?? '—'} exchanges</div>
-            <div className="text-sm text-muted-foreground">
-              Average for the {overTarget} completed lesson{overTarget !== 1 ? 's' : ''} ({Math.round(overTargetFraction * 100)}%) past {exchangeTarget}
-              {extendedLessons > 0 ? `; ${extendedLessons} ran past ${extendedThreshold}` : ''}.
-            </div>
-            {(overTargetWarning || overTargetFractionHigh) && (
-              <div className="text-xs mt-2 text-yellow-800">
-                Review the objectives and exemplar of the lessons that run long in{' '}
-                <Link to="/plato/lessons" className="underline">Lessons</Link>.
-              </div>
+            {overTarget > 0 ? (
+              <>
+                <div className="text-4xl font-bold mt-1">{overTarget}</div>
+                <div className="text-sm mt-2">
+                  {Math.round(overTargetFraction * 100)}% of completions went past {exchangeTarget} exchanges
+                  {avgExchangesOverTarget != null ? `, averaging ${avgExchangesOverTarget}` : ''}
+                  {extendedLessons > 0 ? `; ${extendedLessons} past ${extendedThreshold}` : ''}.
+                </div>
+                {(overTargetWarning || overTargetFractionHigh) && (
+                  <div className="text-xs mt-2 text-yellow-800">
+                    Review the objectives and exemplar of the lessons that run long in{' '}
+                    <Link to="/plato/lessons" className="underline">Lessons</Link>.
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="text-4xl font-bold mt-1">0</div>
+                <div className="text-sm mt-2">Every completion finished within {exchangeTarget} exchanges.</div>
+              </>
             )}
           </CardContent>
         </Card>
       )}
+      </div>
     </>
   );
 }
