@@ -4,11 +4,13 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { requiredFields, loadForms, sections, checkBody } from '../../../.github/scripts/check-issue-template.mjs';
 
 const forms = loadForms();
 const bug = forms.find((f) => f.name === 'Bug report');
 const feature = forms.find((f) => f.name === 'Feature request');
+const qa = forms.find((f) => f.name === 'QA report');
 const body = (labels, answer = 'Something') => labels.map((l) => `### ${l}\n\n${answer}`).join('\n\n');
 
 describe('issue template check', () => {
@@ -49,5 +51,14 @@ describe('issue template check', () => {
     const yaml = 'name: "Demo"\nbody:\n  - type: textarea\n    attributes:\n      label: First\n    validations:\n      required: true\n  - type: input\n    attributes:\n      label: Second\n  - type: dropdown\n    attributes:\n      label: \'Third\'\n    validations:\n      required: true\n';
     assert.deepEqual(requiredFields(yaml), { name: 'Demo', fields: ['First', 'Third'] });
     assert.deepEqual(Object.keys(sections('intro\n### A\nx\n### B\n')), ['A', 'B']);
+  });
+
+  it('the QA report form loads, leaves the issue type blank and adds the qa label', () => {
+    assert.ok(qa, 'QA form loads');
+    assert.ok(qa.fields.includes('What happened?') && qa.fields.includes('Page address'));
+    assert.deepEqual(checkBody(body(qa.fields), [qa]), { ok: true, form: 'QA report' });
+    const yaml = readFileSync(new URL('../../../.github/ISSUE_TEMPLATE/qa_report.yml', import.meta.url), 'utf8');
+    assert.ok(!/^type:/m.test(yaml), 'no issue type: QA reports leave it blank');
+    assert.match(yaml, /^labels:\n\s+- qa$/m, 'the qa label drives the Slack post');
   });
 });

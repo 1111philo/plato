@@ -136,6 +136,15 @@ install).
 Issue intake already ignores issues from people who aren't maintainers, so the
 label doesn't change what the intake agent does.
 
+## QA reports to Slack (`qa-issue-slack.yml`)
+
+The **QA report** form (`.github/ISSUE_TEMPLATE/qa_report.yml`) mirrors the bug
+report but leaves the issue type blank and adds the `qa` label. When an issue
+gets the `qa` label (from the form, or a maintainer adding it later),
+`qa-issue-slack.yml` posts its number, title, link and author to the QA Slack
+channel through the `SLACK_QA_WEBHOOK_URL` secret (a Slack incoming webhook).
+No secret, no post: the job exits cleanly. No AI and no repository access.
+
 ## Issue intake (`issue-intake.yml` + `issue-intake-sweep.yml`)
 
 `issue-intake.yml` runs on every newly opened issue and classifies it as either
