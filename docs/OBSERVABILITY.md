@@ -199,10 +199,26 @@ atomic adds; `db.incrementCounters` / `db.getCounters`). It counts:
 30 days, never counts. A rate whose base is too small (under 200 coach turns
 or AI calls, under 30 lesson starts and completions) is left out, so a quiet
 week can't point at one learner, and totals don't reveal an install's size.
-Cached an hour per container. It isn't shown on Admin Home: its signals are
-for whoever maintains **plato**, and its lesson rates repeat Lesson Pacing.
-The weekly [agent-health workflow](AUTOMATION.md#agent-health-agent-healthyml)
-opens an issue when a rate passes its threshold.
+Cached an hour per container.
+
+**One verdict, two readers.** The report's `status` judges the 7-day rates
+against `server/src/lib/agent-health-thresholds.json`
+(`server/src/lib/agent-health-status.js`, pure, so the weekly script imports it
+too): `healthy`, `attention` (one or more past its limit) or `unknown` (too
+little activity to measure), with how many measured checks are within.
+
+- **Admin Home** shows only that: "14 of 15 checks within their limits", so
+  coach health is never something only engineers can see. The itemized rates
+  aren't on the dashboard; they're for engineers. When something is past its
+  limit, the card links to the open `agent-health` issue if engineers are
+  already tracking it (read from GitHub's public API, no token, only when
+  something is past; `AGENT_HEALTH_REPO`, default `1111philo/plato`, `off` for
+  none). Otherwise it offers **Report to engineers**: GitHub's new-issue page,
+  prefilled with the itemized rates (`status.issue`), filed with the admin's
+  own GitHub account. **plato** holds no GitHub token.
+- The weekly [agent-health workflow](AUTOMATION.md#agent-health-agent-healthyml)
+  opens or updates that issue itself, so a rate past its limit is reported
+  even if no admin looks.
 
 Counters are written only in Lambda or on the SQLite dev backend
 (`countersEnabled`): tests and scripts load the DynamoDB backend with the
@@ -212,7 +228,7 @@ and never fails a request.
 To add a rate: count it in `agent-health.js` (an allow-listed key), publish it
 in `summarize` with a minimum base, describe it in `DEFINITIONS` or
 `COACH_SIGNALS`, and give it a threshold with its reason in
-`scripts/agent-health-thresholds.json` (a test fails if a coach signal has
+`server/src/lib/agent-health-thresholds.json` (a test fails if a coach signal has
 none).
 
 ## Anti-goals (never violate)
@@ -235,5 +251,7 @@ none).
 - `scripts/log-watch.js` + `.github/workflows/log-watch.yml` — the alarm (Tier A).
 - `scripts/pilot-report.js` — the pilot's daily report, incl. the data-loss callout.
 - `server/src/lib/agent-health.js` + `GET /v1/health/agents` — agent-health counters and the public rates.
-- `scripts/agent-health.js` + `scripts/agent-health-thresholds.json` + `.github/workflows/agent-health.yml` — the weekly agent-health check.
+- `server/src/lib/agent-health-status.js` + `agent-health-thresholds.json` — the one verdict (card and weekly issue).
+- `client/src/pages/admin/CoachHealthCard.jsx` + `client/src/lib/coachHealth.js` — the Admin Home card and its Report to engineers link.
+- `scripts/agent-health.js` + `.github/workflows/agent-health.yml` — the weekly agent-health check.
 - `.github/workflows/pilot.yml` — the severity interrupt in the picking order.

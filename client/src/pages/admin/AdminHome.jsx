@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MINS_PER_EXCHANGE } from '@/lib/constants.js';
 import FiltersMenu from './FiltersMenu.jsx';
+import CoachHealthCard from './CoachHealthCard.jsx';
 import { buildFacets, matchesFilters, describeFilters, activeFilterCount } from '../../lib/userFilters.js';
 import { statsForPeople, savedFiltersFor } from '../../lib/dashboardStats.js';
 import { getPreferences, savePreferences } from '../../../js/storage.js';
@@ -398,6 +399,7 @@ export default function AdminHome() {
       )}
       {shownStats && <LearnerEngagementSection stats={shownStats} />}
       {shownStats && <PacingSection stats={shownStats} />}
+      <CoachHealthCard />
     </div>
   );
 }
