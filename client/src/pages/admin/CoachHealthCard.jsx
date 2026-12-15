@@ -23,9 +23,15 @@ export default function CoachHealthCard() {
 
   useEffect(() => {
     let live = true;
-    fetch('/v1/health/agents')
+    // `no-cache`: the report is public, cacheable for an hour, and a copy from
+    // before `status` existed would otherwise leave the card blank.
+    fetch('/v1/health/agents', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((data) => { if (live) setStatus(data.status || null); })
+      .then((data) => {
+        if (!live) return;
+        if (data?.status?.state) setStatus(data.status);
+        else setFailed(true);
+      })
       .catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
   }, []);

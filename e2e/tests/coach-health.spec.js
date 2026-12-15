@@ -25,3 +25,11 @@ test('Admin Home shows coach health as one number, not the itemized rates', asyn
   await expect(section.getByRole('link', { name: 'Every rate' })).toHaveAttribute('href', '/v1/health/agents');
   await expectAccessible(page, { label: 'Coach health' });
 });
+
+test('a report without a status (a cached copy from before it existed) says unavailable, never a blank card', async ({ page }) => {
+  await page.route('**/v1/health/agents', (route) => route.fulfill({ json: { windows: { '7d': {}, '30d': {} }, signals: {} } }));
+  await login(page, ADMIN);
+  await page.goto('/plato');
+  const section = page.getByRole('region', { name: 'Coach health' });
+  await expect(section.getByText('Coach health is unavailable right now.')).toBeVisible();
+});
