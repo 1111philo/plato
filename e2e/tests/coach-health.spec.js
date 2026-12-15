@@ -1,6 +1,7 @@
-// Coach health (Admin Home) and the public GET /v1/health/agents it reads.
+// The public GET /v1/health/agents report (read by the weekly agent-health
+// workflow). It isn't on Admin Home: its signals are for maintainers.
 import { test, expect } from '@playwright/test';
-import { login, expectAccessible } from '../helpers.js';
+import { login } from '../helpers.js';
 import { ADMIN } from '../fixtures.js';
 
 test('the public agent-health report needs no sign-in and holds rates, never counts', async ({ request }) => {
@@ -12,13 +13,9 @@ test('the public agent-health report needs no sign-in and holds rates, never cou
   expect(JSON.stringify(body)).not.toMatch(/"(turns?|calls|started|completed|userId|lessonId|email)":/);
 });
 
-test('Admin Home shows Coach health as an accessible table', async ({ page }) => {
+test('Admin Home doesn’t repeat the agent-health report', async ({ page }) => {
   await login(page, ADMIN);
   await page.goto('/plato');
-  await expect(page.getByRole('heading', { name: 'Coach health' })).toBeVisible();
-  const table = page.getByRole('table', { name: /Coach health over the last 7 and 30 days/ });
-  await expect(table).toBeVisible();
-  await expect(table.getByRole('columnheader', { name: '7 days' })).toBeVisible();
-  await expect(table.getByRole('rowheader', { name: /hidden progress score/ })).toBeVisible();
-  await expectAccessible(page, { label: 'Coach health' });
+  await expect(page.getByText('Active users')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Coach health' })).toHaveCount(0);
 });

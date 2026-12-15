@@ -8,7 +8,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MINS_PER_EXCHANGE } from '@/lib/constants.js';
 import FiltersMenu from './FiltersMenu.jsx';
-import CoachHealthSection from './CoachHealthSection.jsx';
 import { buildFacets, matchesFilters, describeFilters, activeFilterCount } from '../../lib/userFilters.js';
 import { statsForPeople, savedFiltersFor } from '../../lib/dashboardStats.js';
 import { getPreferences, savePreferences } from '../../../js/storage.js';
@@ -116,8 +115,8 @@ function LearnerEngagementSection({ stats }) {
 function PacingSection({ stats }) {
   const {
     totalCompletions = 0, withinTarget = 0, overTarget = 0, extendedLessons = 0,
-    exchangeTarget = 11, extendedThreshold = 22, avgExchangesWithinTarget,
-    avgExchangesOverTarget, avgExchangesPerCompletion, activeLessons = 0,
+    exchangeTarget = 11, extendedThreshold = 22,
+    avgExchangesOverTarget, avgExchangesPerCompletion,
   } = stats;
 
   const hasCompletions = totalCompletions > 0;
@@ -172,6 +171,11 @@ function PacingSection({ stats }) {
               <div className="text-sm mt-2">
                 {withinTarget} of {totalCompletions} completed lesson{totalCompletions !== 1 ? 's' : ''} finished
                 within {exchangeTarget} exchanges
+                {avgExchangesPerCompletion != null && (
+                  <span className={durationWarning ? 'text-yellow-800' : 'text-muted-foreground'}>
+                    {' '}· average {avgExchangesPerCompletion} exchanges, about {estimatedDuration} min
+                  </span>
+                )}
               </div>
               <div className="text-sm font-semibold mt-1">{signal}</div>
               {signalDetail && (
@@ -186,65 +190,24 @@ function PacingSection({ stats }) {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <Card className={durationWarning ? 'border-yellow-300 bg-yellow-50 ring-2 ring-yellow-200' : ''}>
+      {hasCompletions && overTarget > 0 && (
+        <Card className={overTargetWarning || overTargetFractionHigh ? 'border-yellow-300 bg-yellow-50 ring-2 ring-yellow-200' : ''}>
           <CardContent>
-            <div className="text-2xl font-bold">{estimatedDuration != null ? `${estimatedDuration} min` : '—'}</div>
-            <div className="text-sm text-muted-foreground">Est. active time</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <div className="text-2xl font-bold">{avgExchangesWithinTarget ?? '—'}</div>
-            <div className="text-sm text-muted-foreground">Avg exchanges (on target)</div>
-          </CardContent>
-        </Card>
-        <Card className={overTargetWarning ? 'border-yellow-300 bg-yellow-50 ring-2 ring-yellow-200' : ''}>
-          <CardContent>
-            <div className="text-2xl font-bold">{avgExchangesOverTarget ?? '—'}</div>
-            <div
-              className="text-sm text-muted-foreground"
-              title={`Average exchanges for the ${overTarget} lesson${overTarget !== 1 ? 's' : ''} that went over target. High values suggest a lesson design mismatch — too many objectives or a poorly-scoped exemplar.`}
-            >
-              Avg exchanges (over target)
+            <div className="text-sm font-medium">Lessons that ran long</div>
+            <div className="text-2xl font-bold mt-1">{avgExchangesOverTarget ?? '—'} exchanges</div>
+            <div className="text-sm text-muted-foreground">
+              Average for the {overTarget} completed lesson{overTarget !== 1 ? 's' : ''} ({Math.round(overTargetFraction * 100)}%) past {exchangeTarget}
+              {extendedLessons > 0 ? `; ${extendedLessons} ran past ${extendedThreshold}` : ''}.
             </div>
-            {overTargetWarning && (
-              <div className="text-xs mt-1 text-yellow-800">
-                Over-target lessons averaging {avgExchangesOverTarget} exchanges — review lesson objectives and exemplar scope in{' '}
+            {(overTargetWarning || overTargetFractionHigh) && (
+              <div className="text-xs mt-2 text-yellow-800">
+                Review the objectives and exemplar of the lessons that run long in{' '}
                 <Link to="/plato/lessons" className="underline">Lessons</Link>.
               </div>
             )}
           </CardContent>
         </Card>
-        <Card className={overTargetFractionHigh ? 'border-yellow-300 bg-yellow-50 ring-2 ring-yellow-200' : ''}>
-          <CardContent>
-            <div className="text-2xl font-bold">{overTarget}</div>
-            <div className="text-sm text-muted-foreground">Went over target</div>
-            {hasCompletions && (
-              <div className="text-xs mt-1 text-muted-foreground">
-                {Math.round(overTargetFraction * 100)}% of completions
-              </div>
-            )}
-            {overTargetFractionHigh && (
-              <div className="text-xs mt-1 text-yellow-800">
-                More than 1 in 4 completions ran long — consider reviewing lesson scope.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <div className="text-2xl font-bold">{extendedLessons}</div>
-            <div className="text-sm text-muted-foreground" title="Completed lessons that ran past 2× the target. Informational — a signal the lesson design or starting point mismatched, not a failure of the coach.">Extended lessons</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <div className="text-2xl font-bold">{activeLessons}</div>
-            <div className="text-sm text-muted-foreground">Active lessons</div>
-          </CardContent>
-        </Card>
-      </div>
+      )}
     </>
   );
 }
@@ -435,7 +398,6 @@ export default function AdminHome() {
       )}
       {shownStats && <LearnerEngagementSection stats={shownStats} />}
       {shownStats && <PacingSection stats={shownStats} />}
-      <CoachHealthSection />
     </div>
   );
 }

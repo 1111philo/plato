@@ -199,8 +199,9 @@ atomic adds; `db.incrementCounters` / `db.getCounters`). It counts:
 30 days, never counts. A rate whose base is too small (under 200 coach turns
 or AI calls, under 30 lesson starts and completions) is left out, so a quiet
 week can't point at one learner, and totals don't reveal an install's size.
-Cached an hour per container. Admin Home shows the same report ("Coach
-health"); the weekly [agent-health workflow](AUTOMATION.md#agent-health-agent-healthyml)
+Cached an hour per container. It isn't shown on Admin Home: its signals are
+for whoever maintains **plato**, and its lesson rates repeat Lesson Pacing.
+The weekly [agent-health workflow](AUTOMATION.md#agent-health-agent-healthyml)
 opens an issue when a rate passes its threshold.
 
 Counters are written only in Lambda or on the SQLite dev backend
