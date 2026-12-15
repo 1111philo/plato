@@ -9,6 +9,7 @@ import { qaMessage } from '../../../.github/scripts/qa-slack-message.mjs';
 const body = [
   '### What happened?', '', 'The coach answered in Spanish.', '',
   '### Where in plato?', '', 'A lesson (the chat with the coach)', '',
+  '### Which lesson?', '', 'AI Leadership 2 - Agentic AI Fundamentals', '',
   '### Page address', '', 'https://plato.courses/lessons/foundations-3', '',
   '### Device', '', 'Computer', '',
   '### Browser and version', '', '_No response_',
@@ -19,7 +20,8 @@ const text = (msg) => JSON.stringify(msg.blocks);
 describe('QA Slack message', () => {
   it('lays out the form fields, skipping unanswered ones', () => {
     const msg = qaMessage(base);
-    assert.equal(msg.blocks[0].text.text, 'New QA report #9');
+    assert.equal(msg.blocks[0].text.text, 'New QA report #9 · AI Leadership 2 - Agentic AI Fundamentals');
+    assert.equal(qaMessage({ ...base, body: '' }).blocks[0].text.text, 'New QA report #9', 'no lesson, plain header');
     const fields = msg.blocks[2].fields.map((f) => f.text);
     assert.deepEqual(fields, [
       '*Where*\nA lesson (the chat with the coach)',

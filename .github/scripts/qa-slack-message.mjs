@@ -4,7 +4,7 @@
  *
  * Reads the issue form's `### <label>` sections with the same parser as
  * check-issue-template.mjs and lays out the fields QA triage needs at a
- * glance: where, which page, device, who reported it, and what happened.
+ * glance: which lesson (in the header), where, which page, device, who reported it, and what happened.
  * Steps, expected result and screenshots stay on the issue.
  *
  * Everything but the issue URL comes from the reporter, so it's escaped for
@@ -26,6 +26,7 @@ const answer = (found, label) => {
 export function qaMessage({ title = '', url = '', number = '', author = '', body = '' }) {
   const found = sections(body);
   const what = answer(found, 'What happened?');
+  const lesson = answer(found, 'Which lesson?');
   const fields = [
     ['Where', answer(found, 'Where in plato?')],
     ['Page', answer(found, 'Page address')],
@@ -34,7 +35,7 @@ export function qaMessage({ title = '', url = '', number = '', author = '', body
   ].filter(([, v]) => v).map(([k, v]) => ({ type: 'mrkdwn', text: `*${k}*\n${esc(clip(v, 200))}` }));
 
   const blocks = [
-    { type: 'header', text: { type: 'plain_text', text: `New QA report #${number}` } },
+    { type: 'header', text: { type: 'plain_text', text: clip(`New QA report #${number}${lesson ? ` · ${lesson}` : ''}`, 150) } },
     { type: 'section', text: { type: 'mrkdwn', text: `*<${url}|${esc(clip(title, 200))}>*` } },
   ];
   if (fields.length) blocks.push({ type: 'section', fields });

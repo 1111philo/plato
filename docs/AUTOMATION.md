@@ -139,15 +139,16 @@ label doesn't change what the intake agent does.
 ## QA reports to Slack (`qa-issue-slack.yml`)
 
 The **QA report** form (`.github/ISSUE_TEMPLATE/qa_report.yml`) mirrors the bug
-report but leaves the issue type blank and adds the `qa` label. When an issue
-gets the `qa` label (from the form, or a maintainer adding it later),
-`qa-issue-slack.yml` posts it to #ai-leaders-qatesting through the
-`SLACK_QA_WEBHOOK_URL` secret (a Slack incoming webhook): title and link, then
-where, page, device, reporter and what happened, built by
-`.github/scripts/qa-slack-message.mjs` from the form's sections and escaped
-for Slack. No secret, no post: the job exits cleanly. No AI. Like every
-`issues` workflow, it runs from the default branch, so it starts working once
-it reaches `main`. Tests: `server/tests/scripts/qa-slack-message.test.js`.
+report, with Where and Which lesson first, but leaves the issue type blank and
+adds the `qa` label. When an issue gets the `qa` label (from the form, or a
+maintainer adding it later), `qa-issue-slack.yml` posts it to
+#ai-leaders-qatesting through the `SLACK_QA_WEBHOOK_URL` secret (a Slack
+incoming webhook): the lesson in the header, title and link, then where, page,
+device, reporter and what happened, built by
+`.github/scripts/qa-slack-message.mjs` from the form's sections and escaped for
+Slack. No secret, no post: the job exits cleanly. No AI. Like every `issues`
+workflow, it runs from the default branch, so it starts working once it reaches
+`main`. Tests: `server/tests/scripts/qa-slack-message.test.js`.
 
 ## Issue intake (`issue-intake.yml` + `issue-intake-sweep.yml`)
 
