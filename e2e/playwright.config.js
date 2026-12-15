@@ -53,6 +53,8 @@ export default defineConfig({
       SQLITE_PATH: DB_PATH,
       AI_PROVIDER: 'mock',
       SKIP_EMAIL: 'true',
+      // No GitHub lookups from tests (lib/agent-health.js trackingIssue).
+      AGENT_HEALTH_REPO: 'off',
       // Stands in for SES's bounce/complaint list (lib/email-suppression.js).
       SUPPRESSED_EMAILS: 'bounced@example.com:BOUNCE,spam@example.com:COMPLAINT',
       ADMIN_EMAIL: 'admin@plato.dev',

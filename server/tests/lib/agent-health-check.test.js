@@ -6,9 +6,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { assess, buildIssueBody, issueTitle } from '../../../scripts/agent-health.js';
+import { healthStatus } from '../../src/lib/agent-health-status.js';
+import { trackingIssue } from '../../src/lib/agent-health.js';
 import { COACH_SIGNALS } from '../../src/lib/agent-health.js';
 
-const THRESHOLDS = JSON.parse(readFileSync(new URL('../../../scripts/agent-health-thresholds.json', import.meta.url), 'utf8'));
+const THRESHOLDS = JSON.parse(readFileSync(new URL('../../src/lib/agent-health-thresholds.json', import.meta.url), 'utf8'));
 
 const report = (week, month = week) => ({
   generatedAt: '2026-12-10T12:00:00.000Z', model: 'claude-haiku-5-5', version: 'Beta-RC-258',
@@ -67,5 +69,47 @@ describe('agent-health check', () => {
     r.signals = { ...COACH_SIGNALS, coach_completion_held: 'ends in a backslash \\| and a\nnewline' };
     const row = buildIssueBody(r, assess(r)).split('\n').find((l) => l.includes('ends in a backslash'));
     assert.ok(row.includes('ends in a backslash \\\\\\| and a newline'), row);
+  });
+
+  it('one verdict: healthy counts every measured check; a rate left out is not measured', () => {
+    const st = healthStatus(report(healthy));
+    assert.equal(st.state, 'healthy');
+    assert.equal(st.within, st.measured);
+    assert.ok(st.measured >= 10);
+    assert.equal(st.issue, undefined);
+    const thin = healthStatus(report({ ...healthy, lessons: null }));
+    assert.equal(thin.measured, st.measured - Object.keys(THRESHOLDS.lessons).length);
+  });
+
+  it('past a limit: attention, the itemized rates, and a short prefilled issue (no every-rate table)', () => {
+    const week = { ...healthy, coach: { ...healthy.coach, per100Turns: { ...healthy.coach.per100Turns, coach_completion_held: 7 } } };
+    const st = healthStatus(report(week));
+    assert.equal(st.state, 'attention');
+    assert.equal(st.within, st.measured - 1);
+    assert.deepEqual(st.past.map((p) => [p.key, p.week, p.limit]), [['coach_completion_held', 7, 3]]);
+    assert.match(st.issue.title, /coach_completion_held/);
+    assert.match(st.issue.body, /An admin reported this from \*\*plato\*\*’s Admin Home/);
+    assert.match(st.issue.body, /This may not be a problem with plato/);
+    assert.doesNotMatch(st.issue.body, /## Every rate/);
+  });
+
+  it('no activity: unknown, nothing measured', () => {
+    const st = healthStatus(report({ coach: null, ai: null, lessons: null }));
+    assert.deepEqual([st.state, st.measured, st.within], ['unknown', 0, 0]);
+  });
+
+  it('tracking: the open agent-health issue, none, or unknown when GitHub can’t be read; off asks nothing', async () => {
+    const reply = (body, ok = true) => async () => ({ ok, json: async () => body });
+    let asked = '';
+    const open = await trackingIssue({ repo: 'o/r', enabled: true, fetchImpl: async (url) => { asked = url; return reply([{ pull_request: {}, number: 1 }, { number: 9, html_url: 'https://github.com/o/r/issues/9' }])(); } });
+    assert.match(asked, /^https:\/\/api\.github\.com\/repos\/o\/r\/issues\?labels=agent-health&state=open/);
+    assert.deepEqual(open, { repo: 'o/r', known: true, issue: { number: 9, url: 'https://github.com/o/r/issues/9' } });
+    assert.deepEqual(await trackingIssue({ repo: 'o/r', enabled: true, fetchImpl: reply([]) }), { repo: 'o/r', known: true, issue: null });
+    assert.deepEqual(await trackingIssue({ repo: 'o/r', enabled: true, fetchImpl: reply({}, false) }), { repo: 'o/r', known: false, issue: null });
+    assert.deepEqual(await trackingIssue({ repo: 'o/r', enabled: true, fetchImpl: async () => { throw new Error('offline'); } }), { repo: 'o/r', known: false, issue: null });
+    let called = false;
+    await trackingIssue({ repo: null, enabled: true, fetchImpl: async () => { called = true; } });
+    await trackingIssue({ repo: 'o/r', enabled: false, fetchImpl: async () => { called = true; } });
+    assert.equal(called, false);
   });
 });
