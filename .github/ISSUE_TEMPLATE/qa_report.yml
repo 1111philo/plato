@@ -1,7 +1,11 @@
 name: QA report
 description: Something you found while testing plato (QA testers).
 # No `type:` here on purpose: QA reports leave the issue type blank. The `qa`
-# label marks them instead, and qa-issue-slack.yml posts them to Slack.
+# label marks them instead, and qa-issue-slack.yml posts them to Slack. The
+# optional Bug to report and Feature request answers stay in the QA report;
+# qa-split.yml can draft them as their own issues, but it is off unless the
+# QA_SPLIT_MODE repository variable is set.
+# Fields run from most to least important; there is no Steps to reproduce.
 title: "[QA] "
 labels:
   - qa
@@ -10,6 +14,25 @@ body:
     attributes:
       value: |
         Thanks for reporting a QA find. This repository is public: please don't include a learner's name, email, or conversation text.
+
+  - type: input
+    id: lesson
+    attributes:
+      label: Which lesson?
+      description: If it happened in a lesson, copy the lesson's full title from its card, number included, so we can check that lesson's coach prompt and compare similar reports.
+      placeholder: AI Leadership 2 - Agentic AI Fundamentals
+
+  - type: dropdown
+    id: site
+    attributes:
+      label: Which plato?
+      description: Production is plato.courses, where learners are. Playground is where new changes are tried first.
+      options:
+        - plato.courses (production)
+        - Playground
+        - Another install
+    validations:
+      required: true
 
   - type: dropdown
     id: area
@@ -23,35 +46,22 @@ body:
     validations:
       required: true
 
-  - type: input
-    id: lesson
+  - type: dropdown
+    id: use-case
     attributes:
-      label: Which lesson?
-      description: If it happened in a lesson, copy the lesson's full title from its card, number included, so we can check that lesson's coach prompt and compare similar reports.
-      placeholder: AI Leadership 2 - Agentic AI Fundamentals
+      label: Use case
+      description: How you approached the lesson while testing. It helps us tell a coach problem from a learner-style problem.
+      options:
+        - Advanced learner
+        - Challenged learner
+        - Normal student pace
+        - Something else (say how under Anything else?)
 
   - type: textarea
     id: what-happened
     attributes:
       label: What happened?
-      description: A clear description of the bug.
-    validations:
-      required: true
-
-  - type: textarea
-    id: lesson-content
-    attributes:
-      label: Could updating lesson content fix this?
-      description: If a lesson's text, objectives, exemplar, or coach directive could fix it, say which lesson and what to change.
-
-  - type: textarea
-    id: steps
-    attributes:
-      label: Steps to reproduce
-      placeholder: |
-        1. Go to …
-        2. Click …
-        3. See …
+      description: What you saw while testing.
     validations:
       required: true
 
@@ -62,14 +72,50 @@ body:
     validations:
       required: true
 
+  - type: textarea
+    id: trace
+    attributes:
+      label: Data Trace (optional, most helpful for problems in a lesson)
+      description: |
+        A Data Trace records everything behind a lesson conversation: what was sent to the AI, what came back, and every check plato ran. It's the fastest way for us to see exactly what went wrong.
+        1. In the lesson, select **Overview (N of M Objectives)** in the lesson header, then the **Data Trace** tab.
+        2. Select **Start trace**. Only what happens after this is recorded.
+        3. Repeat what went wrong in the lesson.
+        4. On the **Data Trace** tab, select **Download the data (JSON)**, then **Stop trace**.
+        5. Drag the file into this box. If GitHub won't take it, use **Download as text**, or zip the file.
+
+        The trace includes your conversation and your learner profile, and this repository is public: open it first and remove anything you don't want to share.
+
+  - type: textarea
+    id: bug
+    attributes:
+      label: Bug to report
+      description: Optional. If something is broken, describe what's wrong and where.
+
+  - type: textarea
+    id: feature
+    attributes:
+      label: Feature request
+      description: Optional. If you have an idea for plato, describe the problem it solves and who it's for.
+
+  - type: textarea
+    id: lesson-content
+    attributes:
+      label: Could updating lesson content fix this?
+      description: If a lesson's text, objectives, exemplar, or coach directive could fix it, say which lesson and what to change.
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag screenshots here, if they help.
+
   - type: input
     id: page
     attributes:
       label: Page address
-      description: Copy the full address from your browser's address bar. It tells us which plato this happened on (plato.courses, playground, or another install).
+      description: If it happened on a particular page, copy its full address (URL) from your browser's address bar.
       placeholder: https://plato.courses/…
-    validations:
-      required: true
 
   - type: dropdown
     id: device
@@ -85,26 +131,6 @@ body:
     attributes:
       label: Browser and version
       placeholder: Chrome 131, Safari 18…
-
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: Screenshots
-      description: Drag screenshots here, if they help.
-
-  - type: textarea
-    id: trace
-    attributes:
-      label: Data Trace (optional, most helpful for problems in a lesson)
-      description: |
-        A Data Trace records everything behind a lesson conversation: what was sent to the AI, what came back, and every check plato ran. It's the fastest way for us to see exactly what went wrong.
-        1. In the lesson, select **Overview (N of M Objectives)** in the lesson header, then the **Data Trace** tab.
-        2. Select **Start trace**. Only what happens after this is recorded.
-        3. Repeat what went wrong in the lesson.
-        4. On the **Data Trace** tab, select **Download the data (JSON)**, then **Stop trace**.
-        5. Drag the file into this box. If GitHub won't take it, use **Download as text**, or zip the file.
-
-        The trace includes your conversation and your learner profile, and this repository is public: open it first and remove anything you don't want to share.
 
   - type: textarea
     id: context

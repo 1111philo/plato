@@ -1,0 +1,57 @@
+name: qa-split
+
+# Proposed with the Dec 15 QA changes: when a QA report's optional "Bug to
+# report" or "Feature request" box is filled in, draft it as its own bug
+# report or feature request, so the tester doesn't have to file twice.
+#
+# OFF until a maintainer sets the repository variable QA_SPLIT_MODE:
+#   comment  a comment on the QA report links each draft, prefilled on the
+#            New issue page; nothing is created until a person clicks Create
+#   create   each draft is opened as an issue (type Bug or Feature, label
+#            `from-qa`, linked to the QA report), and the QA report says so
+# Unset or any other value: the job is skipped.
+#
+# Issues opened here are authored by github-actions[bot]. issue-intake and
+# its sweep skip bot-authored issues, so a draft never reaches the AI intake
+# agent or plato-pilot, and GitHub doesn't run other workflows (Slack post,
+# template check) for issues opened with GITHUB_TOKEN: a person triages them.
+# Logic and tests: .github/scripts/qa-split.{mjs,sh},
+# server/tests/scripts/qa-split.test.js.
+
+on:
+  issues:
+    types: [labeled, edited]
+
+permissions: {}
+
+concurrency:
+  group: qa-split-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  split:
+    if: |
+      (vars.QA_SPLIT_MODE == 'comment' || vars.QA_SPLIT_MODE == 'create') &&
+      contains(github.event.issue.labels.*.name, 'qa') &&
+      (github.event.action == 'edited' || github.event.label.name == 'qa')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Draft the bug report and feature request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ vars.QA_SPLIT_MODE }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: bash .github/scripts/qa-split.sh

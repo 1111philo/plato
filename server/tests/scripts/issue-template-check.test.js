@@ -55,10 +55,31 @@ describe('issue template check', () => {
 
   it('the QA report form loads, leaves the issue type blank and adds the qa label', () => {
     assert.ok(qa, 'QA form loads');
-    assert.ok(qa.fields.includes('What happened?') && qa.fields.includes('Page address'));
+    assert.ok(qa.fields.includes('What happened?'));
     assert.deepEqual(checkBody(body(qa.fields), [qa]), { ok: true, form: 'QA report' });
     const yaml = readFileSync(new URL('../../../.github/ISSUE_TEMPLATE/qa_report.yml', import.meta.url), 'utf8');
     assert.ok(!/^type:/m.test(yaml), 'no issue type: QA reports leave it blank');
     assert.match(yaml, /^labels:\n\s+- qa$/m, 'the qa label drives the Slack post');
+  });
+
+  it('the QA report form matches the Dec 15 meeting: site choice, no steps, optional extras', () => {
+    assert.deepEqual(qa.fields, ['Which plato?', 'Where in plato?', 'What happened?', 'What did you expect to happen?']);
+    assert.ok(!qa.fields.includes('Steps to reproduce'), 'steps were removed from the QA form');
+    const yaml = readFileSync(new URL('../../../.github/ISSUE_TEMPLATE/qa_report.yml', import.meta.url), 'utf8');
+    assert.ok(!/label: Steps to reproduce/.test(yaml), 'not even as an optional field');
+    for (const label of ['Use case', 'Bug to report', 'Feature request', 'Data Trace (optional, most helpful for problems in a lesson)', 'Page address']) {
+      assert.match(yaml, new RegExp(`label: ${label.replace(/[()?]/g, '\\$&')}`), `${label} is on the form`);
+      assert.ok(!qa.fields.includes(label), `${label} stays optional`);
+    }
+  });
+
+  it('the QA report form runs from most to least important', () => {
+    const yaml = readFileSync(new URL('../../../.github/ISSUE_TEMPLATE/qa_report.yml', import.meta.url), 'utf8');
+    const order = [...yaml.matchAll(/^\s+label: (.+)$/gm)].map((m) => m[1].trim());
+    assert.deepEqual(order, [
+      'Which lesson?', 'Which plato?', 'Where in plato?', 'Use case', 'What happened?', 'What did you expect to happen?',
+      'Data Trace (optional, most helpful for problems in a lesson)', 'Bug to report', 'Feature request',
+      'Could updating lesson content fix this?', 'Screenshots', 'Page address', 'Device', 'Browser and version', 'Anything else?',
+    ]);
   });
 });

@@ -138,17 +138,48 @@ label doesn't change what the intake agent does.
 
 ## QA reports to Slack (`qa-issue-slack.yml`)
 
-The **QA report** form (`.github/ISSUE_TEMPLATE/qa_report.yml`) mirrors the bug
-report, with Where and Which lesson first, but leaves the issue type blank and
-adds the `qa` label. When an issue gets the `qa` label (from the form, or a
-maintainer adding it later), `qa-issue-slack.yml` posts it to
-#ai-leaders-qatesting through the `SLACK_QA_WEBHOOK_URL` secret (a Slack
-incoming webhook): the lesson in the header, title and link, then where, page,
-device, reporter and what happened, built by
-`.github/scripts/qa-slack-message.mjs` from the form's sections and escaped for
-Slack. No secret, no post: the job exits cleanly. No AI. Like every `issues`
-workflow, it runs from the default branch, so it starts working once it reaches
-`main`. Tests: `server/tests/scripts/qa-slack-message.test.js`.
+The **QA report** form (`.github/ISSUE_TEMPLATE/qa_report.yml`) leaves the issue
+type blank and adds the `qa` label. Its fields run from most to least important:
+which lesson, which **plato** (production, playground, another install) and where in
+it, the tester's use case (advanced learner, challenged learner, normal student
+pace), what happened and what was expected, an optional Data Trace, optional Bug
+to report and Feature request boxes, whether lesson content could fix it,
+screenshots, an optional page address, device and browser. Only which **plato**,
+where, what happened and what was expected are required. It has no Steps to
+reproduce. When an issue gets the `qa` label (from the form, or a maintainer
+adding it later), `qa-issue-slack.yml` posts it to #ai-leaders-qatesting through
+the `SLACK_QA_WEBHOOK_URL` secret (a Slack incoming webhook): the lesson in the
+header, title and link, then where (**plato** and area), use case, page, device,
+reporter, what happened, and whether it also includes a bug or a feature
+request, built by `.github/scripts/qa-slack-message.mjs` from the form's
+sections and escaped for Slack. No secret, no post: the job exits cleanly. No
+AI. Like every `issues` workflow, it runs from the default branch, so it starts
+working once it reaches `main`. Tests:
+`server/tests/scripts/qa-slack-message.test.js`.
+
+## Drafting bugs and feature requests from QA reports (`qa-split.yml`)
+
+Off by default. With the repository variable `QA_SPLIT_MODE` set to `comment`, a
+QA report whose Bug to report or Feature request box is filled in gets one
+comment per box with a New issue link prefilled from the report; nothing is
+created until a person clicks Create. With `create`, each box is opened as its
+own issue (type Bug or Feature, label `from-qa`, its body laid out like the bug
+or feature form, linked back to the QA report), and the QA report gets a comment
+with the new number. A `<!-- qa-split:bug -->` or `<!-- qa-split:feature -->`
+marker in the report's comments stops a box from being drafted twice. Answers
+the QA form doesn't collect (bug steps, a feature's audience) or the tester left
+blank (the page address, optional on the QA form but required on the bug form)
+are marked as missing rather than made up, and are never put in a prefilled
+link, so the New issue page asks a person for them. A tester's @-mentions are
+broken with a zero-width space so a draft can't ping anyone.
+
+Drafts opened in `create` mode are authored by github-actions[bot]. issue-intake
+and its sweep skip bot-authored issues, so a draft never reaches the intake
+agent or plato-pilot, and GitHub doesn't run other workflows (the Slack post,
+the template check) for issues opened with `GITHUB_TOKEN`: a person triages
+them. If the organization's issue types aren't available, the draft is opened
+without a type. Logic: `.github/scripts/qa-split.mjs` and `qa-split.sh`. Tests:
+`server/tests/scripts/qa-split.test.js`.
 
 ## Issue intake (`issue-intake.yml` + `issue-intake-sweep.yml`)
 
