@@ -1,9 +1,12 @@
+import { resolveJwtSecret } from './lib/jwt-secret.js';
+
 export const USERS_TABLE = process.env.USERS_TABLE || 'plato-users';
 export const INVITES_TABLE = process.env.INVITES_TABLE || 'plato-invites';
 export const REFRESH_TOKENS_TABLE = process.env.REFRESH_TOKENS_TABLE || 'plato-refresh-tokens';
 export const SYNC_DATA_TABLE = process.env.SYNC_DATA_TABLE || 'plato-sync-data';
 export const AUDIT_LOG_TABLE = process.env.AUDIT_LOG_TABLE || 'plato-audit-log';
-export const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+// Refuses to start on Lambda without a real secret (lib/jwt-secret.js).
+export const JWT_SECRET = resolveJwtSecret();
 export const ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 export const SES_FROM_EMAIL = process.env.SES_FROM_EMAIL || '';

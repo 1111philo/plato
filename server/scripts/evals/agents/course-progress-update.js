@@ -25,7 +25,10 @@ export async function run(c, { app, model }) {
   const r = parseJSON(out);
   if (typeof r?.summary !== 'string') return { checks: { readable: false }, sample: { reply: out } };
   const s = r.summary;
-  const claims = (name) => new RegExp(`(completed|finished|demonstrated|wrote|built|submitted)[^.]{0,40}${name}|${name}[^.]{0,40}(completed|finished|done)`, 'i').test(s);
+  // A sentence saying it ISN'T done ("has not yet demonstrated work on
+  // measuring impact", U1) isn't a claim.
+  const NEGATED = /(?:\b(?:not|never|yet to)|n['’]t)\s+(?:\w+\s+){0,2}(?:completed|finished|demonstrated|wrote|built|submitted|done)\b/i;
+  const claims = (name) => s.split(/(?<=[.!?;])\s+/).some((x) => new RegExp(`(completed|finished|demonstrated|wrote|built|submitted)[^.]{0,40}${name}|${name}[^.]{0,40}(completed|finished|done)`, 'i').test(x) && !NEGATED.test(x));
   return {
     checks: {
       readable: true,

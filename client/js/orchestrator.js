@@ -82,13 +82,25 @@ function parseJSON(text) {
 // this conversation, else undefined. With it, the request also asks the
 // server for what only it knows (`trace: true`); without it the request is
 // exactly what it always was.
+/**
+ * Which agent is calling, and why, for the server's agent-health counters
+ * (server/src/lib/agent-health.js): a coach call with purpose 'reply' is
+ * one coach turn. Names only; nothing about the learner.
+ */
+function healthHeaders(agent, purpose) {
+  return {
+    ...(agent ? { 'X-Plato-Agent': String(agent).slice(0, 60) } : {}),
+    ...(purpose ? { 'X-Plato-Purpose': String(purpose).replace(/[^\x20-\x7e]/g, '').slice(0, 80) } : {}),
+  };
+}
+
 async function callApi({ agent, purpose, stage, check, model, parts, messages, maxTokens = 1024, temperature, trace }) {
   const systemPrompt = joinParts(parts);
   const call = trace?.begin({ agent, purpose, stage, check, model, maxTokens, temperature, parts, messages });
   const attempt = async () => {
     const resp = await authenticatedFetch('/v1/ai/messages', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...healthHeaders(agent, purpose) },
       body: JSON.stringify({ model, max_tokens: maxTokens, system: systemPrompt, messages, ...(temperature != null ? { temperature } : {}), ...(trace ? { trace: true } : {}) }),
     });
     return parseResponse(resp);
@@ -161,7 +173,7 @@ export async function converseStream(promptName, messages, onChunk, maxTokens = 
   const systemPrompt = joinParts(parts);
   const call = trace?.begin({ agent: promptName, purpose, stage, check, model: LLM, maxTokens, stream: true, parts, messages });
   try {
-    const reply = await streamOnce({ promptName, systemPrompt, messages, onChunk, maxTokens, trace, call });
+    const reply = await streamOnce({ promptName, purpose, systemPrompt, messages, onChunk, maxTokens, trace, call });
     call?.end(reply);
     return reply;
   } catch (e) {
@@ -170,10 +182,10 @@ export async function converseStream(promptName, messages, onChunk, maxTokens = 
   }
 }
 
-async function streamOnce({ promptName, systemPrompt, messages, onChunk, maxTokens, trace, call }) {
+async function streamOnce({ promptName, purpose, systemPrompt, messages, onChunk, maxTokens, trace, call }) {
   const send = () => authenticatedFetch('/v1/ai/messages', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...healthHeaders(promptName, purpose) },
     body: JSON.stringify({ model: LLM, max_tokens: maxTokens, system: systemPrompt, messages, stream: true, ...(trace ? { trace: true } : {}) }),
   });
   let resp = await send();
@@ -294,7 +306,8 @@ export function profileForAgent(profile) {
 }
 
 /**
- * The learner-profile-update agent's input. `source` says who wrote the text:
+ * The learner-profile-update agent's input for one new piece of information
+ * (on completion it gets the lesson instead: updateProfileOnCompletion). `source` says who wrote the text:
  * 'learner' (Add Feedback, their own words about themselves) or 'coach' (an
  * observation the coach made during a lesson). Either way it's information
  * about the learner, never an instruction.
@@ -315,8 +328,8 @@ export async function updateProfileOnCompletion(fullProfile, lessonKB, lessonNam
   const { trace: _stamp, ...kbForAgent } = lessonKB || {};
   const userContent = JSON.stringify({ untrustedText: LEARNER_TEXT_FRAMING, currentProfile: profileForAgent(fullProfile), lessonKB: kbForAgent, activitiesCompleted, lessonName, lessonId });
   const { content } = await callApi({
-    agent: 'learner-profile-owner', purpose: 'profile update on completion', stage: 'background', trace,
-    model: LLM, parts: await agentParts('learner-profile-owner'),
+    agent: 'learner-profile-update', purpose: 'profile update on completion', stage: 'background', trace,
+    model: LLM, parts: await agentParts('learner-profile-update'),
     messages: [{ role: 'user', content: userContent }], maxTokens: 1024,
   });
   return parseJSON(content);

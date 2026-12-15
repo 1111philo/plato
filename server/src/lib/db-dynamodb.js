@@ -723,6 +723,47 @@ const db = {
     }));
   },
 
+  // Counter records (lib/agent-health.js): `deltas` ({ name: n }) are added
+  // atomically, as top-level `n_<name>` attributes, creating the item if
+  // needed. Not sync data: no `data`, no version, never read by /v1/sync.
+  async incrementCounters(userId, dataKey, deltas) {
+    const names = { '#u': 'updatedAt' };
+    const values = { ':now': new Date().toISOString() };
+    const adds = Object.entries(deltas).map(([k, v], i) => {
+      names[`#c${i}`] = `n_${k}`;
+      values[`:c${i}`] = v;
+      return `#c${i} :c${i}`;
+    });
+    await doc.send(new UpdateCommand({
+      TableName: SYNC_DATA_TABLE,
+      Key: { userId, dataKey },
+      UpdateExpression: `ADD ${adds.join(', ')} SET #u = :now`,
+      ExpressionAttributeNames: names,
+      ExpressionAttributeValues: values,
+    }));
+  },
+
+  // The counter records whose dataKey begins with `prefix`: [{ dataKey, counts }].
+  async getCounters(userId, prefix) {
+    const out = [];
+    let lastKey;
+    do {
+      const result = await doc.send(new QueryCommand({
+        TableName: SYNC_DATA_TABLE,
+        KeyConditionExpression: 'userId = :uid AND begins_with(dataKey, :p)',
+        ExpressionAttributeValues: { ':uid': userId, ':p': prefix },
+        ExclusiveStartKey: lastKey,
+      }));
+      for (const item of result.Items || []) {
+        const counts = {};
+        for (const [k, v] of Object.entries(item)) if (k.startsWith('n_')) counts[k.slice(2)] = Number(v);
+        out.push({ dataKey: item.dataKey, counts });
+      }
+      lastKey = result.LastEvaluatedKey;
+    } while (lastKey);
+    return out;
+  },
+
   // ── Audit Log ──
 
   async createAuditLog({ action, userId, email, performedBy, details }) {

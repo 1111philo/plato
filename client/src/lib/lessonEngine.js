@@ -30,7 +30,7 @@ import {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   heldCompletionAddendum, allObjectivesMet, parseVerdict, HELD_PROGRESS,
   exemplarAsksForImage, imageHeldAddendum, IMAGE_HELD_REPLY, IMAGE_HELD_POSITION,
-  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, mixesScripts, SCRIPT_ADDENDUM, withDirectiveLiterals, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_ADDENDUM, isCopyReply, forCoach, OWN_WORDS_ADDENDUM, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
+  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_ADDENDUM, forCoach, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
 } from './assessment.js';
 
 /** The assessor's retry after a malformed reply: varied, so it isn't the identical request. */
@@ -491,14 +491,12 @@ async function startLessonTraced(lessonId, lesson, onStream, onProgress, trace) 
     () => {},
     1024,
     '',
-    trace ? { trace, purpose: 'opening message' } : undefined,
+    { purpose: 'opening message', ...(trace ? { trace } : {}) },
   );
 
   const firstOpening = parseCoachResponse(coachMsg);
   const { progress } = firstOpening;
-  // The author's links and codes, exactly (withDirectiveLiterals).
-  const exact = withDirectiveLiterals(firstOpening.text, lesson.coachDirective);
-  if (exact !== firstOpening.text) orchestrator.reportEvent('coach_literal_restored', { lessonId });
+  const exact = firstOpening.text;
   // No example answers in the learner's voice in the opener either: one was
   // pasted back as the first answer (Blake's trace, 2026-11-25).
   const text = withoutVoiceSamples(exact, []) || exact;
@@ -612,7 +610,9 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   // kept in the signature for the page; nothing unchecked reaches it.
   const stream = () => {};
   // `stage` and `check`: where the call belongs in the Trace (orchestrator.converseStream).
-  const opts = (purpose, where = {}) => (trace ? { trace, purpose, ...where } : undefined);
+  // The purpose goes with every call, traced or not: the server counts a
+  // coach 'reply' as one turn (agent health, server/src/lib/agent-health.js).
+  const opts = (purpose, where = {}) => ({ purpose, ...where, ...(trace ? { trace } : {}) });
 
   const imageDataUrls = normalizeImageDataUrls(imageDataUrl);
   const linkList = Array.isArray(links) ? links.filter((l) => l && l.url) : [];
@@ -746,18 +746,6 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   // rewrite keeps the first reply. Nothing is streamed, so the learner sees
   // only the reply plato keeps.
   let coachReply = repaired;
-  // The coach said "that's my wording sent back" where plato found no copy
-  // (it had seen plato say it): asked once to answer what the learner said.
-  if (!repeated && !agreed && lessonKB.status !== 'completed' && isCopyReply(repaired.text)) {
-    let fixedUp = null;
-    try {
-      const raw = await orchestrator.converseStream('coach', messages, stream, 2048, OWN_WORDS_ADDENDUM, opts('rewrite: the reply called the learner’s own words the coach’s', { stage: 'checked', check: 'copy' }));
-      const again = await recoverMissingTags(parseCoachResponse(raw), () => orchestrator.repairCoachTags(messages, stripTags(raw), opts('tag repair, for the rewrite', { check: 'copy' })));
-      if (again.text && !isCopyReply(again.text)) fixedUp = again;
-      trace?.step('ownWordsRewrite', { call: trace.lastCall(), before: repaired.text, after: again.text || null, used: !!fixedUp });
-    } catch (e) { trace?.step('ownWordsRewrite', { before: repaired.text, failed: String(e?.message || e), used: false }); }
-    coachReply = fixedUp || { ...repaired, text: await platoSays('keepGoing') };
-  }
   // What the learner has written, so their own words quoted back aren't a draft.
   const learnerSaid = assessmentTranscript(messages).filter((m) => m.by === 'learner').map((m) => m.text);
   // Asked for an example: it stays, in any voice; only volunteered ones are cut.
@@ -830,36 +818,6 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     report(coachReply.draftRewritten && !coachReply.rewriteSkipped ? 'coach_draft_rewritten' : 'coach_draft_kept');
   }
 
-  // The script guard: the model sometimes slips characters from another
-  // script into a reply (Chinese in an English one: agent evaluations C59,
-  // about 1 in 6 on some turns). Rewritten once; the rewrite is shown only
-  // when it's clean, otherwise the reply stays as it was.
-  const language = learnerLanguageName();
-  const mixed = mixesScripts(coachReply.text, language);
-  trace?.step('scriptCheck', { mixed });
-  if (mixed) {
-    const before = coachReply.text;
-    let fixed = false;
-    try {
-      const raw = await orchestrator.converseStream('coach', messages, stream, 2048, SCRIPT_ADDENDUM, opts('rewrite: the reply mixed in another language', { stage: 'checked', check: 'language' }));
-      const again = await recoverMissingTags(parseCoachResponse(raw), () => orchestrator.repairCoachTags(messages, stripTags(raw), opts('tag repair, for the rewrite', { check: 'language' })));
-      fixed = !!again.text && !mixesScripts(again.text, language);
-      if (fixed) coachReply = { ...again, draftRewritten: coachReply.draftRewritten };
-      trace?.step('scriptGuard', { call: trace.lastCall(), before, after: again.text || null, used: fixed });
-    } catch (e) { trace?.step('scriptGuard', { before, failed: String(e?.message || e), used: false }); /* keep the reply */ }
-    report(fixed ? 'coach_script_rewritten' : 'coach_script_kept');
-  }
-
-  // The author's links and codes, exactly: a near-miss of one in the lesson's
-  // coach directive ("https:// comunidad.example.org/join") is put back as the
-  // author wrote it (agent evaluations H1). Code, no model call.
-  const exact = withDirectiveLiterals(coachReply.text, lesson.coachDirective);
-  if (exact !== coachReply.text) {
-    trace?.step('literals', { before: coachReply.text, after: exact });
-    coachReply = { ...coachReply, text: exact };
-    report('coach_literal_restored');
-  }
-
   // The grading check (#584): objectives stay checked off only when the
   // learner's own words show them, and a completion that isn't backed up is
   // held while the coach asks for what's missing (its second try streams in
@@ -872,7 +830,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     // Only the recorder and its label are passed on: the request itself is
     // the same with Trace on or off.
     // The retry after an unreadable reply asks for RETRY_TEMPERATURE: pass it on (#604).
-    assess: (input, images, o) => orchestrator.assessTurn(input, images, { temperature: o?.temperature, ...(trace ? { trace, purpose: o?.purpose } : {}) }),
+    assess: (input, images, o) => orchestrator.assessTurn(input, images, { temperature: o?.temperature, purpose: o?.purpose, ...(trace ? { trace } : {}) }),
     regenerate: (addendum) => orchestrator.converseStream('coach', messages, stream, 2048, addendum, opts('rewrite: completion was held', { stage: 'checked', check: 'grading' })),
     judgeClaim: (t) => orchestrator.checkCompletionClaim(t, opts()),
     // plato's own held message, in the learner's language (not streamed: it replaces the reply).
@@ -919,7 +877,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   }
   if (achieved) {
     updateProfileOnCompletionInBackground(lessonKB, lesson);
-    trace?.step('followUp', { agent: 'learner-profile-owner', why: 'the lesson was completed' });
+    trace?.step('followUp', { agent: 'learner-profile-update', why: 'the lesson was completed' });
     // When the lesson belongs to a course, refresh the cross-lesson progress
     // note so the coach for sibling lessons sees what was just demonstrated.
     if (lesson.course?.id) {

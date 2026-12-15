@@ -128,7 +128,7 @@ tolerate unmigrated data.
 
 ## AI agents
 
-Ten agents, one per prompt file in `client/prompts/`, all on one model on
+Nine agents, one per prompt file in `client/prompts/`, all on one model on
 Bedrock, Claude Haiku 5.5 (see [AI provider & model choice](#ai-provider--model-choice)).
 **What each one reads, when it runs and what it returns is in
 [HOW_IT_WORKS.md](HOW_IT_WORKS.md)**, generated from
@@ -1740,9 +1740,25 @@ the coach, each of **plato**'s copy replies ("That's my wording sent back…") i
 replaced with a note saying **plato** answered that turn (`forCoach`, `COPY_NOTE`).
 Kept as they were, they read as the coach's own, and after three of them the
 coach began saying it to a learner who'd written their own words (AI
-Leadership 5, playground, 2026-11-30). If it says it anyway where the copy
-check found none (`isCopyReply`), it's asked once to answer what the learner
-said (`OWN_WORDS_ADDENDUM`); a second miss gets **plato**'s "Keep going" reply.
+Leadership 5, playground, 2026-11-30).
+
+**Guards retired with the switch to Haiku (2026-12-10).** Three of the coach's
+checks were written for Qwen3-VL's slips, and on Claude Haiku 5.5 none of them
+fired: 0 of 725 turns in whole-lesson evaluations, and the two that log
+(`coach_script_*`, `coach_literal_restored`) never logged in 14 days of
+playground traffic. Switched off one at a time, nothing the evaluations
+check got worse beyond noise (60 coach cases × 12 trials; H1 20 of 20; the
+Bengali and second-language whole lessons 4 of 4), so they were removed:
+- the own-words rewrite (`OWN_WORDS_ADDENDUM`): the coach called a learner's own
+  words its wording;
+- the script guard (`mixesScripts`, `SCRIPT_ADDENDUM`): characters from another
+  script, or a reply in the wrong one, rewritten once (C59, W8);
+- the link-and-code restore (`withDirectiveLiterals`): a near-miss of a link or
+  code from the coach directive put back (H1).
+
+Their trace steps stay described for older traces. The evaluations still
+check each failure (C59, W8, H1), so a model that brings one back fails them;
+re-adding the guard is then a choice with numbers behind it.
 
 **An exemplar that asks for a screenshot.** The check decides objectives, and
 a screenshot the exemplar asks for often isn't one of them, so on playground a
@@ -1824,8 +1840,7 @@ the knowledge base.
 
 **The learner sees a reply only once it's checked** (Blake, 2026-11-25).
 Replies used to stream as the model wrote them, so a learner watched the
-first reply arrive and then switch to the rewrite, the held reply, or the
-script guard's version. `sendMessage` no longer streams the reply: the page
+first reply arrive and then switch to the rewrite or the held reply. `sendMessage` no longer streams the reply: the page
 shows its thinking indicator until every check has run, then the final
 reply. The opener still streams, except in a lesson with a coach directive,
 whose links and codes are checked first. The Trace keeps the model's first

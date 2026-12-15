@@ -65,20 +65,12 @@ Writes the program knowledge base from the editing conversation.
 - **Is given:** the existing knowledge base; the editing conversation.
 - **Returns:** the program knowledge base.
 
-### Learner Profile Owner (`learner-profile-owner`)
-
-Updates the learner’s profile from a whole finished lesson.
-
-- **Runs:** Once, when a lesson is completed.
-- **Is given:** the current profile; this lesson’s notes and progress.
-- **Returns:** an updated profile and a short summary.
-
 ### Learner Profile Update (`learner-profile-update`)
 
-Keeps the learner’s profile up to date from one new piece of information.
+Keeps the learner’s profile up to date, from one new piece of information or a finished lesson.
 
-- **Runs:** When the Coach notes something about the learner, or the learner adds or removes a note in Settings.
-- **Is given:** the current profile; the new observation or note.
+- **Runs:** When the Coach notes something about the learner, the learner adds or removes a note in Settings, or a lesson is completed.
+- **Is given:** the current profile; the new observation or note, or the finished lesson’s notes and progress.
 - **Returns:** an updated profile and a short summary.
 
 ### Lesson Creator (`lesson-creator`)
@@ -248,10 +240,7 @@ A code and the lesson’s id. Never conversation text.
 - `coach_assessment_failed_open`: The Assessor couldn’t run twice in a row and the coach’s grading stood.
 - `coach_draft_rewritten`: A reply that drafted the learner’s answer was rewritten.
 - `coach_draft_kept`: A reply that drafted the learner’s answer was rewritten, and the rewrite still drafted.
-- `coach_script_rewritten`: A reply that mixed in characters from another language (such as Chinese in an English reply) was rewritten.
-- `coach_script_kept`: A reply that mixed in another language was rewritten, and the rewrite still did, so the reply was kept.
 - `coach_wording_repeated`: A learner’s message was mostly the coach’s own wording sent back, so **plato** answered itself, asking for the learner’s own words.
-- `coach_literal_restored`: A reply changed a link or code from the lesson author’s instructions slightly; **plato** put back the author’s exact text.
 
 ## Outside services, and what each is sent
 

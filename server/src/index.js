@@ -40,7 +40,7 @@ server.use('*', originVerify);
 server.use('*', cors({
   origin: '*',
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowHeaders: ['Content-Type', 'Authorization', 'X-Plato-View-As'],
+  allowHeaders: ['Content-Type', 'Authorization', 'X-Plato-View-As', 'X-Plato-Agent', 'X-Plato-Purpose'],
 }));
 
 // First-request initialization: admin bootstrap, content seeding

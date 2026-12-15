@@ -38,8 +38,8 @@ content.use('/v1/knowledge-base', authenticate);
  * JWT-derived userId.
  */
 
-// GET /v1/version — public
-content.get('/v1/version', (c) => {
+/** The release this server runs (version.json), or null. */
+export function releaseVersion() {
   const paths = [
     join(__dirname, '../../../version.json'),       // local dev (server/src/routes -> repo root)
     join(__dirname, '../../version.json'),           // Lambda build (src/routes -> function root)
@@ -47,13 +47,15 @@ content.get('/v1/version', (c) => {
   for (const p of paths) {
     if (existsSync(p)) {
       try {
-        const data = JSON.parse(readFileSync(p, 'utf-8'));
-        return c.json({ version: data.version || null });
+        return JSON.parse(readFileSync(p, 'utf-8')).version || null;
       } catch { break; }
     }
   }
-  return c.json({ version: null });
-});
+  return null;
+}
+
+// GET /v1/version — public
+content.get('/v1/version', (c) => c.json({ version: releaseVersion() }));
 
 // GET /v1/branding — public (needed for login page theming)
 content.get('/v1/branding', async (c) => {

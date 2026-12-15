@@ -87,25 +87,13 @@ export const AGENTS = Object.freeze({
       "the program knowledge base"
     ]
   },
-  "learner-profile-owner": {
-    "label": "Learner Profile Owner",
-    "purpose": "Updates the learner’s profile from a whole finished lesson.",
-    "when": "Once, when a lesson is completed.",
-    "reads": [
-      "the current profile",
-      "this lesson’s notes and progress"
-    ],
-    "writes": [
-      "an updated profile and a short summary"
-    ]
-  },
   "learner-profile-update": {
     "label": "Learner Profile Update",
-    "purpose": "Keeps the learner’s profile up to date from one new piece of information.",
-    "when": "When the Coach notes something about the learner, or the learner adds or removes a note in Settings.",
+    "purpose": "Keeps the learner’s profile up to date, from one new piece of information or a finished lesson.",
+    "when": "When the Coach notes something about the learner, the learner adds or removes a note in Settings, or a lesson is completed.",
     "reads": [
       "the current profile",
-      "the new observation or note"
+      "the new observation or note, or the finished lesson’s notes and progress"
     ],
     "writes": [
       "an updated profile and a short summary"

@@ -7,6 +7,8 @@ import { pluginRegistry } from '../lib/plugins/registry.js';
 import { logger } from '../lib/logger.js';
 import { createTraceCollector } from '../lib/plugins/trace.js';
 import { resolveReadUserId } from '../lib/view-as.js';
+import { count as countHealth, completionDeltas, countersEnabled } from '../lib/agent-health.js';
+import { systemItem } from '../lib/system-cache.js';
 
 const sync = new Hono();
 
@@ -44,6 +46,14 @@ function validateDataKey(dataKey) {
 async function applyActivityEffects(userId, dataKey, oldStatus, data) {
   try {
     if (dataKey.startsWith('lessonKB:')) {
+      // A public lesson's first record: a start, for the agent-health rates
+      // (lib/agent-health.js). The completion below counts there too.
+      // Only where counters are written, and through the _system cache, so a
+      // start costs no extra read anywhere else.
+      if (oldStatus === LESSON_KB_ABSENT && data?.status !== 'completed' && countersEnabled()) {
+        const lesson = await systemItem(`lesson:${dataKey.slice('lessonKB:'.length)}`);
+        if (lesson && isPublicLessonRecord(lesson.data)) await countHealth({ started: 1 });
+      }
       if (oldStatus !== 'completed' && data?.status === 'completed') {
         // Only published (public) lessons count toward dashboard stats. Look
         // up the lesson's `_system` record; private/draft lessons and custom
@@ -55,6 +65,7 @@ async function applyActivityEffects(userId, dataKey, oldStatus, data) {
         const lesson = await db.getSyncData('_system', `lesson:${lessonId}`);
         if (lesson && isPublicLessonRecord(lesson.data)) {
           await db.incrementUserCounter(userId, 'lessonsCompleted', 1);
+          await countHealth(completionDeltas(data.activitiesCompleted));
         }
       }
     }
@@ -67,11 +78,15 @@ async function applyActivityEffects(userId, dataKey, oldStatus, data) {
 // propagate** — a failed pre-read just means we might miss one counter
 // increment (lazy backfill heals it), but the learner's lesson write
 // must never fail because of an ancillary read.
+// LESSON_KB_ABSENT: there was no record (a lesson start); a failed read is
+// null, so it never counts as a start.
+const LESSON_KB_ABSENT = Symbol('no lessonKB yet');
 async function readOldLessonKBStatus(userId, dataKey) {
   if (!dataKey.startsWith('lessonKB:')) return null;
   try {
     const existing = await db.getSyncData(userId, dataKey);
-    return existing?.data?.status ?? null;
+    if (!existing) return LESSON_KB_ABSENT;
+    return existing.data?.status ?? null;
   } catch {
     return null;
   }

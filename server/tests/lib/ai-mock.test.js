@@ -15,7 +15,7 @@ describe('ai-mock', () => {
     const expected = {
       coach: 'Coach', 'lesson-creator': 'Lesson Creator', 'lesson-extractor': 'Lesson Extractor',
       'knowledge-base-editor': 'Knowledge Base Editor', 'knowledge-base-extractor': 'Knowledge Base Extractor',
-      'learner-profile-owner': 'Learner Profile Owner', 'learner-profile-update': 'Learner Profile Update',
+      'learner-profile-update': 'Learner Profile Update',
       'course-progress-update': 'Course Progress Updater', assessor: 'Assessor', 'claim-check': 'Claim Check',
     };
     for (const [file, agent] of Object.entries(expected)) assert.equal(agentOf(prompt(file)), agent, file);

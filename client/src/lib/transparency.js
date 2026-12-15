@@ -239,10 +239,7 @@ export const EVENTS = Object.freeze({
   coach_assessment_failed_open: `The ${N.assessor} couldn’t run twice in a row and the coach’s grading stood.`,
   coach_draft_rewritten: 'A reply that drafted the learner’s answer was rewritten.',
   coach_draft_kept: 'A reply that drafted the learner’s answer was rewritten, and the rewrite still drafted.',
-  coach_script_rewritten: 'A reply that mixed in characters from another language (such as Chinese in an English reply) was rewritten.',
-  coach_script_kept: 'A reply that mixed in another language was rewritten, and the rewrite still did, so the reply was kept.',
   coach_wording_repeated: 'A learner’s message was mostly the coach’s own wording sent back, so plato answered itself, asking for the learner’s own words.',
-  coach_literal_restored: 'A reply changed a link or code from the lesson author’s instructions slightly; plato put back the author’s exact text.',
 });
 
 /**
