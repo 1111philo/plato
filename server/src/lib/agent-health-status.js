@@ -65,7 +65,7 @@ export function buildIssueBody(report, rows, { url, short = false } = {}) {
     `${short ? 'An admin reported this from **plato**’s Admin Home. It comes from' : '**plato**\'s weekly agent-health check read'} the public report at ${url ? `\`${url}\`` : '`/v1/health/agents`'} (generated ${report?.generatedAt || 'unknown'}; model \`${report?.model || 'unknown'}\`, release ${report?.version || 'unknown'}).`,
     'It shows how often the AI agents needed **plato**’s help, as rates over the last 7 and 30 days (UTC days), for every learner on this install. It holds no counts and nothing about any learner or lesson.',
     '',
-    `${past.length} rate${past.length === 1 ? ' is' : 's are'} past its threshold over the last 7 days:`,
+    `${past.length} rate${past.length === 1 ? ' is past its threshold' : 's are past their thresholds'} over the last 7 days:`,
     '',
     table(past),
     '',

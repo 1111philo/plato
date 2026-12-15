@@ -55,10 +55,10 @@ export default function CoachHealthCard() {
             <>
               <div className="flex items-baseline justify-between gap-2">
                 <div>
-                  <div className="text-4xl font-bold">
+                  <div className="text-sm font-medium">Checks within their limits, last 7 days</div>
+                  <div className="text-4xl font-bold mt-1">
                     {status.measured ? `${status.within} of ${status.measured}` : '—'}
                   </div>
-                  <div className="text-sm text-muted-foreground mt-1">checks within their limits, last 7 days</div>
                 </div>
                 <span className={`text-[10px] uppercase tracking-wide font-semibold px-2 py-0.5 rounded ${look.pill}`}>{look.badge}</span>
               </div>
@@ -66,10 +66,10 @@ export default function CoachHealthCard() {
                 <p className="text-sm mt-2">Not enough activity yet to measure. It fills in as learners use <Brand />.</p>
               )}
               {status.state === 'attention' && (
+                <p className="text-sm mt-2">{status.past.length} past {status.past.length === 1 ? 'its limit' : 'their limits'}.</p>
+              )}
+              {status.state === 'attention' && (
                 <>
-                  <p className="text-sm mt-2">
-                    Past {status.past.length === 1 ? 'its limit' : 'their limits'}: {status.past.map((p) => p.label).join('; ')}
-                  </p>
                   {issue ? (
                     <p className="text-sm mt-2">
                       Engineers are tracking this in{' '}
