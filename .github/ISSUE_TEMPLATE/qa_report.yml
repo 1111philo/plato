@@ -1,12 +1,11 @@
 name: QA report
-description: Something you found while testing plato (QA testers).
-# No `type:` here on purpose: QA reports leave the issue type blank. The `qa`
-# label marks them instead, and qa-issue-slack.yml posts them to Slack. The
-# optional Bug to report and Feature request answers stay in the QA report;
-# qa-split.yml can draft them as their own issues, but it is off unless the
-# QA_SPLIT_MODE repository variable is set.
-# Fields run from most to least important; there is no Steps to reproduce.
-title: "[QA] "
+description: A bug, an idea, or a test session log from QA testing plato (QA testers).
+# No `type:` here: the first answer decides it. qa-report-type.yml reads that
+# answer when the issue opens: a bug gets the Bug issue type, an idea gets
+# Feature, and a session log gets a "Logged, thanks" comment and is closed as
+# completed (still searchable under label:qa). qa-issue-slack.yml posts every
+# report to Slack. Forms can't show fields conditionally, so each description
+# covers all three answers. There is no Steps to reproduce.
 labels:
   - qa
 body:
@@ -14,6 +13,19 @@ body:
     attributes:
       value: |
         Thanks for reporting a QA find. This repository is public: please don't include a learner's name, email, or conversation text.
+
+        **Found two things? File two reports.**
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is this?
+      options:
+        - Something's broken (a bug)
+        - An idea (a feature request)
+        - Logging a test session (nothing to fix)
+    validations:
+      required: true
 
   - type: input
     id: lesson
@@ -61,7 +73,7 @@ body:
     id: what-happened
     attributes:
       label: What happened?
-      description: What you saw while testing.
+      description: What you did and saw (for a session log, how it went).
     validations:
       required: true
 
@@ -69,8 +81,7 @@ body:
     id: expected
     attributes:
       label: What did you expect to happen?
-    validations:
-      required: true
+      description: For a bug; skip for an idea or a log.
 
   - type: textarea
     id: trace
@@ -85,18 +96,6 @@ body:
         5. Drag the file into this box. If GitHub won't take it, use **Download as text**, or zip the file.
 
         The trace includes your conversation and your learner profile, and this repository is public: open it first and remove anything you don't want to share.
-
-  - type: textarea
-    id: bug
-    attributes:
-      label: Bug to report
-      description: Optional. If something is broken, describe what's wrong and where.
-
-  - type: textarea
-    id: feature
-    attributes:
-      label: Feature request
-      description: Optional. If you have an idea for plato, describe the problem it solves and who it's for.
 
   - type: textarea
     id: lesson-content

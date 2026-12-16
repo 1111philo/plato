@@ -1,0 +1,54 @@
+name: qa-report-type
+
+# When a QA report opens, its first answer ("What is this?", from the QA
+# report form) decides what happens:
+#   Something's broken (a bug)    -> issue type Bug; triaged like any bug
+#   An idea (a feature request)   -> issue type Feature
+#   Logging a test session        -> "Logged, thanks." comment, closed as
+#                                    completed; still searchable under label:qa
+# Issue types are an organization feature: if setting one fails, the report
+# stays open untyped. The answer is read by .github/scripts/qa-report-type.mjs,
+# which only recognizes the form's own options.
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  type:
+    if: contains(github.event.issue.labels.*.name, 'qa')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Set the type, or log and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          kind=$(node .github/scripts/qa-report-type.mjs)
+          case "$kind" in
+            bug|idea)
+              type=Bug; [ "$kind" = idea ] && type=Feature
+              gh api "repos/$REPO/issues/$NUMBER" --method PATCH -f type="$type" > /dev/null \
+                || echo "::notice::Couldn't set the $type issue type; the report stays open untyped."
+              ;;
+            log)
+              gh issue comment "$NUMBER" --repo "$REPO" --body "Logged, thanks."
+              gh issue close "$NUMBER" --repo "$REPO" --reason completed
+              ;;
+            *)
+              echo "No recognized answer to What is this?; nothing to do."
+              ;;
+          esac

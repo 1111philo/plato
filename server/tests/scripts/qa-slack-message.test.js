@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { qaMessage } from '../../../.github/scripts/qa-slack-message.mjs';
 
 const body = [
+  '### What is this?', '', "Something's broken (a bug)", '',
   '### Which plato?', '', 'Playground', '',
   '### Where in plato?', '', 'A lesson (the chat with the coach)', '',
   '### Use case', '', 'Challenged learner', '',
@@ -16,14 +17,12 @@ const body = [
   '### Device', '', 'Computer', '',
   '### Browser and version', '', '_No response_',
 ].join('\n');
-const base = { title: '[QA] Coach switches language', url: 'https://github.com/1111philo/plato/issues/9', number: 9, author: 'sabina', body };
+const base = { title: 'Coach switches language', url: 'https://github.com/1111philo/plato/issues/9', number: 9, author: 'sabina', body };
 const text = (msg) => JSON.stringify(msg.blocks);
 
 describe('QA Slack message', () => {
   it('lays out the form fields, skipping unanswered ones', () => {
     const msg = qaMessage(base);
-    assert.equal(msg.blocks[0].text.text, 'New QA report #9 · AI Leadership 2 - Agentic AI Fundamentals');
-    assert.equal(qaMessage({ ...base, body: '' }).blocks[0].text.text, 'New QA report #9', 'no lesson, plain header');
     const fields = msg.blocks[2].fields.map((f) => f.text);
     assert.deepEqual(fields, [
       '*Where*\nPlayground · A lesson (the chat with the coach)',
@@ -34,15 +33,15 @@ describe('QA Slack message', () => {
     ]);
     assert.match(text(msg), /What happened\?\*\\nThe coach answered in Spanish\./);
     assert.ok(!text(msg).includes('_No response_'));
-    assert.ok(!text(msg).includes('Also includes'), 'no bug or feature answered, no extra line');
     assert.match(text(msg), /Expected result, screenshots and the Data Trace are on the issue\./);
   });
 
-  it('says when the report also carries a bug or a feature request', () => {
-    const both = qaMessage({ ...base, body: `${body}\n\n### Bug to report\n\nSave button does nothing\n\n### Feature request\n\nLet me retry a step` });
-    assert.match(text(both), /\*Also includes:\* a bug report and a feature request/);
-    const bugOnly = qaMessage({ ...base, body: `${body}\n\n### Bug to report\n\nSave button does nothing\n\n### Feature request\n\n_No response_` });
-    assert.match(text(bugOnly), /\*Also includes:\* a bug report"/);
+  it('shows what the report is in the header, for every kind, and posts session logs too', () => {
+    assert.equal(qaMessage(base).blocks[0].text.text, '🐞 Bug · New QA report #9 · AI Leadership 2 - Agentic AI Fundamentals');
+    const as = (answer) => qaMessage({ ...base, body: body.replace("Something's broken (a bug)", answer) }).blocks[0].text.text;
+    assert.match(as('An idea (a feature request)'), /^💡 Idea · New QA report #9/);
+    assert.match(as('Logging a test session (nothing to fix)'), /^📝 Session · New QA report #9/);
+    assert.equal(qaMessage({ ...base, body: '' }).blocks[0].text.text, 'New QA report #9', 'no answer, no label');
   });
 
   it('escapes reporter text so it cannot ping or fake a link', () => {
