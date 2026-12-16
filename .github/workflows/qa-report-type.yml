@@ -1,0 +1,63 @@
+name: qa-report-type
+
+# When a QA report opens, its first answer ("What is this?", from the QA
+# report form) decides what happens:
+#   Something's broken (a bug)    -> issue type Bug; triaged like any bug
+#   An idea (a feature request)   -> issue type Feature
+#   Logging a test session        -> "Logged, thanks." comment, closed as
+#                                    completed; still searchable under label:qa
+# Issue types are an organization feature: if setting one fails, or GitHub
+# answers without applying it, the report stays open and the run says so. A
+# session log closes even if its comment fails. The answer is read by
+# .github/scripts/qa-report-type.mjs, which only recognizes the form's own
+# options, under the first "### What is this?" heading.
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  type:
+    if: contains(github.event.issue.labels.*.name, 'qa')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Set the type, or log and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          kind=$(node .github/scripts/qa-report-type.mjs)
+          case "$kind" in
+            bug|idea)
+              type=Bug; [ "$kind" = idea ] && type=Feature
+              # A 200 isn't proof: check the type GitHub sends back.
+              if got=$(gh api "repos/$REPO/issues/$NUMBER" --method PATCH -f type="$type" --jq '.type.name // ""'); then
+                [ "$got" = "$type" ] \
+                  || echo "::warning::Asked for the $type issue type, but the issue's type is '${got:-none}'; the report stays open. Set the type by hand."
+              else
+                echo "::notice::Couldn't set the $type issue type; the report stays open untyped."
+              fi
+              ;;
+            log)
+              # Closing is what matters: a failed comment doesn't stop it.
+              gh issue comment "$NUMBER" --repo "$REPO" --body "Logged, thanks." \
+                || echo "::warning::Couldn't post the \"Logged, thanks.\" comment; closing the report anyway."
+              gh issue close "$NUMBER" --repo "$REPO" --reason completed
+              ;;
+            *)
+              echo "No recognized answer to What is this?; nothing to do."
+              ;;
+          esac

@@ -1,0 +1,137 @@
+name: QA report
+description: A bug, an idea, or a test session log from QA testing plato (QA testers).
+# No `type:` here: the first answer decides it. qa-report-type.yml reads that
+# answer when the issue opens: a bug gets the Bug issue type, an idea gets
+# Feature, and a session log gets a "Logged, thanks" comment and is closed as
+# completed (still searchable under label:qa). qa-issue-slack.yml posts every
+# report to Slack. Forms can't show fields conditionally, so each description
+# covers all three answers. There is no Steps to reproduce.
+labels:
+  - qa
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a QA find. This repository is public: please don't include a learner's name, email, or conversation text.
+
+        **Found two things? File two reports.**
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is this?
+      options:
+        - Something's broken (a bug)
+        - An idea (a feature request)
+        - Logging a test session (nothing to fix)
+    validations:
+      required: true
+
+  - type: input
+    id: lesson
+    attributes:
+      label: Which lesson?
+      description: If it happened in a lesson, copy the lesson's full title from its card, number included, so we can check that lesson's coach prompt and compare similar reports.
+      placeholder: AI Leadership 2 - Agentic AI Fundamentals
+
+  - type: dropdown
+    id: site
+    attributes:
+      label: Which plato?
+      description: Production is plato.courses, where learners are. Playground is where new changes are tried first.
+      options:
+        - plato.courses (production)
+        - Playground
+        - Another install
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where in plato?
+      options:
+        - A lesson (the chat with the coach)
+        - Admin pages
+        - Sign in, sign up, or invites
+        - Somewhere else
+    validations:
+      required: true
+
+  - type: dropdown
+    id: use-case
+    attributes:
+      label: Use case
+      description: How you approached the lesson while testing. It helps us tell a coach problem from a learner-style problem.
+      options:
+        - Advanced learner
+        - Challenged learner
+        - Normal student pace
+        - Something else (say how under Anything else?)
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did and saw (for a session log, how it went).
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+      description: For a bug; skip for an idea or a log.
+
+  - type: textarea
+    id: trace
+    attributes:
+      label: Data Trace (optional, most helpful for problems in a lesson)
+      description: |
+        A Data Trace records everything behind a lesson conversation: what was sent to the AI, what came back, and every check plato ran. It's the fastest way for us to see exactly what went wrong.
+        1. In the lesson, select **Overview (N of M Objectives)** in the lesson header, then the **Data Trace** tab.
+        2. Select **Start trace**. Only what happens after this is recorded.
+        3. Repeat what went wrong in the lesson.
+        4. On the **Data Trace** tab, select **Download the data (JSON)**, then **Stop trace**.
+        5. Drag the file into this box. If GitHub won't take it, use **Download as text**, or zip the file.
+
+        The trace includes your conversation and your learner profile, and this repository is public: open it first and remove anything you don't want to share.
+
+  - type: textarea
+    id: lesson-content
+    attributes:
+      label: Could updating lesson content fix this?
+      description: For a bug or an idea. If a lesson's text, objectives, exemplar, or coach directive could fix it, say which lesson and what to change. Skip for a log.
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag screenshots here, if they help.
+
+  - type: input
+    id: page
+    attributes:
+      label: Page address
+      description: If it happened on a particular page, copy its full address (URL) from your browser's address bar.
+      placeholder: https://plato.courses/…
+
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Computer
+        - Phone
+        - Tablet
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131, Safari 18…
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
