@@ -69,6 +69,7 @@ describe('issue template check', () => {
     assert.match(yaml, /\*\*Found two things\? File two reports\.\*\*/, 'one finding per report');
     assert.match(yaml, /description: What you did and saw \(for a session log, how it went\)\./);
     assert.match(yaml, /description: For a bug; skip for an idea or a log\./);
+    assert.match(yaml, /description: For a bug or an idea\. If a lesson's text, .+ Skip for a log\./, 'lesson content covers all three answers');
     assert.ok(!qa.fields.includes('What did you expect to happen?'), 'expected is skippable, so optional');
     for (const gone of ['Bug to report', 'Feature request', 'Steps to reproduce']) {
       assert.ok(!yaml.includes(`label: ${gone}`), `${gone} is not on the form`);

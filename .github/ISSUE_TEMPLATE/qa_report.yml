@@ -101,7 +101,7 @@ body:
     id: lesson-content
     attributes:
       label: Could updating lesson content fix this?
-      description: If a lesson's text, objectives, exemplar, or coach directive could fix it, say which lesson and what to change.
+      description: For a bug or an idea. If a lesson's text, objectives, exemplar, or coach directive could fix it, say which lesson and what to change. Skip for a log.
 
   - type: textarea
     id: screenshots
