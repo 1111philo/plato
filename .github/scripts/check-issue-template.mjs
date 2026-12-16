@@ -48,7 +48,8 @@ export function loadForms(dir = TEMPLATES) {
 
 /** The body's `### heading` sections: { heading: answer }. */
 export function sections(body) {
-  const out = {};
+  // No prototype: a heading like `### __proto__` or `### constructor` is just a key.
+  const out = Object.create(null);
   let current = null;
   for (const line of String(body || '').replace(/\r\n/g, '\n').split('\n')) {
     const h = line.match(/^###\s+(.+?)\s*$/);

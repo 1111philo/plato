@@ -151,11 +151,16 @@ Steps to reproduce and no title prefix.
 
 When a QA report opens, `qa-report-type.yml` reads the first answer (with
 `.github/scripts/qa-report-type.mjs`, which recognizes only the form's own
-options): a bug gets the **Bug** issue type and an idea gets **Feature**, and
-both are then triaged like any other issue; a session log gets a "Logged,
-thanks." comment and is closed as completed, so it stays searchable under
-`label:qa` without sitting open. Issue types are an organization feature: if
-setting one fails, the report stays open untyped. No AI.
+options, under the first "What is this?" heading, so a heading pasted further
+down can't change it): a bug gets the **Bug** issue type and an idea gets
+**Feature**, and both are then triaged like any other issue; a session log gets
+a "Logged, thanks." comment and is closed as completed, so it stays searchable
+under `label:qa` without sitting open. Issue types are an organization feature:
+if setting one fails, or GitHub answers without applying it (the workflow checks
+the type it gets back), the report stays open and the run says so. A session log
+is closed even if its comment fails; if closing fails, the run fails. Issue
+intake skips a session log when it opens (there's nothing to triage); a reopened
+one goes through intake like any issue. No AI.
 
 When an issue gets the `qa` label, `qa-issue-slack.yml` posts every report,
 session logs included, to #ai-leaders-qatesting through the
@@ -167,8 +172,9 @@ for Slack. No secret, no post: the job exits cleanly. No AI.
 
 Like every `issues` workflow, both run from the default branch, so they start
 working once they reach `main`. Tests:
-`server/tests/scripts/qa-report-type.test.js`, `qa-slack-message.test.js` and
-the QA cases in `issue-template-check.test.js`.
+`server/tests/scripts/qa-report-type.test.js`, `qa-slack-message.test.js`,
+`qa-workflows.test.js` (runs both workflows' scripts against a fake `gh`,
+failures included) and the QA cases in `issue-template-check.test.js`.
 
 ## Issue intake (`issue-intake.yml` + `issue-intake-sweep.yml`)
 
@@ -188,8 +194,10 @@ issue and its newest non-bot reply up). Intake can label an issue
 project must not be able to steer that by prompt injection. Issues from anyone
 else (including past `CONTRIBUTOR`s) get no automatic triage; a maintainer can
 run the workflow by hand (`gh workflow run issue-intake.yml -f
-issue_number=<n>`) or label it themselves. The workflow's actions are pinned to
-commit SHAs.
+issue_number=<n>`) or label it themselves. A QA session log (the QA report
+form's "Logging a test session" answer) is skipped when it opens, since
+`qa-report-type.yml` closes it; a reopen still runs intake. The workflow's
+actions are pinned to commit SHAs.
 
 **Backstop:** `issue-intake-sweep.yml` runs every 6 hours. If an on-open intake
 run *fails* (e.g. a transient `claude-code-action` internal error, which is what

@@ -61,11 +61,28 @@ jobs:
           ACTOR: ${{ github.actor }}
           ISSUE_ASSOC: ${{ github.event.issue.author_association }}
           COMMENT_ASSOC: ${{ github.event.comment.author_association }}
+          ACTION: ${{ github.event.action }}
+          QA_LABEL: ${{ contains(github.event.issue.labels.*.name, 'qa') }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           trusted() { case "$1" in OWNER|MEMBER|COLLABORATOR) return 0 ;; *) return 1 ;; esac; }
+          # A QA session log ("Logging a test session" as the form's first
+          # answer) has nothing to triage: qa-report-type.yml closes it as it
+          # opens. Skip it on `opened` only; a reopen is a person asking.
+          qa_log=false
+          if [ "$ACTION" = opened ] && [ "$QA_LABEL" = true ]; then
+            case "${ISSUE_BODY//$'\r'/}" in
+              "### What is this?"$'\n\n'"Logging a test session (nothing to fix)"|\
+              "### What is this?"$'\n\n'"Logging a test session (nothing to fix)"$'\n'*) qa_log=true ;;
+            esac
+          fi
           ok=false
           if [ "$EVENT" = workflow_dispatch ] && [ "${ACTOR%\[bot\]}" = "$ACTOR" ]; then
             ok=true  # a person asked for this issue explicitly
+          elif [ "$EVENT" = issues ] && [ "$qa_log" = true ]; then
+            echo "::notice::Issue #$ISSUE_NUMBER is a QA session log; qa-report-type closes it, so there's nothing to triage."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
           elif [ "$EVENT" = issues ]; then
             trusted "$ISSUE_ASSOC" && ok=true
           elif [ "$EVENT" = issue_comment ]; then
