@@ -308,7 +308,7 @@ admin.get('/v1/admin/invites', async (c) => {
 
 // POST /v1/admin/invites/resend — resend invite to an email with a pending invite
 // One resend: { status, body }. A pending invite (expired or not) is replaced
-// by a fresh one with a new 7-day link, keeping the wait-list details.
+// by a fresh one with a new 60-day link, keeping the wait-list details.
 async function resendInvite(email, adminUser) {
   const addr = String(email || '').toLowerCase();
   const pendingInvite = addr ? await db.getInviteByEmail(addr) : null;

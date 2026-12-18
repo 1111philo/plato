@@ -570,7 +570,7 @@ export default function AdminUsers() {
     loadData({ quiet: true });
   }
 
-  // Resend the selected invites, expired or not: each gets a fresh 7-day link
+  // Resend the selected invites, expired or not: each gets a fresh 60-day link
   // with the same details (POST /v1/admin/invites/resend-bulk, batches of 25).
   const [bulkResendOpen, setBulkResendOpen] = useState(false);
   const [changeEmailInvite, setChangeEmailInvite] = useState(null); // { inviteToken, email }
@@ -591,7 +591,7 @@ export default function AdminUsers() {
     const bounced = all.filter((r) => r.suppressed).length;
     const failed = all.filter((r) => r.status === 'failed');
     const left = emails.length - all.length;
-    const parts = [`Resent ${sent} ${sent === 1 ? 'invite' : 'invites'} with a new 7-day link.`];
+    const parts = [`Resent ${sent} ${sent === 1 ? 'invite' : 'invites'} with a new 60-day link.`];
     if (bounced) parts.push(`${bounced} not sent (address bounced or marked as spam).`);
     if (failed.length) parts.push(`${failed.length} failed${failed[0]?.error ? ` (${failed[0].error})` : ''}.`);
     if (left > 0) parts.push(`${left} not attempted; select them and try again.`);
@@ -1503,7 +1503,7 @@ export default function AdminUsers() {
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
                   Create a shareable invite link that anyone can use to sign up.
-                  The link expires after 7 days and can be regenerated anytime.
+                  The link expires after 60 days and can be regenerated anytime.
                 </p>
 
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
@@ -1565,7 +1565,7 @@ export default function AdminUsers() {
         open={bulkResendOpen}
         onOpenChange={setBulkResendOpen}
         title={`Resend ${selectedInviteEmails.length} ${selectedInviteEmails.length === 1 ? 'invite' : 'invites'}?`}
-        message="Each person gets a new invite email with a link that works for 7 days. Their old link stops working."
+        message="Each person gets a new invite email with a link that works for 60 days. Their old link stops working."
         confirmLabel={`Resend ${selectedInviteEmails.length}`}
         variant="default"
         onConfirm={() => { const emails = [...selectedInviteEmails]; setBulkResendOpen(false); resendSelectedInvites(emails); }}

@@ -81,7 +81,7 @@ Background: [ARCHITECTURE.md, "Sign-in and sessions"](ARCHITECTURE.md#sign-in-an
   5 minutes. The "forgot password" form gives the same answer whether or not the
   account exists. A reset ends all sessions.
 - **Changing a password or email** requires the current password.
-- **Invites** expire after 7 days, can be used once, and must be accepted with
+- **Invites** expire after 60 days, can be used once, and must be accepted with
   the invited email address.
 
 ## 3. Single sign-on
