@@ -163,7 +163,7 @@ test('an expired invite is kept, marked, and resent in bulk with a fresh link', 
   const { accessToken: admin } = await api('POST', '/v1/auth/login', null, { email: ADMIN.email, password: ADMIN.password });
   const email = 'expired-invitee@example.com';
   await api('POST', '/v1/admin/invites', admin, { email });
-  // Age it past its 7 days, straight in the e2e database.
+  // Age it past its 60 days, straight in the e2e database.
   const { execFileSync } = await import('node:child_process');
   const { DB_PATH } = await import('../playwright.config.js');
   execFileSync(process.execPath, ['-e', `const D=require('better-sqlite3');const d=new D(process.argv[1]);d.prepare("UPDATE invites SET expiresAt=? WHERE email=?").run(Math.floor(Date.now()/1000)-60, process.argv[2]);d.close();`, DB_PATH, email], { cwd: new URL('../../server/', import.meta.url) });
@@ -184,7 +184,7 @@ test('an expired invite is kept, marked, and resent in bulk with a fresh link', 
     await confirm.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     await expectAccessible(page, { label: 'bulk resend confirm' });
     await confirm.getByRole('button', { name: 'Resend 1' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Resent 1 invite with a new 7-day link.' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Resent 1 invite with a new 60-day link.' })).toBeVisible();
     const list = await api('GET', '/v1/admin/invites', admin);
     const fresh = (Array.isArray(list) ? list : list.invites).filter((i) => i.email === email && i.status === 'pending');
     expect(fresh).toHaveLength(1);
