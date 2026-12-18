@@ -33,9 +33,10 @@ describe('invite expiry', () => {
     await db.createInvite({ inviteToken: 'inv_link', invitedBy: 'usr_a', isLink: true });
     const email = await db.getInvite('inv_email');
     const link = await db.getInvite('inv_link');
-    assert.ok(email.expiresAt > now() + 6 * 86400);
+    // 60 days (was 7 before 2026-12-18), for email and link invites alike.
+    assert.ok(Math.abs(email.expiresAt - (now() + 60 * 86400)) < 60, `email invite: ${email.expiresAt - now()} s`);
     assert.equal(email.ttl, null);
-    assert.ok(link.ttl > now());
+    assert.ok(Math.abs(link.ttl - (now() + 60 * 86400)) < 60, `link invite: ${link.ttl - now()} s`);
     assert.equal(link.expiresAt, null);
   });
 });
