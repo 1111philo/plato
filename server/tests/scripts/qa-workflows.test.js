@@ -66,6 +66,9 @@ const BUG = "Something's broken (a bug)";
 const IDEA = 'An idea (a feature request)';
 const LOG = 'Logging a test session (nothing to fix)';
 
+// The bodies these tests use carry no session context, so the link is the bare form.
+const ANOTHER = '[File another from this session](https://github.com/1111philo/plato/issues/new?template=qa_report.yml): the lesson, which **plato** and your setup are filled in.';
+
 describe('qa-report-type.yml', () => {
   const script = stepScript('qa-report-type.yml', 'Set the type, or log and close');
   const env = (answer, more = {}) => ({ REPO: '1111philo/plato', NUMBER: '702', GH_TOKEN: 'x', ISSUE_BODY: body(answer), ...more });
@@ -73,7 +76,10 @@ describe('qa-report-type.yml', () => {
   it('sets Bug and is quiet when GitHub applies it', () => {
     const r = run(script, env(BUG, { FAKE_PATCH: 'Bug' }));
     assert.equal(r.status, 0);
-    assert.deepEqual(r.calls, ["gh api repos/1111philo/plato/issues/702 --method PATCH -f type=Bug --jq .type.name // \"\""]);
+    assert.deepEqual(r.calls, [
+      "gh api repos/1111philo/plato/issues/702 --method PATCH -f type=Bug --jq .type.name // \"\"",
+      `gh issue comment 702 --repo 1111philo/plato --body Found something else in the same session? ${ANOTHER}`,
+    ]);
     assert.ok(!/::(warning|notice)/.test(r.out), r.out);
   });
 
@@ -94,7 +100,7 @@ describe('qa-report-type.yml', () => {
     const r = run(script, env(LOG));
     assert.equal(r.status, 0);
     assert.deepEqual(r.calls, [
-      'gh issue comment 702 --repo 1111philo/plato --body Logged, thanks.',
+      `gh issue comment 702 --repo 1111philo/plato --body Logged, thanks. ${ANOTHER}`,
       'gh issue close 702 --repo 1111philo/plato --reason completed',
     ]);
   });
@@ -115,8 +121,9 @@ describe('qa-report-type.yml', () => {
     const pasted = body(BUG, `\n\n### What happened?\n\nnotes:\n\n### What is this?\n\n${LOG}`);
     const r = run(script, { ...env(BUG, { FAKE_PATCH: 'Bug' }), ISSUE_BODY: pasted });
     assert.equal(r.status, 0);
-    assert.equal(r.calls.length, 1);
+    assert.equal(r.calls.length, 2);
     assert.match(r.calls[0], /type=Bug/);
+    assert.doesNotMatch(r.calls.join('\n'), /issue close/);
   });
 
   it('does nothing without a recognized answer', () => {

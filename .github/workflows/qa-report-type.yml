@@ -6,6 +6,9 @@ name: qa-report-type
 #   An idea (a feature request)   -> issue type Feature
 #   Logging a test session        -> "Logged, thanks." comment, closed as
 #                                    completed; still searchable under label:qa
+# Each comment carries a "File another from this session" link
+# (.github/scripts/qa-another-link.mjs) prefilled with the session's context,
+# so one finding per report doesn't mean typing it all again.
 # Issue types are an organization feature: if setting one fails, or GitHub
 # answers without applying it, the report stays open and the run says so. A
 # session log closes even if its comment fails. The answer is read by
@@ -40,6 +43,10 @@ jobs:
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           kind=$(node .github/scripts/qa-report-type.mjs)
+          # One finding per report: a link that starts the next one with this
+          # session's context filled in (lesson, which plato, where, use case,
+          # device, browser).
+          another="[File another from this session]($(node .github/scripts/qa-another-link.mjs)): the lesson, which **plato** and your setup are filled in."
           case "$kind" in
             bug|idea)
               type=Bug; [ "$kind" = idea ] && type=Feature
@@ -50,10 +57,12 @@ jobs:
               else
                 echo "::notice::Couldn't set the $type issue type; the report stays open untyped."
               fi
+              gh issue comment "$NUMBER" --repo "$REPO" --body "Found something else in the same session? $another" \
+                || echo "::notice::Couldn't post the File another link."
               ;;
             log)
               # Closing is what matters: a failed comment doesn't stop it.
-              gh issue comment "$NUMBER" --repo "$REPO" --body "Logged, thanks." \
+              gh issue comment "$NUMBER" --repo "$REPO" --body "Logged, thanks. $another" \
                 || echo "::warning::Couldn't post the \"Logged, thanks.\" comment; closing the report anyway."
               gh issue close "$NUMBER" --repo "$REPO" --reason completed
               ;;

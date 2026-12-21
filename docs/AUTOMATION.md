@@ -162,6 +162,11 @@ is closed even if its comment fails; if closing fails, the run fails. Issue
 intake skips a session log when it opens (there's nothing to triage); a reopened
 one goes through intake like any issue. No AI.
 
+One finding per report, so each comment also carries a **File another from this
+session** link (`.github/scripts/qa-another-link.mjs`): the QA form, prefilled
+by field id with this report's lesson, which **plato**, where, use case, device
+and browser. What happened, traces and screenshots are never carried over.
+
 When an issue gets the `qa` label, `qa-issue-slack.yml` posts every report,
 session logs included, to #ai-leaders-qatesting through the
 `SLACK_QA_WEBHOOK_URL` secret (a Slack incoming webhook): what it is (🐞 Bug, 💡
