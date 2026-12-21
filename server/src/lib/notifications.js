@@ -95,19 +95,19 @@ export const TEMPLATES = Object.freeze({
   },
   invite: {
     label: 'Invitation',
-    description: 'Always sent when someone is invited: from Users → Invite, a bulk invite, a resend, or the wait list. The link creates their account and expires in 7 days.',
+    description: 'Always sent when someone is invited: from Users → Invite, a bulk invite, a resend, or the wait list. The link creates their account and expires in 60 days.',
     variables: ['firstName', 'classroomName', 'inviterName', 'link'],
     linkLabel: 'Create your account',
     subject: 'Welcome to {{classroomName}} — Your AI-Powered Learning Journey',
-    body: "Hi {{firstName}},\n\n{{inviterName}} has invited you to join {{classroomName}}, an AI-powered microlearning platform where you'll work through focused lessons in conversation with an AI coach.\n\nWhat to expect:\n- Chat with an AI coach who guides you through each lesson\n- Upload screenshots and create artifacts as you learn\n- Work through courses organized into focused lessons, each designed for ~20 minutes\n\nReady to get started? Create your account and begin your first lesson.\n\n{{link}}\n\nThis invite expires in 7 days. If you didn't expect this, you can ignore it.",
+    body: "Hi {{firstName}},\n\n{{inviterName}} has invited you to join {{classroomName}}, an AI-powered microlearning platform where you'll work through focused lessons in conversation with an AI coach.\n\nWhat to expect:\n- Chat with an AI coach who guides you through each lesson\n- Upload screenshots and create artifacts as you learn\n- Work through courses organized into focused lessons, each designed for ~20 minutes\n\nReady to get started? Create your account and begin your first lesson.\n\n{{link}}\n\nThis invite expires in 60 days. If you didn't expect this, you can ignore it.",
   },
   'account-invite': {
     label: 'Invitation (existing account)',
-    description: 'Always sent when someone who already has an account is invited from the wait list. The link opens the classroom, where they accept; it expires in 7 days.',
+    description: 'Always sent when someone who already has an account is invited from the wait list. The link opens the classroom, where they accept; it expires in 60 days.',
     variables: ['firstName', 'classroomName', 'inviterName', 'link'],
     linkLabel: 'Sign in to accept',
     subject: "You're invited to {{classroomName}}",
-    body: "Hi {{firstName}},\n\n{{inviterName}} has invited you to join {{classroomName}} with the details you gave when you joined the wait list.\n\nYou already have an account. Sign in to see the invite and accept it.\n\n{{link}}\n\nThis invite expires in 7 days. If you didn't expect this, you can ignore it.",
+    body: "Hi {{firstName}},\n\n{{inviterName}} has invited you to join {{classroomName}} with the details you gave when you joined the wait list.\n\nYou already have an account. Sign in to see the invite and accept it.\n\n{{link}}\n\nThis invite expires in 60 days. If you didn't expect this, you can ignore it.",
   },
   'inactivity-nudge': {
     label: 'Inactivity reminder',

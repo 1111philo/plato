@@ -24,6 +24,7 @@
 import defaultDb from './db.js';
 import { LLM } from './ai-provider.js';
 import { MAX_EXCHANGES } from './lesson-limits.js';
+import { healthStatus, LABEL } from './agent-health-status.js';
 
 export const STATS_USER = '_stats';
 export const DAY_PREFIX = 'health:';
@@ -181,10 +182,42 @@ const DEFINITIONS = {
   replyTime: 'How long a coach reply took on the server, from the request to the last word, as the bucket it fell in.',
 };
 
+/**
+ * Where coach health is reported to engineers: the GitHub repo whose open
+ * `agent-health` issue the Admin Home card links to (AGENT_HEALTH_REPO,
+ * default plato's own; `off` for none).
+ */
+export const HEALTH_REPO_DEFAULT = '1111philo/plato';
+export function healthRepo() {
+  const r = process.env.AGENT_HEALTH_REPO ?? HEALTH_REPO_DEFAULT;
+  return r !== 'off' && /^[\w.-]+\/[\w.-]+$/.test(r) ? r : null;
+}
+
+/**
+ * Are engineers already tracking it? The repo's open `agent-health` issue,
+ * read from GitHub's public API (no token). `known: false` when it couldn't
+ * be checked; the card then offers the report and the issue list both.
+ */
+export async function trackingIssue({ repo = healthRepo(), fetchImpl = globalThis.fetch, enabled = countersEnabled() } = {}) {
+  if (!repo || !enabled) return { repo, known: false, issue: null };
+  try {
+    const res = await fetchImpl(`https://api.github.com/repos/${repo}/issues?labels=${LABEL}&state=open&per_page=5`, {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'plato-agent-health' },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return { repo, known: false, issue: null };
+    const list = await res.json();
+    const open = Array.isArray(list) ? list.find((i) => !i.pull_request) : null;
+    return { repo, known: Array.isArray(list), issue: open ? { number: open.number, url: open.html_url } : null };
+  } catch {
+    return { repo, known: false, issue: null };
+  }
+}
+
 let cached = null;
 
 /** The published report. Cached CACHE_MS per container. */
-export async function agentHealthReport({ db = defaultDb, now = Date.now(), version = null, fresh = false } = {}) {
+export async function agentHealthReport({ db = defaultDb, now = Date.now(), version = null, fresh = false, fetchImpl } = {}) {
   if (!fresh && cached && now - cached.at < CACHE_MS) return cached.report;
   const from = dayOf(now - (WINDOWS['30d'] - 1) * 86400000);
   const records = await db.getCounters(STATS_USER, DAY_PREFIX);
@@ -197,6 +230,10 @@ export async function agentHealthReport({ db = defaultDb, now = Date.now(), vers
     windows[name] = summarize(days.filter((d) => d.day >= since));
   }
   const report = { generatedAt: new Date(now).toISOString(), model: LLM, version, windows, signals: COACH_SIGNALS, definitions: DEFINITIONS };
+  // One verdict for the Admin Home card and the weekly issue; GitHub is only
+  // asked when something is past its limit.
+  report.status = healthStatus(report);
+  if (report.status.state === 'attention') report.status.tracking = await trackingIssue(fetchImpl ? { fetchImpl } : {});
   cached = { at: now, report };
   return report;
 }

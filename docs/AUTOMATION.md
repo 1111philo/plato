@@ -100,7 +100,7 @@ and how to add a detector.
 Runs weekly (Mondays 14:17 UTC) and on demand. `scripts/agent-health.js` reads
 the **public** `GET /v1/health/agents` (rates over the last 7 and 30 days, no
 counts; see [Agent health](OBSERVABILITY.md#agent-health-tier-b-rates)),
-compares the 7-day rates with `scripts/agent-health-thresholds.json`, and keeps
+compares the 7-day rates with `server/src/lib/agent-health-thresholds.json`, and keeps
 **one** open issue labelled `agent-health`: opened when a rate is past its
 threshold, its body updated (plus a comment) while one stays past, closed with
 a comment when every rate is back within. Each issue says what is measured,

@@ -87,8 +87,13 @@ describe('agent-health report', () => {
     ];
     let reads = 0;
     const fake = { getCounters: async (user, prefix) => { reads++; assert.equal(user, STATS_USER); assert.equal(prefix, DAY_PREFIX); return records; } };
-    const r = await agentHealthReport({ db: fake, now: NOW, version: 'Beta-RC-1' });
+    const fetchImpl = async () => ({ ok: true, json: async () => [] });
+    const r = await agentHealthReport({ db: fake, now: NOW, version: 'Beta-RC-1', fetchImpl });
     assert.equal(r.windows['7d'].coach.per100Turns.coach_tags_recovered, 10);
+    // The one verdict the Admin Home card shows: tag repair (10) is past its limit (5).
+    assert.equal(r.status.state, 'attention');
+    assert.ok(r.status.past.some((p) => p.key === 'coach_tags_recovered'));
+    assert.ok(r.status.issue.title && r.status.tracking);
     assert.equal(r.windows['30d'].coach.per100Turns.coach_tags_recovered, 5);
     assert.equal(r.version, 'Beta-RC-1');
     assert.ok(r.model && r.definitions.coach && r.signals.coach_tags_recovered);

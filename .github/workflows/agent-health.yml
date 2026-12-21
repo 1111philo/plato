@@ -2,7 +2,7 @@ name: agent-health
 
 # The weekly agent-health check. Reads the public GET /v1/health/agents
 # (rates, no counts; server/src/lib/agent-health.js), compares the 7-day
-# rates with scripts/agent-health-thresholds.json, and keeps one open issue
+# rates with server/src/lib/agent-health-thresholds.json, and keeps one open issue
 # labelled `agent-health`: opened when a rate is past its threshold, updated
 # while it stays past, closed when every rate is back within.
 #

@@ -1,5 +1,5 @@
 {
-  "_about": "Thresholds for scripts/agent-health.js (the weekly agent-health check). A 7-day rate past its threshold opens or updates the agent-health issue. Set 2026-12-10 from the agent evaluations on Claude Haiku 5.5 (whole lessons and coach moments, server/scripts/evals) and 14 days of playground logs, with headroom: they flag a clear change, not noise. Raising one is a decision to record in the PR that does it, with the numbers behind it.",
+  "_about": "Thresholds for coach health (server/src/lib/agent-health-status.js): the Admin Home card and the weekly agent-health issue both judge the 7-day rates against these. Set 2026-12-10 from the agent evaluations on Claude Haiku 5.5 (whole lessons and coach moments, server/scripts/evals) and 14 days of playground logs, with headroom: they flag a clear change, not noise. Raising one is a decision to record in the PR that does it, with the numbers behind it.",
   "coach": {
     "coach_tags_recovered": { "max": 5, "why": "Evaluations: tag repair on about 1 in 100 whole-lesson turns, about 5 in 100 coach moments." },
     "coach_tags_unrecovered": { "max": 0.5, "why": "Evaluations: never. A reply plato couldn't score." },
