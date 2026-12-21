@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { ai, reset, signIn, settle } from './helpers/fake-plato.js';
 
 const { clearCache } = await import('../js/storage.js');
-const { authoringTurn, authoringExtract, authoringTail, kbProblem, AUTHORING_TAIL, EXTRACT_ATTEMPTS, withoutInventedDirective, recoverReadiness } = await import('../src/lib/authoringEngine.js');
+const { authoringTurn, authoringExtract, authoringTail, kbProblem, AUTHORING_TAIL, EXTRACT_ATTEMPTS, withoutInventedDirective, recoverReadiness, resumableKBConversation } = await import('../src/lib/authoringEngine.js');
 
 const CONVERSATION = 'User: I want to create a new lesson.\n\nAgent: What should learners be able to do?\n\nUser: Write a clear bug report.';
 const fresh = () => { reset(); clearCache(); signIn(); ai.length = 0; };
@@ -81,5 +81,24 @@ describe('authoring chats', () => {
     await assert.rejects(authoringExtract({ what: 'knowledgeBase', conversationText: CONVERSATION, save: async () => { throw new Error('Server said no'); } }), /Server said no/);
     const preview = await authoringExtract({ what: 'lesson', conversationText: CONVERSATION });
     assert.ok(preview.markdown.length > 0);
+  });
+});
+
+describe('resumableKBConversation (#697: only the last of several saved edits was kept)', () => {
+  const content = '# Program\n\n- Coupon: SAVE10';
+  const draft = [{ role: 'user', content: `I want to edit my existing knowledge base. Here is the current content:\n\n${content}\n\nWhat would you like to know?` }, { role: 'assistant', content: 'What should change?' }];
+  it('picks up a draft of the knowledge base as it is now', () => {
+    assert.equal(resumableKBConversation(draft, content), true);
+  });
+  it('starts fresh when a later save changed the content the conversation began from', () => {
+    assert.equal(resumableKBConversation(draft, `${content}\n- New team member: Ana`), false);
+  });
+  it('starts fresh after the conversation that created it, and with nothing saved', () => {
+    assert.equal(resumableKBConversation([{ role: 'user', content: 'I want to create a knowledge base for my program.' }], content), false);
+    assert.equal(resumableKBConversation(null, content), false);
+    assert.equal(resumableKBConversation([], ''), false);
+  });
+  it('picks up an unfinished first draft while there is no content yet', () => {
+    assert.equal(resumableKBConversation([{ role: 'user', content: 'I want to create a knowledge base for my program.' }], ''), true);
   });
 });
