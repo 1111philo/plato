@@ -14,7 +14,7 @@ globalThis.fetch = async () => ({ ok: false, status: 404 });
 const {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   parseVerdict, allObjectivesMet, heldCompletionAddendum, normalizeForMatch, HELD_PROGRESS,
-  claimsCompletion, draftsForLearner, onlyAgrees, confirmingCounts, ONLY_AGREES, ONLY_URL, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, isCopyReply, forCoach, COPY_NOTE, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, PAGE_CHARS, exemplarAsksForImage, IMAGE_HELD_REPLY, OWN_SHARE, appearsIn,
+  claimsCompletion, draftsForLearner, onlyAgrees, invitedText, confirmingCounts, ONLY_AGREES, ONLY_URL, withoutUnbackedClaims, repeatsCoach, copyReply, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, isCopyReply, forCoach, COPY_NOTE, EXAMPLE_WORDS, withoutVoiceSamples, COPIED_LINE, heldReply, heldPosition, objectiveForLearner, COACH_WROTE, closeSpelling, PAGE_CHARS, exemplarAsksForImage, IMAGE_HELD_REPLY, OWN_SHARE, appearsIn,
 } = await import('../src/lib/assessment.js');
 const { applyCoachResponseToKB, checkGrading, nextGradingFailures } = await import('../src/lib/lessonEngine.js');
 const { mergeObjectivesMet } = await import('../src/lib/lessonWork.js');
@@ -948,6 +948,40 @@ describe('plato’s copy replies, as the coach sees them (Blake’s trace, AI Le
     const out = forCoach(tail);
     assert.equal(out[1].content, COPY_NOTE);
     assert.deepEqual([out[0], out[2]], [tail[0], tail[2]]);
+  });
+});
+
+describe('what the coach asked the learner to use isn’t copying (#696)', () => {
+  it('picking one of the options the coach offered', () => {
+    const coach = ['A long word can be split. Do you think the AI keeps it whole, or splits it into smaller pieces? Tell me your guess.'];
+    assert.equal(repeatsCoach('splits it into smaller pieces', coach), false);
+    assert.equal(repeatsCoach('Ai will build it one token at a time', ['Your answer has many pieces of text, so how do you think the AI builds it, one token at a time or all at once?']), false);
+  });
+  it('finishing the sentence the coach left a blank in', () => {
+    assert.equal(repeatsCoach('Each time the pattern repeats, the links between the parts become stronger',
+      ['Finish this sentence in your own words: "Each time the pattern repeats, the links between the parts become ___."']), false);
+    assert.equal(repeatsCoach('Quality Score fell from 4 to 2 on day 3.',
+      ['Rewrite both bullets with those numbers, using this pattern: **"Quality Score fell from ___ to ___ on day ___."** Which bullet will you rewrite first?']), false);
+    assert.equal(repeatsCoach('attention keeps the story on topic because it keeps adding weight to earlier words',
+      ['Finish this sentence in your own words: **attention keeps the story on topic because it...**']), false);
+  });
+  it('a hint the coach gave as an answer is still the coach’s wording', () => {
+    const coach = ['Here’s the idea: the AI picks each next token by how often it followed the earlier tokens in its training text. In your own words, why does it pick “recipe”?'];
+    assert.equal(repeatsCoach('the AI picks each next token by how often it followed the earlier tokens in its training text', coach), true);
+  });
+  it('right after “that’s my wording”, a reworded answer gets the coach, a verbatim paste gets it again', () => {
+    const hint = 'Hint: it picks based on what’s most likely to follow, like predicting the next word in a song lyric. What do you think?';
+    const coach = [hint, copyReply('repeated')];
+    assert.equal(isCopyReply(copyReply('repeated')) && isCopyReply(copyReply('agreed', 'Spanish')), true);
+    assert.equal(isCopyReply('That’s a good start.'), false);
+    assert.equal(repeatsCoach('I think it guesses what’s most likely to follow, like predicting the next word of a song', coach), false);
+    assert.equal(repeatsCoach('it picks based on what’s most likely to follow, like predicting the next word in a song lyric', coach), true);
+  });
+  it('invitedText keeps only the questions and the blanks', () => {
+    const t = invitedText('Good work on the list. Which bullet will you rewrite first? Use **"Fell from ___ to ___."**');
+    assert.match(t, /Which bullet/);
+    assert.match(t, /Fell from/);
+    assert.doesNotMatch(t, /Good work/);
   });
 });
 
