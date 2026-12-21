@@ -4,12 +4,14 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { requiredFields, loadForms, sections, checkBody } from '../../../.github/scripts/check-issue-template.mjs';
 import { buildIssueBody, assess } from '../../src/lib/agent-health-status.js';
 
 const forms = loadForms();
 const bug = forms.find((f) => f.name === 'Bug report');
 const feature = forms.find((f) => f.name === 'Feature request');
+const qa = forms.find((f) => f.name === 'QA report');
 const body = (labels, answer = 'Something') => labels.map((l) => `### ${l}\n\n${answer}`).join('\n\n');
 
 describe('issue template check', () => {
@@ -50,6 +52,39 @@ describe('issue template check', () => {
     const yaml = 'name: "Demo"\nbody:\n  - type: textarea\n    attributes:\n      label: First\n    validations:\n      required: true\n  - type: input\n    attributes:\n      label: Second\n  - type: dropdown\n    attributes:\n      label: \'Third\'\n    validations:\n      required: true\n';
     assert.deepEqual(requiredFields(yaml), { name: 'Demo', fields: ['First', 'Third'] });
     assert.deepEqual(Object.keys(sections('intro\n### A\nx\n### B\n')), ['A', 'B']);
+  });
+
+  it('the QA report form loads, leaves the issue type to its first answer and adds the qa label', () => {
+    assert.ok(qa, 'QA form loads');
+    assert.deepEqual(checkBody(body(qa.fields), [qa]), { ok: true, form: 'QA report' });
+    const yaml = readFileSync(new URL('../../../.github/ISSUE_TEMPLATE/qa_report.yml', import.meta.url), 'utf8');
+    assert.ok(!/^type:/m.test(yaml), 'no fixed issue type: qa-report-type.yml sets it from the first answer');
+    assert.ok(!/^title:/m.test(yaml), 'no [QA] title prefix: the qa label already marks it');
+    assert.match(yaml, /^labels:\n\s+- qa$/m, 'the qa label drives the Slack post and the type workflow');
+  });
+
+  it("the QA report form follows Blake's review: one question decides bug, idea or session log", () => {
+    const yaml = readFileSync(new URL('../../../.github/ISSUE_TEMPLATE/qa_report.yml', import.meta.url), 'utf8');
+    assert.deepEqual(qa.fields, ['What is this?', 'Which plato?', 'Where in plato?', 'What happened?']);
+    assert.match(yaml, /label: What is this\?\n\s+options:\n\s+- Something's broken \(a bug\)\n\s+- An idea \(a feature request\)\n\s+- Logging a test session \(nothing to fix\)\n/);
+    assert.match(yaml, /\*\*Found two things\? File two reports\.\*\*/, 'one finding per report');
+    assert.match(yaml, /description: What you did and saw \(for a session log, how it went\)\./);
+    assert.match(yaml, /description: For a bug; skip for an idea or a log\./);
+    assert.match(yaml, /description: For a bug or an idea\. If a lesson's text, .+ Skip for a log\./, 'lesson content covers all three answers');
+    assert.ok(!qa.fields.includes('What did you expect to happen?'), 'expected is skippable, so optional');
+    for (const gone of ['Bug to report', 'Feature request', 'Steps to reproduce']) {
+      assert.ok(!yaml.includes(`label: ${gone}`), `${gone} is not on the form`);
+    }
+  });
+
+  it('the QA report form asks what it is first, then runs from most to least important', () => {
+    const yaml = readFileSync(new URL('../../../.github/ISSUE_TEMPLATE/qa_report.yml', import.meta.url), 'utf8');
+    const order = [...yaml.matchAll(/^\s+label: (.+)$/gm)].map((m) => m[1].trim());
+    assert.deepEqual(order, [
+      'What is this?', 'Which lesson?', 'Which plato?', 'Where in plato?', 'Use case', 'What happened?', 'What did you expect to happen?',
+      'Data Trace (optional, most helpful for problems in a lesson)', 'Could updating lesson content fix this?', 'Screenshots',
+      'Page address', 'Device', 'Browser and version', 'Anything else?',
+    ]);
   });
 
   it('a Coach health report from Admin Home’s button passes; the old blank-issue body didn’t (#696)', () => {

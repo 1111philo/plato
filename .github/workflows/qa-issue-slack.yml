@@ -1,0 +1,47 @@
+name: qa-issue-slack
+
+# Posts each QA report (an issue with the `qa` label, which the QA report form
+# adds) to #ai-leaders-qatesting through a Slack incoming webhook.
+#
+# Runs on `labeled`, not `opened`: GitHub sends a `labeled` event for a label a
+# form adds at creation too, so one trigger covers new QA reports and issues a
+# maintainer tags `qa` later, without posting twice.
+#
+# Secret: SLACK_QA_WEBHOOK_URL (Slack app → Incoming Webhooks → the channel).
+# Without it the job notes that and exits cleanly. The message is built by
+# .github/scripts/qa-slack-message.mjs; the issue text reaches it only through
+# environment variables and is escaped for Slack there.
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: github.event.label.name == 'qa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Post to Slack
+        env:
+          WEBHOOK: ${{ secrets.SLACK_QA_WEBHOOK_URL }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "::notice::SLACK_QA_WEBHOOK_URL isn't set; skipping the Slack post."
+            exit 0
+          fi
+          node .github/scripts/qa-slack-message.mjs > payload.json
+          curl -fsS -X POST -H 'Content-Type: application/json' --data @payload.json "$WEBHOOK"
