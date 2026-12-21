@@ -25,20 +25,36 @@ concurrency:
 
 jobs:
   check:
-    # Maintainers (and bots) may open issues without a form.
+    # Bots may open issues without a form; so may anyone on the team (next step).
     if: |
       !contains(github.event.issue.user.login, '[bot]') &&
-      github.event.issue.user.type != 'Bot' &&
-      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+      github.event.issue.user.type != 'Bot'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Anyone with triage or more on the repo is on the team and may skip the
+      # forms. Looked up, not read from `author_association`, which says
+      # CONTRIBUTOR for a member whose org membership is private (every
+      # 1111philo member, as of 2026-12-21). A failed lookup counts as outside.
+      - name: Is the author on the team?
+        id: team
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          role=$(gh api "repos/$REPO/collaborators/$AUTHOR/permission" --jq .role_name 2>/dev/null) || role=none
+          echo "$AUTHOR: ${role:-none}"
+          case "$role" in admin|maintain|write|triage) echo "team=true" >> "$GITHUB_OUTPUT" ;; *) echo "team=false" >> "$GITHUB_OUTPUT" ;; esac
+
       - uses: actions/checkout@v4
+        if: steps.team.outputs.team == 'false'
         with:
           sparse-checkout: .github
           persist-credentials: false
 
       - name: Compare the issue with the forms
+        if: steps.team.outputs.team == 'false'
         id: check
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
@@ -81,7 +97,7 @@ jobs:
           gh issue comment "$NUMBER" --repo "$REPO" --body-file note.md
 
       - name: Remove the label once the issue follows a form
-        if: steps.check.outputs.ok == 'true' && contains(github.event.issue.labels.*.name, 'needs-template')
+        if: (steps.check.outputs.ok == 'true' || steps.team.outputs.team == 'true') && contains(github.event.issue.labels.*.name, 'needs-template')
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh issue edit "${{ github.event.issue.number }}" --repo "${{ github.repository }}" --remove-label needs-template
