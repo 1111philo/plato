@@ -143,6 +143,12 @@ language directive). What follows is only what the code can't tell you.
   and an unbounded KB overflowed the context window and silently truncated
   against the extractor's own `maxTokens`. The editors window live turns to the
   last 15, like the lesson creator.
+- **Each knowledge base edit starts from the saved content** (#697). Saving
+  clears the editing conversation, and a saved conversation is picked up again
+  only if it opened with today's content (`resumableKBConversation`). Before,
+  the next edit resumed the old conversation, whose opening message held the
+  older text, so the editor and extractor worked from it and each save kept
+  only its own change (three edits in a row: only the last survived).
 - **Profile agents revise only the soft fields** (name, goal, strengths,
   weaknesses, preferences, summary). `masteredLessons`/`activeLessons` are
   stripped from their input and not requested back: they grow without bound,

@@ -113,3 +113,18 @@ export async function authoringExtract({ what, conversationText, existingKB, che
   await save(markdown);
   return { markdown, problem: null };
 }
+
+/**
+ * Whether a saved knowledge-base conversation can be picked up again: only a
+ * draft of the knowledge base as it is now. An edit conversation opens with
+ * the content it started from, so one that doesn't hold today's content is
+ * from before a later save; resumed, it showed the editor and the extractor
+ * that older text, and each save kept only its own change (#697). A
+ * conversation that created the knowledge base is finished once there is
+ * content. Pure.
+ */
+export function resumableKBConversation(conversation, content) {
+  if (!Array.isArray(conversation) || !conversation.length) return false;
+  if (!content) return true;
+  return String(conversation[0]?.content || '').includes(content);
+}

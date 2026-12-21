@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 import { renderMd } from '../../lib/helpers.js';
 import { buildConversationText } from '../../lib/lessonCreationEngine.js';
-import { authoringExtract, kbProblem } from '../../lib/authoringEngine.js';
+import { authoringExtract, kbProblem, resumableKBConversation } from '../../lib/authoringEngine.js';
 import { useAuthoringChat } from '../../hooks/useAuthoringChat.js';
 import { MSG_TYPES } from '../../lib/constants.js';
 
@@ -208,10 +208,14 @@ export default function AdminCustomizer() {
               initialContent={kbContent}
               initialConversation={kbConversation}
               initialReadiness={kbReadiness}
-              onSave={async (content, conversation, readiness) => {
-                await adminApi('PUT', '/v1/admin/knowledge-base', { content, conversation, readiness });
+              onSave={async (content) => {
+                // Saved: the conversation is done. The next edit starts fresh
+                // from this content, so nothing it changed is lost (#697).
+                await adminApi('PUT', '/v1/admin/knowledge-base', { content, conversation: null, readiness: null });
                 const fresh = await adminApi('GET', '/v1/admin/knowledge-base');
                 setKbContent(content);
+                setKbConversation(null);
+                setKbReadiness(null);
                 setKbEditing(false);
                 setKbUpdatedAt(fresh.updatedAt);
                 setKbUpdatedByName(fresh.updatedByName);
@@ -277,8 +281,11 @@ function KBViewer({ content, updatedAt, updatedByName, onEdit }) {
 
 // -- KB Editor (conversational AI editor) -------------------------------------
 
-function KBEditor({ initialContent, onSave, onCancel, initialConversation, initialReadiness }) {
+function KBEditor({ initialContent, onSave, onCancel, initialConversation: savedConversation, initialReadiness: savedReadiness }) {
   const isEditing = !!initialContent;
+  const resume = resumableKBConversation(savedConversation, initialContent);
+  const initialConversation = resume ? savedConversation : null;
+  const initialReadiness = resume ? savedReadiness : null;
   const {
     chatMessages, setChatMessages, readiness, busy, setBusy, error, setError,
     streamingText, srAnnouncement, start, handleSend,
