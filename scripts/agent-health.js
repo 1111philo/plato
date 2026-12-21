@@ -13,7 +13,7 @@
  *
  * Every issue says what is measured, over what window, how the threshold
  * was set, and that the fix may be the metric or the evaluations rather
- * than plato. It isn't labelled `ready-for-pilot`: a person decides first.
+ * than plato. It isn't labelled `ready-for-review` by the script: a person decides.
  *
  * No AWS credentials and no sign-in: the endpoint is public.
  *

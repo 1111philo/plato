@@ -7,7 +7,7 @@ name: agent-health
 # while it stays past, closed when every rate is back within.
 #
 # Each issue warns that the fix may be the metric, the threshold or the
-# evaluations rather than plato, and isn't labelled ready-for-pilot: a person
+# evaluations rather than plato, and isn't labelled ready-for-review: a person
 # decides first. No AWS credentials and no sign-in: the endpoint is public.
 on:
   schedule:

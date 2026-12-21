@@ -30,6 +30,13 @@ regions on the role's account. No `ANTHROPIC_API_KEY` or
 
 ## plato-pilot (`pilot.yml`)
 
+> **Off since 2026-12-21.** `plato-pilot` and `plato-pilot-revise` are disabled
+> in the repo's Actions settings (Blake: people decide how to triage, nothing
+> writes code from an issue automatically). Issue intake labels clear issues
+> `ready-for-review` instead of `ready-for-pilot`, so even re-enabled, the pilot
+> would find nothing to pick up until its picking order is pointed at a label
+> again. The description below is how it worked when it was on.
+
 Runs weekday mornings (ET). A once-weekday fix-proposer — **not** a monitor (the
 monitor is log-watch, below). Per run, it reads `/tmp/pilot-report.md` (KPIs,
 error codes, open pilot PRs as a **blocklist of issues with an open PR**, pilot
@@ -87,7 +94,7 @@ Runs every 2 hours — **plato**'s **data-loss alarm**, separate from the pilot.
 `scripts/log-watch.js` logs into the admin API, reads
 `GET /v1/admin/logs?view=groups`, and if any `unhandled_error` group's sample is
 a `PUT`/`POST` to `/v1/sync` (a learner-data write failing server-side) it opens
-a GitHub issue labelled `data-loss` + `ready-for-pilot`. Idempotent: while a
+a GitHub issue labelled `data-loss` + `ready-for-review`. Idempotent: while a
 `data-loss` issue is open it suppresses duplicates — close the issue once the
 failure is fixed. No AWS credentials (the endpoint proxies CloudWatch); uses the
 same `PLATO_API_URL` / `PLATO_ADMIN_EMAIL` / `PLATO_ADMIN_PASSWORD` secrets as
@@ -106,7 +113,7 @@ threshold, its body updated (plus a comment) while one stays past, closed with
 a comment when every rate is back within. Each issue says what is measured,
 over what window, from which model and release, and why each threshold is
 what it is, and warns that the fix may be the **metric, the threshold or the
-evaluations** rather than **plato**. It is not labelled `ready-for-pilot`: a
+evaluations** rather than **plato**. It is not labelled `ready-for-review` by the script: a
 person decides first. No AWS credentials and no sign-in; it uses the
 `PLATO_API_URL` secret. `DRY_RUN=1 PLATO_API_URL=… node scripts/agent-health.js`
 prints the issue without touching GitHub.
@@ -139,11 +146,16 @@ label doesn't change what the intake agent does.
 ## Issue intake (`issue-intake.yml` + `issue-intake-sweep.yml`)
 
 `issue-intake.yml` runs on every newly opened issue and classifies it as either
-`ready-for-pilot` or `needs-info`. To qualify as `ready-for-pilot`, the issue
+`ready-for-review` or `needs-info` (or `needs-decomposition`, or closes spam).
+`ready-for-review` only says the issue is clear enough to act on: **a person on
+the team decides what happens next**, and nothing picks it up automatically.
+(Before 2026-12-21 the label was `ready-for-pilot` and fed plato-pilot.) To
+qualify, the issue
 must name something concrete: an exact string/copy change, a specific error
 message or screenshot, or a named component plus observed-vs-expected behavior.
 Vague reports go to `needs-info` with ≤3 clarifying questions — a false-positive
-`needs-info` is cheap, a false-positive `ready-for-pilot` fuels pilot loops.
+`needs-info` is cheap, a false-positive `ready-for-review` sends people work they
+can't act on.
 Non-bug issues get no label, no comment. Idempotent via the labels.
 
 **Maintainers only.** The agent only reads issues and replies whose authors
@@ -153,9 +165,9 @@ looks each author's role up (`repos/…/collaborators/<login>/permission`); for
 the sweep and rescan's bot dispatches it also looks up the issue's newest
 non-bot reply. It doesn't read the event's `author_association`: for a member
 whose org membership is private, GitHub reports `CONTRIBUTOR` there, and until
-2026-12-21 that skipped every maintainer's issue. Intake can label an issue
-`ready-for-pilot`, and pilot writes code from it, so text from outside the
-project must not be able to steer that by prompt injection. Issues from anyone
+2026-12-21 that skipped every maintainer's issue. Intake's labels and comments
+steer what the team works on, so text from outside the project must not be
+able to steer them by prompt injection. Issues from anyone
 else get no automatic triage; a maintainer can
 run the workflow by hand (`gh workflow run issue-intake.yml -f
 issue_number=<n>`) or label it themselves. The workflow's actions are pinned to

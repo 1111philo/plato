@@ -61,7 +61,7 @@ describe('agent-health check', () => {
     assert.match(body, /The metric\..*The threshold\..*The evaluations\./s);
     assert.match(body, /Fixing the metric, the threshold or the tests is a valid outcome/);
     assert.match(body, /\| The coach said the lesson was done.*\| \*\*7\*\* \|/);
-    assert.doesNotMatch(body, /ready-for-pilot/);
+    assert.doesNotMatch(body, /ready-for-(?:pilot|review)/);
   });
 
   it('a label from the report can’t break out of its table cell (backslash, pipe, newline)', () => {
