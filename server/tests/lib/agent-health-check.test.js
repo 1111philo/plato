@@ -5,7 +5,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { assess, buildIssueBody, issueTitle } from '../../../scripts/agent-health.js';
+import { assess, buildIssueBody, issueTitle, LABEL_DESCRIPTION } from '../../../scripts/agent-health.js';
 import { healthStatus } from '../../src/lib/agent-health-status.js';
 import { trackingIssue } from '../../src/lib/agent-health.js';
 import { COACH_SIGNALS } from '../../src/lib/agent-health.js';
@@ -111,5 +111,9 @@ describe('agent-health check', () => {
     await trackingIssue({ repo: null, enabled: true, fetchImpl: async () => { called = true; } });
     await trackingIssue({ repo: 'o/r', enabled: false, fetchImpl: async () => { called = true; } });
     assert.equal(called, false);
+  });
+
+  it('the label it creates fits GitHub’s 100-character description limit', () => {
+    assert.ok(LABEL_DESCRIPTION.length <= 100, `${LABEL_DESCRIPTION.length} characters`);
   });
 });
