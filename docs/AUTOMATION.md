@@ -120,8 +120,8 @@ hides the blank option in the chooser. There's no GitHub setting that enforces
 forms.
 
 `issue-template-check.yml` runs when an issue is opened, edited or reopened by
-someone who isn't a maintainer (author association other than OWNER, MEMBER or
-COLLABORATOR; bots are skipped). `.github/scripts/check-issue-template.mjs`
+someone who isn't on the team (no triage, write, maintain or admin role on the
+repo, looked up through the collaborator-permission API; bots are skipped). `.github/scripts/check-issue-template.mjs`
 compares the body with the forms: it follows one when every required field
 appears as a `### <label>` heading with an answer (not empty, not `_No response_`).
 If not, the workflow adds the `needs-template` label and posts one note naming
@@ -146,13 +146,17 @@ Vague reports go to `needs-info` with ≤3 clarifying questions — a false-posi
 `needs-info` is cheap, a false-positive `ready-for-pilot` fuels pilot loops.
 Non-bug issues get no label, no comment. Idempotent via the labels.
 
-**Maintainers only.** The agent only reads issues and replies whose authors are
-`OWNER`, `MEMBER`, or `COLLABORATOR` (the first step checks GitHub's
-`author_association`; for the sweep and rescan's bot dispatches it looks the
-issue and its newest non-bot reply up). Intake can label an issue
+**Maintainers only.** The agent only reads issues and replies whose authors
+have **write, maintain or admin** on the repo (the same bar
+claude-code-action holds the actor to; triage isn't enough). The first step
+looks each author's role up (`repos/…/collaborators/<login>/permission`); for
+the sweep and rescan's bot dispatches it also looks up the issue's newest
+non-bot reply. It doesn't read the event's `author_association`: for a member
+whose org membership is private, GitHub reports `CONTRIBUTOR` there, and until
+2026-12-21 that skipped every maintainer's issue. Intake can label an issue
 `ready-for-pilot`, and pilot writes code from it, so text from outside the
 project must not be able to steer that by prompt injection. Issues from anyone
-else (including past `CONTRIBUTOR`s) get no automatic triage; a maintainer can
+else get no automatic triage; a maintainer can
 run the workflow by hand (`gh workflow run issue-intake.yml -f
 issue_number=<n>`) or label it themselves. The workflow's actions are pinned to
 commit SHAs.
