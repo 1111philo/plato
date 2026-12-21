@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { requiredFields, loadForms, sections, checkBody } from '../../../.github/scripts/check-issue-template.mjs';
+import { buildIssueBody, assess } from '../../src/lib/agent-health-status.js';
 
 const forms = loadForms();
 const bug = forms.find((f) => f.name === 'Bug report');
@@ -84,5 +85,16 @@ describe('issue template check', () => {
       'Data Trace (optional, most helpful for problems in a lesson)', 'Could updating lesson content fix this?', 'Screenshots',
       'Page address', 'Device', 'Browser and version', 'Anything else?',
     ]);
+  });
+
+  it('a Coach health report from Admin Home’s button passes; the old blank-issue body didn’t (#696)', () => {
+    const health = forms.find((f) => f.name === 'Coach health report');
+    assert.deepEqual(health?.fields, ['What the report says', 'Which plato?']);
+    const report = { generatedAt: 'now', model: 'm', version: 'v', windows: { '7d': { coach: { per100Turns: { coach_objectives_unverified: 15.1 } } }, '30d': {} }, signals: {} };
+    const issue = buildIssueBody(report, assess(report), { short: true });
+    // What GitHub writes when the prefilled form is submitted.
+    const submitted = `### What the report says\n\n${issue}\n\n### Which plato?\n\nhttps://plato.courses\n\n### Anything you noticed?\n\n_No response_`;
+    assert.deepEqual(checkBody(submitted, forms), { ok: true, form: 'Coach health report' });
+    assert.equal(checkBody(issue, forms).ok, false, 'the blank-issue body #696 had');
   });
 });

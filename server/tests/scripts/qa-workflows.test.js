@@ -137,7 +137,8 @@ describe('qa-report-type.yml', () => {
 
 describe('issue-intake.yml trust step', () => {
   const script = stepScript('issue-intake.yml', 'Check the author is a maintainer');
-  const env = (more) => ({ EVENT: 'issues', ACTION: 'opened', ISSUE_NUMBER: '704', ISSUE_ASSOC: 'OWNER', QA_LABEL: 'true', ACTOR: 'shar', ...more });
+  const env = (more) => ({ EVENT: 'issues', ACTION: 'opened', ISSUE_NUMBER: '704', REPO: 'o/r', ISSUE_AUTHOR: 'maintainer', FAKE_PATCH: 'admin', QA_LABEL: 'true', ACTOR: 'shar', ...more });
+  // The fake gh answers the repo-permission lookup with FAKE_PATCH.
 
   it("skips a maintainer's QA session log when it opens", () => {
     const r = run(script, env({ ISSUE_BODY: body(LOG) }));
@@ -165,9 +166,11 @@ describe('issue-intake.yml trust step', () => {
     }
   });
 
-  it('outside authors are still left for a maintainer', () => {
-    const r = run(script, env({ ISSUE_BODY: body(BUG), ISSUE_ASSOC: 'NONE' }));
-    assert.equal(r.output, 'ok=false\n');
-    assert.match(r.out, /from outside the project/);
+  it('authors without write access are still left for a maintainer', () => {
+    for (const role of ['read', 'triage', '']) {
+      const r = run(script, env({ ISSUE_BODY: body(BUG), FAKE_PATCH: role }));
+      assert.equal(r.output, 'ok=false\n', role);
+      assert.match(r.out, /without write access/);
+    }
   });
 });

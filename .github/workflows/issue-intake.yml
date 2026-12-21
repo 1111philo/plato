@@ -22,7 +22,7 @@ jobs:
     #   prompt's re-run guard handles the already-labeled case.
     # - `issue_comment` on a `needs-info` issue: a reply may be the answer the
     #   intake agent asked for. Re-run so the prompt's re-run guard can decide
-    #   whether to flip to `ready-for-pilot` or leave `needs-info` in place.
+    #   whether to flip to `ready-for-review` or leave `needs-info` in place.
     #   Filtered to issues only (not PR comments) and non-bot commenters so
     #   claude[bot]'s own asking comment doesn't re-trigger the workflow.
     # - `workflow_dispatch`: always run — the operator is explicitly asking.
@@ -32,6 +32,7 @@ jobs:
        !contains(github.event.issue.user.login, '[bot]')) ||
       (github.event_name == 'issues' && github.event.action == 'opened' &&
        !contains(github.event.issue.user.login, '[bot]') &&
+       !contains(github.event.issue.labels.*.name, 'ready-for-review') &&
        !contains(github.event.issue.labels.*.name, 'ready-for-pilot') &&
        !contains(github.event.issue.labels.*.name, 'needs-info')) ||
       (github.event_name == 'issue_comment' &&
@@ -46,26 +47,39 @@ jobs:
       id-token: write
     steps:
       # Only maintainers' issues reach the AI intake agent (#451 scale review
-      # S6). Intake can label an issue `ready-for-pilot`, and plato-pilot then
-      # writes code from it, so text from anyone outside the project must not
-      # be able to steer that by prompt injection. Trusted: OWNER, MEMBER,
-      # COLLABORATOR, for the issue author and for any newer non-bot reply.
+      # S6). Intake labels issues (`ready-for-review` tells people an issue is
+      # clear enough to act on), so text from anyone outside the project must
+      # not be able to steer that by prompt injection. Trusted: people with write,
+      # maintain or admin on this repo, for the issue author and for any newer
+      # non-bot reply (the same bar claude-code-action holds the actor to).
       # A human running workflow_dispatch can triage any issue (the sweep and
       # rescan backstops dispatch as github-actions[bot] and get the same check).
+      #
+      # Looked up, not read from the event's `author_association`: for a
+      # member whose org membership is private (every 1111philo member, as of
+      # 2026-12-21), GitHub reports CONTRIBUTOR there, and the REST API does
+      # too for GITHUB_TOKEN, so every maintainer's issue was skipped.
       - name: Check the author is a maintainer
         id: trust
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
           EVENT: ${{ github.event_name }}
           ACTOR: ${{ github.actor }}
-          ISSUE_ASSOC: ${{ github.event.issue.author_association }}
-          COMMENT_ASSOC: ${{ github.event.comment.author_association }}
           ACTION: ${{ github.event.action }}
           QA_LABEL: ${{ contains(github.event.issue.labels.*.name, 'qa') }}
           ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
         run: |
-          trusted() { case "$1" in OWNER|MEMBER|COLLABORATOR) return 0 ;; *) return 1 ;; esac; }
+          # write, maintain or admin on the repo. Anything else, or a failed
+          # lookup, is untrusted.
+          writer() {
+            role=$(gh api "repos/$REPO/collaborators/$1/permission" --jq .role_name 2>/dev/null) || role=none
+            echo "$1: ${role:-none}"
+            case "$role" in admin|maintain|write) return 0 ;; *) return 1 ;; esac
+          }
           # A QA session log ("Logging a test session" as the form's first
           # answer) has nothing to triage: qa-report-type.yml closes it as it
           # opens. Skip it on `opened` only; a reopen is a person asking.
@@ -84,18 +98,18 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"
             exit 0
           elif [ "$EVENT" = issues ]; then
-            trusted "$ISSUE_ASSOC" && ok=true
+            writer "$ISSUE_AUTHOR" && ok=true
           elif [ "$EVENT" = issue_comment ]; then
-            trusted "$COMMENT_ASSOC" && trusted "$ISSUE_ASSOC" && ok=true
+            writer "$COMMENT_AUTHOR" && writer "$ISSUE_AUTHOR" && ok=true
           else
             # Bot dispatch (sweep / rescan): look the issue and its replies up.
-            ISSUE=$(gh api "repos/${{ github.repository }}/issues/$ISSUE_NUMBER" --jq .author_association)
-            LAST=$(gh api "repos/${{ github.repository }}/issues/$ISSUE_NUMBER/comments?per_page=100" \
-              --jq '[.[] | select(.user.type != "Bot")] | last | .author_association // "NONE_NEEDED"')
-            if trusted "$ISSUE" && { [ "$LAST" = NONE_NEEDED ] || trusted "$LAST"; }; then ok=true; fi
+            AUTHOR=$(gh api "repos/$REPO/issues/$ISSUE_NUMBER" --jq .user.login)
+            LAST=$(gh api "repos/$REPO/issues/$ISSUE_NUMBER/comments?per_page=100" \
+              --jq '[.[] | select(.user.type != "Bot")] | last | .user.login // ""')
+            if writer "$AUTHOR" && { [ -z "$LAST" ] || writer "$LAST"; }; then ok=true; fi
           fi
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
-          [ "$ok" = true ] || echo "::notice::Issue #$ISSUE_NUMBER is from outside the project; leaving it for a maintainer (run this workflow by hand to triage it)."
+          [ "$ok" = true ] || echo "::notice::Issue #$ISSUE_NUMBER is from someone without write access; leaving it for a maintainer (run this workflow by hand to triage it)."
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.trust.outputs.ok == 'true'
@@ -107,7 +121,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh label create ready-for-pilot --color 1F883D --description "Triaged: enough info for plato-pilot or a human to act on" 2>/dev/null || true
+          gh label create ready-for-review --color 1F883D --description "Triaged: clear enough to act on; a person decides what happens next" 2>/dev/null || true
           gh label create needs-info --color D4C5F9 --description "Intake agent asked the reporter for more details" 2>/dev/null || true
           gh label create needs-decomposition --color FBCA04 --description "Real request, but too broad to act on as one PR — break into smaller issues" 2>/dev/null || true
 
@@ -142,13 +156,13 @@ jobs:
             number — issue #${{ github.event.issue.number || inputs.issue_number }} is
             your assignment. Run the Step 1 commands below as your first action.
 
-            Your job is to prepare new issues so plato-pilot (the daily autonomous
-            engineering agent) or a human can act on them without round-tripping for
-            basic details.
+            Your job is to prepare new issues so a person on the team can decide
+            what to do with them without round-tripping for basic details. You
+            don't decide priority or assign work: `ready-for-review` only says the
+            issue is clear enough to act on.
 
-            ## Context about plato-pilot
-            plato-pilot triages open issues every weekday and may open a PR. It works
-            well when an issue has:
+            ## What makes an issue actionable
+            A person can act on an issue quickly when it has:
             - Reproduction steps (URL, what was clicked, which lesson/role)
             - Expected vs. actual behavior stated clearly
             - Any error message, screenshot, or console output if applicable
@@ -175,8 +189,8 @@ jobs:
               again (outcome C) if it's clearly still spam/off-topic on a second read.
             - `needs-info` label present, reporter has replied in comments → check the
               comments and pick one of:
-              - **Reply answers enough** → remove `needs-info`, add `ready-for-pilot`,
-                and post a short confirmation comment ("Got it — tagged ready-for-pilot.").
+              - **Reply answers enough** → remove `needs-info`, add `ready-for-review`,
+                and post a short confirmation comment ("Got it — tagged ready-for-review.").
               - **Reply doesn't fully answer, but the gap is narrow** → leave `needs-info`
                 and post **one focused follow-up comment** that names exactly what's
                 still missing. Reference what they did say so they know you read it
@@ -194,7 +208,7 @@ jobs:
               issues filed → confirm the split looks right, close this umbrella issue
               with a brief comment pointing to the new issues. If they haven't split
               yet, leave the label and don't comment again (the original ask stands).
-            - `ready-for-pilot` label present → almost always leave alone unless the
+            - `ready-for-review` label present → almost always leave alone unless the
               classification is obviously wrong.
 
             When switching labels, remove the old one first:
@@ -216,14 +230,14 @@ jobs:
 
             A "clear user-visible request" alone is NOT sufficient. "Updated
             headings needed in admin dashboard" is too vague even if a reporter
-            feels strongly — plato-pilot will loop on interpretations. When in
+            feels strongly — whoever picks it up will guess at what's meant. When in
             doubt between A and B, **prefer B**. A false-positive `needs-info`
-            is cheap (reporter clarifies); a false-positive `ready-for-pilot`
-            fuels pilot loops and wastes review cycles.
+            is cheap (reporter clarifies); a false-positive `ready-for-review`
+            sends people work they can't act on.
 
             ```
-            gh issue edit ${{ github.event.issue.number || inputs.issue_number }} --add-label ready-for-pilot
-            gh issue comment ${{ github.event.issue.number || inputs.issue_number }} --body "Thanks — this has enough detail for plato-pilot or a human to pick up. Tagged \`ready-for-pilot\`."
+            gh issue edit ${{ github.event.issue.number || inputs.issue_number }} --add-label ready-for-review
+            gh issue comment ${{ github.event.issue.number || inputs.issue_number }} --body "Thanks — this has enough detail to act on. Tagged \`ready-for-review\`: a person on the team decides what happens next."
             ```
 
             **B. Needs info** — genuine but vague report. Vague feedback ("make it
@@ -277,7 +291,7 @@ jobs:
 
             ## Do not
             - Don't close issues except in outcome C (spam / problematic / off-topic).
-            - Don't add labels other than `ready-for-pilot`, `needs-info`, or `needs-decomposition`.
+            - Don't add labels other than `ready-for-review`, `needs-info`, or `needs-decomposition`.
             - Don't engage bot-authored issues — the job's `if:` condition already
               filters these out.
             - Don't lecture or offer design opinions. This is intake, not review.

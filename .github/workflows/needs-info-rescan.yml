@@ -3,14 +3,13 @@ name: needs-info-rescan
 # Safety net for the issue-intake workflow's `issue_comment` trigger.
 #
 # The intake workflow re-runs on comments to `needs-info` issues so the
-# agent can flip the label to `ready-for-pilot` once the reporter has
+# agent can flip the label to `ready-for-review` once the reporter has
 # answered. In practice, GitHub's `issue_comment` event delivery is not
 # 100% reliable — comments occasionally don't fire the workflow. This
 # scheduled scan catches anything that fell through.
 #
-# Runs weekday mornings before plato-pilot, so any issue flipped to
-# `ready-for-pilot` here becomes an available signal for the same day's
-# pilot run.
+# Runs weekday mornings, so an issue answered overnight is flipped to
+# `ready-for-review` before the team starts its day.
 
 on:
   schedule:

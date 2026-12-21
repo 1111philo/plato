@@ -5,7 +5,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { assess, buildIssueBody, issueTitle } from '../../../scripts/agent-health.js';
+import { assess, buildIssueBody, issueTitle, LABEL_DESCRIPTION } from '../../../scripts/agent-health.js';
 import { healthStatus } from '../../src/lib/agent-health-status.js';
 import { trackingIssue } from '../../src/lib/agent-health.js';
 import { COACH_SIGNALS } from '../../src/lib/agent-health.js';
@@ -61,7 +61,7 @@ describe('agent-health check', () => {
     assert.match(body, /The metric\..*The threshold\..*The evaluations\./s);
     assert.match(body, /Fixing the metric, the threshold or the tests is a valid outcome/);
     assert.match(body, /\| The coach said the lesson was done.*\| \*\*7\*\* \|/);
-    assert.doesNotMatch(body, /ready-for-pilot/);
+    assert.doesNotMatch(body, /ready-for-(?:pilot|review)/);
   });
 
   it('a label from the report can’t break out of its table cell (backslash, pipe, newline)', () => {
@@ -111,5 +111,9 @@ describe('agent-health check', () => {
     await trackingIssue({ repo: null, enabled: true, fetchImpl: async () => { called = true; } });
     await trackingIssue({ repo: 'o/r', enabled: false, fetchImpl: async () => { called = true; } });
     assert.equal(called, false);
+  });
+
+  it('the label it creates fits GitHub’s 100-character description limit', () => {
+    assert.ok(LABEL_DESCRIPTION.length <= 100, `${LABEL_DESCRIPTION.length} characters`);
   });
 });
