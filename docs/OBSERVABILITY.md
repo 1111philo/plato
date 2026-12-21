@@ -213,9 +213,11 @@ little activity to measure), with how many measured checks are within.
   limit, the card links to the open `agent-health` issue if engineers are
   already tracking it (read from GitHub's public API, no token, only when
   something is past; `AGENT_HEALTH_REPO`, default `1111philo/plato`, `off` for
-  none). Otherwise it offers **Report to engineers**: GitHub's new-issue page,
-  prefilled with the itemized rates (`status.issue`), filed with the admin's
-  own GitHub account. **plato** holds no GitHub token.
+  none). Otherwise it offers **Report to engineers**: the repo's **Coach health
+  report** issue form (`.github/ISSUE_TEMPLATE/coach_health.yml`), prefilled
+  with the itemized rates (`status.issue`) and the install's address, filed
+  with the admin's own GitHub account. **plato** holds no GitHub token. It's a
+  form, not a blank issue, so `issue-template-check` accepts it (#696).
 - The weekly [agent-health workflow](AUTOMATION.md#agent-health-agent-healthyml)
   opens or updates that issue itself, so a rate past its limit is reported
   even if no admin looks.
