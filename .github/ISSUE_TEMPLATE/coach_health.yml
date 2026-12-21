@@ -1,0 +1,38 @@
+name: Coach health report
+description: A coach-health rate past its limit. Usually opened from Admin Home's Report to engineers button, which fills it in.
+# The Report to engineers button on Admin Home (client/src/lib/coachHealth.js)
+# opens this form with `report` and `install` prefilled from the public
+# GET /v1/health/agents. The weekly agent-health workflow opens its own issue
+# (github-actions, no form). No `type:`: a rate past its limit says the numbers
+# moved, not yet whether it's a bug, so a person decides.
+title: "Agent health: "
+labels:
+  - agent-health
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. If you came from Admin Home, the report below is already filled in: add anything you noticed, then submit. This repository is public: please don't include a learner's name, email, or conversation text.
+
+  - type: textarea
+    id: report
+    attributes:
+      label: What the report says
+      description: The rates past their limits, from Admin Home's Report to engineers button or the public report at /v1/health/agents.
+    validations:
+      required: true
+
+  - type: input
+    id: install
+    attributes:
+      label: Which plato?
+      description: The address of the install, for example https://plato.courses.
+      placeholder: https://plato.courses
+    validations:
+      required: true
+
+  - type: textarea
+    id: noticed
+    attributes:
+      label: Anything you noticed?
+      description: Optional. What learners or admins saw around the same time, a lesson that seemed affected, or a recent change.
