@@ -8,12 +8,13 @@ import { readFileSync } from 'node:fs';
 import { anotherLink, CARRY } from '../../../.github/scripts/qa-another-link.mjs';
 
 const form = readFileSync(new URL('../../../.github/ISSUE_TEMPLATE/qa_report.yml', import.meta.url), 'utf8');
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const body = (pairs) => pairs.map(([h, a]) => `### ${h}\n\n${a}`).join('\n\n');
 
 describe('QA report: File another from this session', () => {
   it('carries only fields the form has, under the headings GitHub writes for them', () => {
     for (const [id, heading] of Object.entries(CARRY)) {
-      assert.match(form, new RegExp(`id: ${id}\\n\\s+attributes:\\n\\s+label: ${heading.replace(/[?()]/g, '\\$&')}\\n`), id);
+      assert.match(form, new RegExp(`id: ${id}\\n\\s+attributes:\\n\\s+label: ${escapeRegExp(heading)}\\n`), id);
     }
   });
 
