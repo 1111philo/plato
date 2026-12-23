@@ -141,6 +141,7 @@ function timeQuantile(days, q) {
 export function summarize(days) {
   const turns = sum(days, 'turn');
   const calls = AGENTS.concat('other').reduce((t, a) => t + sum(days, `call_${agentKey(a)}`), 0);
+  const namedCalls = AGENTS.reduce((t, a) => t + sum(days, `call_${agentKey(a)}`), 0);
   const started = sum(days, 'started');
   const completed = sum(days, 'completed');
   const out = { coach: null, ai: null, lessons: null };
@@ -160,7 +161,10 @@ export function summarize(days) {
       errorsPer100Calls: per100(AGENTS.concat('other').reduce((t, a) => t + sum(days, `err_${agentKey(a)}`), 0), calls),
       byCode: Object.fromEntries(ERROR_CODES.map((c) => [c, per100(sum(days, `errcode_${c}`), calls)])),
       byAgent,
-      callsPerTurn: turns >= MIN_TURNS ? Math.round((calls * 100) / turns) / 100 : null,
+      // Named calls only: a client that names no agent (a tab loaded before
+      // the counters) never counts its coach replies as turns either, so
+      // its calls would only inflate this (#696: 2.15 with them, 1.88 without).
+      callsPerTurn: turns >= MIN_TURNS ? Math.round((namedCalls * 100) / turns) / 100 : null,
     };
   }
   if (started >= MIN_LESSONS && completed >= MIN_LESSONS) {
@@ -177,7 +181,7 @@ export function summarize(days) {
 const DEFINITIONS = {
   window: 'Each window ends now: the last 7 or 30 days, by UTC day.',
   coach: `Per 100 coach replies to a learner (not the opener, not rewrites). Shown only with at least ${MIN_TURNS} replies in the window.`,
-  ai: `Failed AI calls, per 100 calls, across every agent; by agent only with at least ${MIN_TURNS} of its calls. callsPerTurn: AI calls for each coach reply, all agents.`,
+  ai: `Failed AI calls, per 100 calls, across every agent; by agent only with at least ${MIN_TURNS} of its calls. callsPerTurn: AI calls for each coach reply, all agents; calls that name no agent (from an app loaded before these counters) are left out, since their replies aren't counted either.`,
   lessons: `Public lessons only. completionsPer100Starts compares completions and starts in the same window, so it lags for lessons still under way. Exchanges: learner messages before completion; past the limit means more than ${MAX_EXCHANGES}. Shown only with at least ${MIN_LESSONS} starts and completions.`,
   replyTime: 'How long a coach reply took on the server, from the request to the last word, as the bucket it fell in.',
 };

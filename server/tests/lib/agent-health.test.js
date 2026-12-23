@@ -73,6 +73,10 @@ describe('agent-health report', () => {
     assert.equal(s.lessons.completionsPer100Starts, 70); // 35 of 50
     assert.equal(s.lessons.medianExchanges, 6);
     assert.equal(s.lessons.pastLimitPer100Completions, 28.6); // 10 of 35 took 12
+    // Calls that name no agent come from an app that doesn't count its turns either (#696).
+    const stale = summarize([{ turn: 300, call_coach: 330, call_assessor: 30, call_other: 200 }]);
+    assert.equal(stale.ai.callsPerTurn, 1.2, 'unnamed calls left out of calls per turn');
+    assert.equal(stale.ai.errorsPer100Calls, 0, 'but still counted as calls');
     const json = JSON.stringify(s);
     assert.doesNotMatch(json, /"(turns?|calls|started|completed)":/, 'no counts');
     assert.ok(MIN_LESSONS <= 35);
