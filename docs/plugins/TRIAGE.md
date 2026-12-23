@@ -86,7 +86,7 @@ If still unsure, default to **core** and let the maintainer redirect. A misclass
 
 ## For pilot and issue-intake agents
 
-When triaging a `ready-for-pilot` issue:
+When triaging a `ready-for-review` issue:
 1. Read the issue body to understand what the user wants.
 2. Apply the decision tree above.
 3. If the issue is **plugin-appropriate**:

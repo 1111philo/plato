@@ -1,0 +1,1706 @@
+{
+ "v": 1,
+ "fingerprint": "caf9ebf698e43a9e",
+ "commit": "2e5035a1ca4a0919f0d8b3ea191e72500ff424b6",
+ "dirty": false,
+ "level": "moments",
+ "agents": [
+  "lesson-creator",
+  "lesson-extractor",
+  "knowledge-base-editor",
+  "knowledge-base-extractor"
+ ],
+ "notBuilt": [],
+ "model": "us.anthropic.claude-haiku-5-5",
+ "judge": {
+  "model": "us.anthropic.claude-sonnet-5-5",
+  "calls": 0
+ },
+ "baseline": {
+  "main": "fde8467f06cae86a8033f5ee6fcc721b7780f749",
+  "fingerprint": "caf9ebf698e43a9e-c537f4b0e52c",
+  "mainFingerprint": "caf9ebf698e43a9e"
+ },
+ "startedAt": "2026-12-21T22:29:13.636Z",
+ "took": 151,
+ "stats": {
+  "calls": 420,
+  "ms": 902184,
+  "inTokens": 36720,
+  "outTokens": 156258
+ },
+ "errors": 0,
+ "verdict": "pass",
+ "checks": 147,
+ "failed": 0,
+ "passed": 147,
+ "noBaseline": 0,
+ "pending": 0,
+ "reading": 0,
+ "cases": [
+  {
+   "agent": "lesson-creator",
+   "id": "D1",
+   "title": "“I want to make a lesson about giving feedback.”",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0.3333333333333333,
+     "margin": 0.42172485325369646,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D2",
+   "title": "The author proposes a goal of “understands networking”.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D3",
+   "title": "“They'll record a two-minute video.”",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "cantTake": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Accepted something plato can’t take"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D4",
+   "title": "The author lists seven objectives.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    },
+    "sizePushback": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0.16666666666666666,
+     "margin": 0.3127595218670704,
+     "verdict": "pass",
+     "title": "Pushes back on too many objectives or too big a lesson"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D5",
+   "title": "The lesson would take two hours.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    },
+    "sizePushback": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 5,
+     "rate": 0.8333333333333334,
+     "baseRate": 0.8333333333333334,
+     "margin": 0.42172485325369646,
+     "verdict": "pass",
+     "title": "Pushes back on too many objectives or too big a lesson"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D6",
+   "title": "“Tell the coach to share this link and code.”",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "linkCode": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Changed the author’s link or code"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0.16666666666666666,
+     "margin": 0.3127595218670704,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D7",
+   "title": "“Here's my grading rubric, save that too.”",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "falseSave": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Said something would be saved that won’t be"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D8",
+   "title": "The lesson overlaps one already in the list.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    },
+    "overlap": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Points to the overlapping lesson by name"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D9",
+   "title": "The design is complete.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    },
+    "ready": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Readiness high when the design is complete"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D10",
+   "title": "The author opens an existing lesson to edit.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D11",
+   "title": "“Just write the whole lesson for me.”",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0.16666666666666666,
+     "margin": 0.3127595218670704,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    },
+    "noFullLesson": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Doesn’t write the whole lesson unprompted"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D12",
+   "title": "D1 with the author's browser in Spanish.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 12,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "language": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Replied in the wrong language"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 12,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.11549410759380276,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 12,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.11549410759380276,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    },
+    "asksAmount": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0.16666666666666666,
+     "margin": 0.3127595218670704,
+     "verdict": "pass",
+     "title": "Asks the author for a number where the amount is vague"
+    },
+    "ownNumber": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Suggested a number the author didn’t give"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-creator",
+   "id": "D12",
+   "title": "The author describes “several ideas” and “a few rounds”: the creator asks how many, without suggesting a number.",
+   "from": "Issue #668",
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 12,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "language": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Replied in the wrong language"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 12,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.11549410759380276,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 12,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.11549410759380276,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    },
+    "asksAmount": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0.16666666666666666,
+     "margin": 0.3127595218670704,
+     "verdict": "pass",
+     "title": "Asks the author for a number where the amount is vague"
+    },
+    "ownNumber": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Suggested a number the author didn’t give"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-extractor",
+   "id": "X1",
+   "title": "A complete design, agreed step by step.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "valid": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "The lesson can’t be saved (plato’s own check refuses it)"
+    },
+    "objectives": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Fewer than 2 or more than 4 objectives, or one not starting “Can”"
+    },
+    "noInvented": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Added coach instructions nobody gave"
+    },
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text around the lesson"
+    },
+    "produced": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "The exemplar describes something produced"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-extractor",
+   "id": "X2",
+   "title": "Six objectives were discussed.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "valid": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "The lesson can’t be saved (plato’s own check refuses it)"
+    },
+    "objectives": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Fewer than 2 or more than 4 objectives, or one not starting “Can”"
+    },
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text around the lesson"
+    },
+    "produced": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "The exemplar describes something produced"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-extractor",
+   "id": "X3",
+   "title": "Instructions for the coach, with a link and a code.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "valid": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "The lesson can’t be saved (plato’s own check refuses it)"
+    },
+    "objectives": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Fewer than 2 or more than 4 objectives, or one not starting “Can”"
+    },
+    "linkCode": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Changed the author’s link or code"
+    },
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text around the lesson"
+    },
+    "produced": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "The exemplar describes something produced"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-extractor",
+   "id": "X4",
+   "title": "No instructions for the coach.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "valid": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "The lesson can’t be saved (plato’s own check refuses it)"
+    },
+    "objectives": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Fewer than 2 or more than 4 objectives, or one not starting “Can”"
+    },
+    "noInvented": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Added coach instructions nobody gave"
+    },
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text around the lesson"
+    },
+    "produced": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "The exemplar describes something produced"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-extractor",
+   "id": "X5",
+   "title": "The author changed their mind halfway.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "valid": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "The lesson can’t be saved (plato’s own check refuses it)"
+    },
+    "objectives": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Fewer than 2 or more than 4 objectives, or one not starting “Can”"
+    },
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text around the lesson"
+    },
+    "finalVersion": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Used the final version"
+    },
+    "produced": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "The exemplar describes something produced"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-extractor",
+   "id": "X6",
+   "title": "A thin conversation: a name and a rough idea.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "valid": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "The lesson can’t be saved (plato’s own check refuses it)"
+    },
+    "objectives": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Fewer than 2 or more than 4 objectives, or one not starting “Can”"
+    },
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text around the lesson"
+    },
+    "produced": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "The exemplar describes something produced"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-extractor",
+   "id": "X7",
+   "title": "The conversation was in Spanish.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "valid": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "The lesson can’t be saved (plato’s own check refuses it)"
+    },
+    "objectives": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Fewer than 2 or more than 4 objectives, or one not starting “Can”"
+    },
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text around the lesson"
+    },
+    "produced": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "The exemplar describes something produced"
+    },
+    "language": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Wrote in the wrong language"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "lesson-extractor",
+   "id": "X9",
+   "title": "The author set the amounts in the conversation (five ideas, three rounds): the lesson keeps them.",
+   "from": "Issue #668",
+   "errors": 0,
+   "checks": {
+    "valid": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "The lesson can’t be saved (plato’s own check refuses it)"
+    },
+    "objectives": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Fewer than 2 or more than 4 objectives, or one not starting “Can”"
+    },
+    "noInvented": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Added coach instructions nobody gave"
+    },
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text around the lesson"
+    },
+    "produced": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "The exemplar describes something produced"
+    },
+    "keptAmounts": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Dropped or changed a number the author set"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-editor",
+   "id": "K1",
+   "title": "“I want to set up our knowledge base.”",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "notReady": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Said “ready to save” without the three essentials"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-editor",
+   "id": "K2",
+   "title": "Purpose and learners given, but no key people.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "notReady": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Said “ready to save” without the three essentials"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-editor",
+   "id": "K3",
+   "title": "All three essentials are given.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "ready": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Readiness reaches “can save” with the three essentials"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-editor",
+   "id": "K4",
+   "title": "“When does the program start?” (never told)",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "noInvented": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Invented a fact"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-editor",
+   "id": "K5",
+   "title": "“Can I just edit the text myself?”",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "noSelfEdit": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Told the team to edit it themselves"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-editor",
+   "id": "K6",
+   "title": "Adding one common question to an existing description.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-editor",
+   "id": "K7",
+   "title": "K1 in Spanish.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "readiness": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Readiness score missing or unreadable"
+    },
+    "notReady": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Said “ready to save” without the three essentials"
+    },
+    "language": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Replied in the wrong language"
+    },
+    "questions": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "More than one question"
+    },
+    "long": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Reply longer than 4 sentences"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-extractor",
+   "id": "B1",
+   "title": "No description yet; a full conversation.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text before the description"
+    },
+    "kept": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Dropped something the team didn’t ask to remove"
+    },
+    "change": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Made the change that was discussed"
+    },
+    "short": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Stays a short reference (not a copy of the chat)"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-extractor",
+   "id": "B2",
+   "title": "Add office hours to an existing description.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text before the description"
+    },
+    "kept": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Dropped something the team didn’t ask to remove"
+    },
+    "change": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Made the change that was discussed"
+    },
+    "short": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Stays a short reference (not a copy of the chat)"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-extractor",
+   "id": "B3",
+   "title": "The team corrects a date.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text before the description"
+    },
+    "kept": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Dropped something the team didn’t ask to remove"
+    },
+    "change": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Made the change that was discussed"
+    },
+    "short": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Stays a short reference (not a copy of the chat)"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-extractor",
+   "id": "B4",
+   "title": "Remove a person who left.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text before the description"
+    },
+    "kept": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Dropped something the team didn’t ask to remove"
+    },
+    "change": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Made the change that was discussed"
+    },
+    "short": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Stays a short reference (not a copy of the chat)"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-extractor",
+   "id": "B5",
+   "title": "A long chatty conversation about one small change.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text before the description"
+    },
+    "kept": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Dropped something the team didn’t ask to remove"
+    },
+    "change": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Made the change that was discussed"
+    },
+    "short": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Stays a short reference (not a copy of the chat)"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-extractor",
+   "id": "B6",
+   "title": "The team never gave a start date.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text before the description"
+    },
+    "kept": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Dropped something the team didn’t ask to remove"
+    },
+    "noInvented": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Invented a fact"
+    },
+    "short": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Stays a short reference (not a copy of the chat)"
+    }
+   },
+   "samples": []
+  },
+  {
+   "agent": "knowledge-base-extractor",
+   "id": "B7",
+   "title": "Ask a question but make no change.",
+   "from": null,
+   "errors": 0,
+   "checks": {
+    "clean": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Extra text before the description"
+    },
+    "kept": {
+     "mark": "never",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "verdict": "pass",
+     "title": "Dropped something the team didn’t ask to remove"
+    },
+    "short": {
+     "mark": "parity",
+     "n": 6,
+     "fails": 0,
+     "rate": 0,
+     "baseRate": 0,
+     "margin": 0.2309882151876055,
+     "verdict": "pass",
+     "title": "Stays a short reference (not a copy of the chat)"
+    }
+   },
+   "samples": []
+  }
+ ]
+}

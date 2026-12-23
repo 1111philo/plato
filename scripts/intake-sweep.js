@@ -4,7 +4,7 @@
  * intake-sweep — backstop for the issue-intake workflow.
  *
  * issue-intake runs on `issues: opened` and gives every new issue an outcome
- * (label `ready-for-pilot` / `needs-info` / `needs-decomposition`, or close).
+ * (label `ready-for-review` / `needs-info` / `needs-decomposition`, or close).
  * But if that run *fails* — e.g. a transient `claude-code-action` internal
  * error, which is exactly what happened to #193 — the issue is left with NO
  * intake label, no comment, and silent. plato-pilot only picks labelled
@@ -24,7 +24,8 @@
 
 import { execFileSync } from 'node:child_process';
 
-const INTAKE_LABELS = ['ready-for-pilot', 'needs-info', 'needs-decomposition'];
+// `ready-for-pilot` is the label before 2026-12-21 (plato-pilot is off).
+const INTAKE_LABELS = ['ready-for-review', 'ready-for-pilot', 'needs-info', 'needs-decomposition'];
 const MIN_AGE_MINUTES = 60; // give the on-open intake run time to finish first
 const MAX_DISPATCH = 10;    // flood guard — defer the rest to the next sweep
 

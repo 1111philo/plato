@@ -30,6 +30,13 @@ regions on the role's account. No `ANTHROPIC_API_KEY` or
 
 ## plato-pilot (`pilot.yml`)
 
+> **Off since 2026-12-21.** `plato-pilot` and `plato-pilot-revise` are disabled
+> in the repo's Actions settings (Blake: people decide how to triage, nothing
+> writes code from an issue automatically). Issue intake labels clear issues
+> `ready-for-review` instead of `ready-for-pilot`, so even re-enabled, the pilot
+> would find nothing to pick up until its picking order is pointed at a label
+> again. The description below is how it worked when it was on.
+
 Runs weekday mornings (ET). A once-weekday fix-proposer — **not** a monitor (the
 monitor is log-watch, below). Per run, it reads `/tmp/pilot-report.md` (KPIs,
 error codes, open pilot PRs as a **blocklist of issues with an open PR**, pilot
@@ -87,7 +94,7 @@ Runs every 2 hours — **plato**'s **data-loss alarm**, separate from the pilot.
 `scripts/log-watch.js` logs into the admin API, reads
 `GET /v1/admin/logs?view=groups`, and if any `unhandled_error` group's sample is
 a `PUT`/`POST` to `/v1/sync` (a learner-data write failing server-side) it opens
-a GitHub issue labelled `data-loss` + `ready-for-pilot`. Idempotent: while a
+a GitHub issue labelled `data-loss` + `ready-for-review`. Idempotent: while a
 `data-loss` issue is open it suppresses duplicates — close the issue once the
 failure is fixed. No AWS credentials (the endpoint proxies CloudWatch); uses the
 same `PLATO_API_URL` / `PLATO_ADMIN_EMAIL` / `PLATO_ADMIN_PASSWORD` secrets as
@@ -106,7 +113,7 @@ threshold, its body updated (plus a comment) while one stays past, closed with
 a comment when every rate is back within. Each issue says what is measured,
 over what window, from which model and release, and why each threshold is
 what it is, and warns that the fix may be the **metric, the threshold or the
-evaluations** rather than **plato**. It is not labelled `ready-for-pilot`: a
+evaluations** rather than **plato**. It is not labelled `ready-for-review` by the script: a
 person decides first. No AWS credentials and no sign-in; it uses the
 `PLATO_API_URL` secret. `DRY_RUN=1 PLATO_API_URL=… node scripts/agent-health.js`
 prints the issue without touching GitHub.
@@ -120,8 +127,8 @@ hides the blank option in the chooser. There's no GitHub setting that enforces
 forms.
 
 `issue-template-check.yml` runs when an issue is opened, edited or reopened by
-someone who isn't a maintainer (author association other than OWNER, MEMBER or
-COLLABORATOR; bots are skipped). `.github/scripts/check-issue-template.mjs`
+someone who isn't on the team (no triage, write, maintain or admin role on the
+repo, looked up through the collaborator-permission API; bots are skipped). `.github/scripts/check-issue-template.mjs`
 compares the body with the forms: it follows one when every required field
 appears as a `### <label>` heading with an answer (not empty, not `_No response_`).
 If not, the workflow adds the `needs-template` label and posts one note naming
@@ -136,26 +143,82 @@ install).
 Issue intake already ignores issues from people who aren't maintainers, so the
 label doesn't change what the intake agent does.
 
+## QA reports (`qa-report-type.yml`, `qa-issue-slack.yml`)
+
+The **QA report** form (`.github/ISSUE_TEMPLATE/qa_report.yml`) adds the `qa`
+label and starts with one required question, **What is this?**: Something's
+broken (a bug), An idea (a feature request), or Logging a test session (nothing
+to fix). A line at the top asks for one finding per report. The rest runs from
+most to least important: which lesson, which **plato** (production, playground,
+another install) and where in it, the tester's use case, what happened, what was
+expected (for a bug), an optional Data Trace, whether lesson content could fix
+it, screenshots, an optional page address, device and browser. Forms can't show
+fields conditionally, so each description covers all three answers. There is no
+Steps to reproduce and no title prefix.
+
+When a QA report opens, `qa-report-type.yml` reads the first answer (with
+`.github/scripts/qa-report-type.mjs`, which recognizes only the form's own
+options, under the first "What is this?" heading, so a heading pasted further
+down can't change it): a bug gets the **Bug** issue type and an idea gets
+**Feature**, and both are then triaged like any other issue; a session log gets
+a "Logged, thanks." comment and is closed as completed, so it stays searchable
+under `label:qa` without sitting open. Issue types are an organization feature:
+if setting one fails, or GitHub answers without applying it (the workflow checks
+the type it gets back), the report stays open and the run says so. A session log
+is closed even if its comment fails; if closing fails, the run fails. Issue
+intake skips a session log when it opens (there's nothing to triage); a reopened
+one goes through intake like any issue. No AI.
+
+One finding per report, so each comment also carries a **File another from this
+session** link (`.github/scripts/qa-another-link.mjs`): the QA form, prefilled
+by field id with this report's lesson, which **plato**, where, use case, device
+and browser. What happened, traces and screenshots are never carried over.
+
+When an issue gets the `qa` label, `qa-issue-slack.yml` posts every report,
+session logs included, to #ai-leaders-qatesting through the
+`SLACK_QA_WEBHOOK_URL` secret (a Slack incoming webhook): what it is (🐞 Bug, 💡
+Idea or 📝 Session) and the lesson in the header, then the title and link, where
+(**plato** and area), use case, page, device, reporter and what happened, built
+by `.github/scripts/qa-slack-message.mjs` from the form's sections and escaped
+for Slack. No secret, no post: the job exits cleanly. No AI.
+
+Like every `issues` workflow, both run from the default branch, so they start
+working once they reach `main`. Tests:
+`server/tests/scripts/qa-report-type.test.js`, `qa-slack-message.test.js`,
+`qa-workflows.test.js` (runs both workflows' scripts against a fake `gh`,
+failures included) and the QA cases in `issue-template-check.test.js`.
+
 ## Issue intake (`issue-intake.yml` + `issue-intake-sweep.yml`)
 
 `issue-intake.yml` runs on every newly opened issue and classifies it as either
-`ready-for-pilot` or `needs-info`. To qualify as `ready-for-pilot`, the issue
+`ready-for-review` or `needs-info` (or `needs-decomposition`, or closes spam).
+`ready-for-review` only says the issue is clear enough to act on: **a person on
+the team decides what happens next**, and nothing picks it up automatically.
+(Before 2026-12-21 the label was `ready-for-pilot` and fed plato-pilot.) To
+qualify, the issue
 must name something concrete: an exact string/copy change, a specific error
 message or screenshot, or a named component plus observed-vs-expected behavior.
 Vague reports go to `needs-info` with ≤3 clarifying questions — a false-positive
-`needs-info` is cheap, a false-positive `ready-for-pilot` fuels pilot loops.
+`needs-info` is cheap, a false-positive `ready-for-review` sends people work they
+can't act on.
 Non-bug issues get no label, no comment. Idempotent via the labels.
 
-**Maintainers only.** The agent only reads issues and replies whose authors are
-`OWNER`, `MEMBER`, or `COLLABORATOR` (the first step checks GitHub's
-`author_association`; for the sweep and rescan's bot dispatches it looks the
-issue and its newest non-bot reply up). Intake can label an issue
-`ready-for-pilot`, and pilot writes code from it, so text from outside the
-project must not be able to steer that by prompt injection. Issues from anyone
-else (including past `CONTRIBUTOR`s) get no automatic triage; a maintainer can
+**Maintainers only.** The agent only reads issues and replies whose authors
+have **write, maintain or admin** on the repo (the same bar
+claude-code-action holds the actor to; triage isn't enough). The first step
+looks each author's role up (`repos/…/collaborators/<login>/permission`); for
+the sweep and rescan's bot dispatches it also looks up the issue's newest
+non-bot reply. It doesn't read the event's `author_association`: for a member
+whose org membership is private, GitHub reports `CONTRIBUTOR` there, and until
+2026-12-21 that skipped every maintainer's issue. Intake's labels and comments
+steer what the team works on, so text from outside the project must not be
+able to steer them by prompt injection. Issues from anyone
+else get no automatic triage; a maintainer can
 run the workflow by hand (`gh workflow run issue-intake.yml -f
-issue_number=<n>`) or label it themselves. The workflow's actions are pinned to
-commit SHAs.
+issue_number=<n>`) or label it themselves. A QA session log (the QA report
+form's "Logging a test session" answer) is skipped when it opens, since
+`qa-report-type.yml` closes it; a reopen still runs intake. The workflow's
+actions are pinned to commit SHAs.
 
 **Backstop:** `issue-intake-sweep.yml` runs every 6 hours. If an on-open intake
 run *fails* (e.g. a transient `claude-code-action` internal error, which is what

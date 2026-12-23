@@ -68,7 +68,7 @@ export function dataLossGroups(logs) {
 function ensureLabels() {
   const labels = [
     [DEDUP_LABEL, 'B60205', 'Server-side write failure — learner data may not be saving'],
-    ['ready-for-pilot', '1F883D', 'Triaged: enough info for plato-pilot or a human to act on'],
+    ['ready-for-review', '1F883D', 'Triaged: clear enough to act on; a person decides what happens next'],
   ];
   for (const [name, color, description] of labels) {
     try {
@@ -138,7 +138,7 @@ async function main() {
     '--title', `Data-loss alert: ${total} failed /v1/sync write(s) in the last ${logs.windowHours ?? 24}h`,
     '--body', buildIssueBody(logs, hits, total),
     '--label', DEDUP_LABEL,
-    '--label', 'ready-for-pilot',
+    '--label', 'ready-for-review',
   ]);
   console.log(`log-watch: opened data-loss issue — ${out.trim()}`);
 }

@@ -13,7 +13,7 @@
  *
  * Every issue says what is measured, over what window, how the threshold
  * was set, and that the fix may be the metric or the evaluations rather
- * than plato. It isn't labelled `ready-for-pilot`: a person decides first.
+ * than plato. It isn't labelled `ready-for-review` by the script: a person decides.
  *
  * No AWS credentials and no sign-in: the endpoint is public.
  *
@@ -31,9 +31,13 @@ function gh(args) {
   return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+// GitHub rejects a label description over 100 characters, and then the issue
+// can't be opened with the label (the first manual run, 2026-12-21).
+export const LABEL_DESCRIPTION = 'Weekly agent-health check: a rate past its limit (the fix may be the metric or tests)';
+
 function ensureLabel() {
   try {
-    gh(['label', 'create', LABEL, '--color', 'D4C5F9', '--description', 'The weekly agent-health check: a rate past its threshold (may need a metric or test fix, not a product fix)']);
+    gh(['label', 'create', LABEL, '--color', 'D4C5F9', '--description', LABEL_DESCRIPTION]);
   } catch { /* already exists */ }
 }
 
