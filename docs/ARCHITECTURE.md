@@ -627,6 +627,19 @@ cross-origin pages (CORS), and server-side is where the SSRF defense must live.
   work-in-progress portfolio site for reference and the coach infers completion
   from content that doesn't exist or isn't finished yet.
 
+### WordPress facts (#695)
+
+When an opened page names its WordPress API (`rel="https://api.w.org/"`), the
+server also reads the site's public pages list and puts a short block (theme,
+up to 10 published titles, at most 600 characters) above the page text, so the
+grading check's excerpt includes it (`server/src/lib/wordpress-page.js`). Same
+origin only, the same SSRF-guarded fetch, no redirects, 4 s, 100 KB; anything
+else leaves the page as it was. It reaches the AI on that turn only and isn't
+stored. **It shows nothing about ownership or change**, and there's no
+ownership check: the coach and assessor rules say so, and a learner's own words
+have to carry those objectives. WordPress.com's free sites name no API.
+
+
 ## Composing and showing replies (#247)
 
 **Composing during a reply.** `ComposeBar` has two locks. `disabled` turns

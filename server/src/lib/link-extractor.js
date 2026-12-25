@@ -12,6 +12,7 @@ import { fetch as undiciFetch, Agent } from 'undici';
 import { Readability } from '@mozilla/readability';
 import { parseHTML } from 'linkedom';
 import { assertSafeUrl, assertSafeHost, safeLookup, LinkError } from './url-guard.js';
+import { wordPressFacts } from './wordpress-page.js';
 
 // Fetch agent whose connection-time DNS lookup validates the resolved address
 // and connects to that exact IP — closing the DNS-rebinding TOCTOU gap (a host
@@ -156,7 +157,13 @@ export async function fetchUrlContent(url) {
     }
 
     const html = await readCappedText(res, MAX_BYTES);
-    const { title, siteName, text } = extractReadable(html);
+    const { title, siteName, text: readable } = extractReadable(html);
+    // First, so the grading check's page excerpt includes it.
+    const facts = await wordPressFacts(html, current.href, {
+      fetch: (u, opts) => _net.fetch(u, { ...opts, headers: { 'User-Agent': USER_AGENT, ...opts.headers } }),
+      read: readCappedText,
+    });
+    const text = facts ? `${facts}\n\n${readable}` : readable;
     const truncated = text.length > MAX_TEXT_CHARS;
     return {
       url,
