@@ -8,7 +8,7 @@ import { LESSON_PHASES, MSG_TYPES } from '../lib/constants.js';
 import { launchConfetti } from '../lib/confetti.js';
 import {
   getLessonKB, deleteLessonProgress,
-  getUserLessonMarkdown, deleteUserLesson, getLessonMessages,
+  getUserLessonMarkdown, deleteUserLesson,
 } from '../../js/storage.js';
 import { invalidateLessonsCache, loadLessons } from '../../js/lessonOwner.js';
 import * as engine from '../lib/lessonEngine.js';
@@ -32,6 +32,10 @@ import { nextLessonAfter } from '../lib/lessonOrder.js';
 import LessonLoadingView from '../components/chat/LessonLoadingView.jsx';
 import ConfirmModal from '../components/modals/ConfirmModal.jsx';
 import { Button } from '@/components/ui/button';
+
+// Submitted posts sent, or being sent, since the page loaded. Kept outside the
+// component: leaving the lesson or reloading its data mustn't forget them.
+const sentEvidence = new Set();
 
 /** A post submitted from outside the lesson, as the learner sent it. */
 function SubmittedPost({ evidence }) {
@@ -273,14 +277,15 @@ export default function LessonChat() {
   }, [lessonGroupId, lessonLoaded, impersonating]);
 
   const handleSend = useCallback(async ({ text, imageDataUrls, links, evidence }) => {
-    // The cached chat keeps a turn that didn't save, also after leaving the lesson.
-    if (evidence && (await getLessonMessages(lessonGroupId)).some((m) => m.metadata?.evidence?.ref === evidence.ref)) {
-      setError('That post is already in this chat. If it wasn’t saved, reload the page to send it again.');
+    const sentKey = evidence && `${lessonGroupId}|${evidence.ref}`;
+    if (sentKey && sentEvidence.has(sentKey)) {
+      setError('You’ve already sent that post. If it isn’t saved in the chat, reload the page to send it again.');
       return false;
     }
     const hasImages = Array.isArray(imageDataUrls) && imageDataUrls.length > 0;
     const hasLinks = Array.isArray(links) && links.length > 0;
     if (!text && !hasImages && !hasLinks && !evidence) return false;
+    if (sentKey) sentEvidence.add(sentKey);
     setError('');
     setLoading('qa');
     setStreamingText('');
@@ -330,6 +335,7 @@ export default function LessonChat() {
         const left = Math.ceil(ms / 1000);
         setCooldown({ until: Date.now() + ms, left, note: `plato is busy. You can send again in ${left} seconds.` });
       }
+      sentEvidence.delete(sentKey);
       // Nothing was saved (the user message is written with the reply), so
       // take the optimistic copy back out and return the message to the
       // composer to try again, ahead of anything typed meanwhile.

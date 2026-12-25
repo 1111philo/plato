@@ -32,6 +32,7 @@ test('a post whose chat didn’t save stays waiting and isn’t added twice', as
   const waiting = [{ id: 'C1-2.000100', expiresAt: Date.now() + 3600_000, evidence: { source: 'Slack post', ref: 'slack:C1:2.000100', postedAt: new Date().toISOString(), note: 'not a reply', text: POST } }];
   await page.route('**/v1/plugins/slack/proof?*', (route) => route.fulfill({ json: { enabled: true, items: waiting } }));
 
+  await page.clock.install();
   await login(page, LEARNER);
   await page.goto(`/lessons/${LESSONS[2].id}`);
   await expect(page.locator('[data-chat-message="assistant"]').first()).toBeVisible({ timeout: 20_000 });
@@ -40,7 +41,7 @@ test('a post whose chat didn’t save stays waiting and isn’t added twice', as
   await send.click();
   await expect(page.getByRole('alert')).toContainText('couldn’t be saved', { timeout: 20_000 });
   await send.click();
-  await expect(page.getByRole('alert')).toContainText('already in this chat');
+  await expect(page.getByRole('alert')).toContainText('already sent that post');
   await expect(page.getByRole('figure').filter({ hasText: 'grow food on a small balcony' })).toHaveCount(1);
 
   // Leaving the lesson and coming back, without reloading the page.
@@ -48,8 +49,62 @@ test('a post whose chat didn’t save stays waiting and isn’t added twice', as
   await expect(send).toHaveCount(0);
   await page.goBack();
   await send.click();
-  await expect(page.getByRole('alert')).toContainText('already in this chat');
-  await expect(page.getByRole('figure').filter({ hasText: 'grow food on a small balcony' })).toHaveCount(1);
+  await expect(page.getByRole('alert')).toContainText('already sent that post');
+  const post = page.getByRole('figure').filter({ hasText: 'grow food on a small balcony' });
+  await expect(post).toHaveCount(1);
+
+  // Back to the tab after a while: the app reloads its data, without the unsaved turn.
+  await page.clock.fastForward('10:00');
+  const reloaded = page.waitForResponse((r) => new URL(r.url()).pathname === '/v1/sync');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await reloaded;
+  await send.click();
+  await expect(post).toHaveCount(1);
+
+  // A real reload forgets it, so it can be sent again.
+  await page.unroute('**/v1/sync/messages*');
+  await page.reload();
+  await expect(post).toHaveCount(0);
+  await send.click();
+  await expect(post).toHaveCount(1);
+});
+
+test('a post can be retried after a failed send, and isn’t added twice while sending', async ({ page }) => {
+  const text = 'Second post: my seedlings came up this morning.';
+  const waiting = [{ id: 'C1-3.000100', expiresAt: Date.now() + 3600_000, evidence: { source: 'Slack post', ref: 'slack:C1:3.000100', postedAt: new Date().toISOString(), note: 'not a reply', text } }];
+  await page.route('**/v1/plugins/slack/proof?*', (route) => route.fulfill({ json: { enabled: true, items: waiting } }));
+
+  await login(page, LEARNER);
+  await page.goto(`/lessons/${LESSONS[0].id}`);
+  await expect(page.locator('[data-chat-message="assistant"]').first()).toBeVisible({ timeout: 20_000 });
+  const send = page.getByRole('button', { name: 'Send to coach' });
+  const post = page.getByRole('figure').filter({ hasText: 'seedlings came up' });
+
+  let release;
+  const held = new Promise((r) => { release = r; });
+  let calls = 0;
+  await page.route('**/v1/ai/messages', async (route) => {
+    calls += 1;
+    if (calls === 1) return route.fulfill({ status: 500, json: { error: 'no' } });
+    await held;
+    return route.fallback();
+  });
+  await send.click();
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 20_000 });
+  await expect(post).toHaveCount(0);
+  await send.click();
+  await expect(post).toHaveCount(1);
+
+  // Leave and come back while the coach is still answering.
+  await page.evaluate(() => { history.pushState({}, '', '/lessons'); dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(send).toHaveCount(0);
+  await page.goBack();
+  await send.click();
+  await expect(page.getByRole('alert')).toContainText('already sent that post');
+  const saved = page.waitForRequest((r) => r.method() === 'PUT' && r.url().includes('/v1/sync/messages'));
+  release();
+  const body = (await saved).postData();
+  expect(body.split('slack:C1:3.000100').length - 1).toBe(1);
 });
 
 test('an admin sees Submit to plato off, with what it needs', async ({ page }) => {
