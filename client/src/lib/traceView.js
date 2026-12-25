@@ -362,7 +362,7 @@ const DESCRIBE = {
     s.finished ? 'The page was confirmed to show the finished work, so it counts in place of a screenshot.' : '',
   ].filter(Boolean).join(' ') || 'Nothing in this message’s screenshots or pages was tied to an objective.' }),
   gradingPlan: (s) => ({
-    summary: !s.ran && s.completionClaimed ? 'Every objective was already met, so there was nothing new to grade.' : !s.ran ? 'Not needed: the coach didn’t check off a new objective or score 10.' : !s.check.length ? 'Nothing to grade. The check was asked what this message’s screenshot or page supports, so it can be checked again later.' : `The coach ${s.completionClaimed ? 'scored 10' : 'checked off an objective'}, so plato checked ${plural(s.check.length, 'objective')}: ${s.check.join(', ')}.`,
+    summary: !s.ran && s.completionClaimed ? 'Every objective was already met, so there was nothing new to grade.' : !s.ran ? 'Not needed: the coach didn’t check off a new objective or score 10.' : !s.check.length && !s.recording ? 'Every objective was already met. The check was asked only whether the opened page shows the finished work.' : !s.check.length ? 'Nothing to grade. The check was asked what this message’s screenshot or page supports, so it can be checked again later.' : `The coach ${s.completionClaimed ? 'scored 10' : 'checked off an objective'}, so plato checked ${plural(s.check.length, 'objective')}: ${s.check.join(', ')}.`,
   }),
   gradingRetry: (s) => ({ summary: `The ${N.assessor}’s first answer couldn’t be read (${s.why}); plato asked again.` }),
   verdict: (s) => ({
