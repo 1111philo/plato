@@ -6,11 +6,11 @@ export const AGENTS = Object.freeze({
   "assessor": {
     "label": "Assessor",
     "purpose": "A second opinion on grading. For each objective the Coach wants to check off, it must quote the learner’s own words.",
-    "when": "Only on a message where the Coach checks off an objective or scores 10.",
+    "when": "On a message where the Coach checks off an objective or scores 10, or that brings a screenshot or an opened page.",
     "reads": [
       "the exemplar and the objectives’ wording",
       "the conversation, labelled by who wrote each message",
-      "this message’s images"
+      "this message’s images, or earlier screenshots and pages shown again"
     ],
     "writes": [
       "for each objective: shown or not, the quote it relied on, or what is missing"

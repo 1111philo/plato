@@ -21,8 +21,8 @@ One AI model does all of this, given different instructions (`client/prompts/<id
 
 A second opinion on grading. For each objective the Coach wants to check off, it must quote the learner’s own words.
 
-- **Runs:** Only on a message where the Coach checks off an objective or scores 10.
-- **Is given:** the exemplar and the objectives’ wording; the conversation, labelled by who wrote each message; this message’s images.
+- **Runs:** On a message where the Coach checks off an objective or scores 10, or that brings a screenshot or an opened page.
+- **Is given:** the exemplar and the objectives’ wording; the conversation, labelled by who wrote each message; this message’s images, or earlier screenshots and pages shown again.
 - **Returns:** for each objective: shown or not, the quote it relied on, or what is missing.
 
 ### Claim Check (`claim-check`)
@@ -193,7 +193,7 @@ With Trace on for a conversation, each exchange of it is recorded step by step. 
 | What the second request got back (`tagRepair`) | **plato** checked the answer | **plato**’s instructions | The coach left off its tags, so **plato** asked it for just the tags of the reply it gave. |
 | The coach wrote your answer for you (`draftGuard`) | **plato** checked the answer | **plato**’s instructions | The first reply drafted the learner’s answer. **plato** asked the coach to give feedback and a question instead, and showed that reply. |
 | The coach called your own words its wording (`ownWordsRewrite`) | **plato** checked the answer | **plato**’s instructions | **plato**’s check found your message was your own words, but the coach replied that it was its wording sent back. **plato** asked the coach to answer what you actually said. |
-| The lesson needs a screenshot first (`imageRequired`) | **plato** checked the answer | **plato**’s code | This lesson’s exemplar asks for a screenshot or image, and none was sent in this lesson, so **plato**’s code held completion until one is. |
+| The lesson needs a screenshot first (`imageRequired`) | **plato** checked the answer | **plato**’s code | This lesson’s exemplar asks for a screenshot or image, and this lesson has had none, nor a page confirmed to show the finished work, so **plato**’s code held completion until one of those is sent. |
 | The example was written as you (`exampleRewrite`) | **plato** checked the answer | **plato**’s instructions | You asked for an example, and the coach wrote it as if it were your answer (“When I…”). **plato** asked the coach to make it about someone else, and showed that one. If the second example was still written as you, the first was kept. |
 | Did your message repeat the coach’s own words? (`repeatCheck`) | **plato** prepared and sent the request | **plato**’s code | **plato**’s code compares your message with the coach’s earlier messages. When most of it is the coach’s wording (a hint or example pasted back), or a passage you put in quotes is, or it only says yes to a draft the coach wrote, **plato** answers itself and the coach isn’t asked. |
 | **plato** answered, not the coach (`copyReply`) | The AI model answered | **plato**’s code | Your message was the coach’s own wording, so it doesn’t show your thinking. **plato**’s code replied with a fixed message asking for your own words. Nothing was graded or recorded from it. |
@@ -202,7 +202,9 @@ With Trace on for a conversation, each exchange of it is recorded step by step. 
 | The author’s link or code, exactly (`literals`) | **plato** checked the answer | **plato**’s code | The reply changed a link or code from the lesson author’s instructions slightly, so **plato**’s code put back the author’s exact text. |
 | Was the reply in one language? (`scriptCheck`) | **plato** checked the answer | **plato**’s code | **plato**’s code looks for characters from a script your language doesn’t use, such as Chinese characters in an English reply, or for a reply that isn’t in your language’s own script (Bengali, Hindi, Arabic and others). |
 | The reply mixed in another language (`scriptGuard`) | **plato** checked the answer | **plato**’s instructions | **plato** asked the coach to write the same reply again in your language, and showed the rewrite if it came back clean. |
-| Whether to check the grading (`gradingPlan`) | **plato** checked the answer | **plato**’s code | The Assessor runs only when the coach checks off an objective or scores 10. |
+| Showing earlier work to the check (`evidenceReused`) | **plato** checked the answer | **plato**’s code | Screenshots and pages aren’t sent again on later messages. For an objective they were recorded for, **plato**’s code shows them to the grading check again. |
+| Noting what your work supports (`evidenceRecorded`) | **plato** checked the answer | **plato**’s code | **plato**’s code notes which objectives this message’s screenshots or pages support, from what the check quoted, so they can be checked again later. |
+| Whether to check the grading (`gradingPlan`) | **plato** checked the answer | **plato**’s code | The Assessor runs when the coach checks off an objective or scores 10, and on a message with a screenshot or page, to note what it supports. |
 | The Assessor’s answer couldn’t be read (`gradingRetry`) | **plato** checked the answer | **plato**’s code | Its reply wasn’t in the expected format, so **plato** asked once more. |
 | The Assessor’s verdict (`verdict`) | **plato** checked the answer | The AI model | For each objective, the quote it relied on. **plato**’s code then looked for each quote in your own messages: a quote counts only if you wrote it, and didn’t copy it from the coach. |
 | Asked the Assessor again (`recheck`) | **plato** checked the answer | **plato**’s code | A quote wasn’t the learner’s own words, so **plato** asked once more about just that objective. |

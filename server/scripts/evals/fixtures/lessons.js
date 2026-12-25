@@ -133,6 +133,12 @@ export const LESSONS = {
       ev('Can judge which ideas are worth developing further', 'Ranks several ideas with a written reason naming the criteria'),
       ev('Can improve an idea over several rounds of back-and-forth with AI', 'Shows an early draft and several revision requests, with the revised versions'),
     ]),
+  L18: lesson('L18', 'Web Development 2 - Make the Homepage Yours', 'Replace the starter page with your own homepage.',
+    'Before and after screenshots of their homepage, and a sentence on what they changed and why.',
+    [
+      ev('Can replace the starter page with their own homepage', 'Shows the finished homepage'),
+      ev('Can explain what they changed and why', 'Names what was there, what is there now, and why'),
+    ]),
 };
 
 /** The lesson list the Coach is given, as the app writes it. */

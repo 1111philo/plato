@@ -14,6 +14,9 @@
  * checked off). Unit tests: client/tests/assessment.test.js.
  */
 
+import { neutralizeMarkers } from './evidence.js';
+import { UNOPENED_PREFIX } from './typedLinks.js';
+
 const MAX_PROGRESS = 10;
 /** The highest score a turn can keep when its completion was held back. */
 export const HELD_PROGRESS = 8;
@@ -62,12 +65,12 @@ export const PAGE_MARKER = '[a web page plato opened';
 function pageForCheck(text) {
   const url = (text.match(/^URL: (.+)$/m) || [])[1] || '';
   const title = (text.match(/^Page: (.+)$/m) || [])[1] || '';
-  const body = text.split('\n').slice(3).join('\n').replace(/\n\nIMPORTANT:[\s\S]*$/, '').trim().slice(0, PAGE_CHARS);
+  const body = neutralizeMarkers(text.split('\n').slice(3).join('\n').replace(/\n\nIMPORTANT:[\s\S]*$/, '').trim()).slice(0, PAGE_CHARS);
   return `${PAGE_MARKER}: ${url}${title && title !== url ? ` — ${title}` : ''}]\n${body || '(no readable text on the page)'}\n[end of the page]`;
 }
 
 function messageText(content, role) {
-  if (typeof content === 'string') return content;
+  if (typeof content === 'string') return role === 'user' ? neutralizeMarkers(content) : content;
   if (!Array.isArray(content)) return '';
   const out = [];
   for (const part of content) {
@@ -77,7 +80,7 @@ function messageText(content, role) {
       // objective about it asks for (Blake, 2026-12-06: "that reading would
       // dictate if they passed"). Not the learner's words for anything else.
       if (role === 'user' && part.text.startsWith(LINK_CONTEXT_PREFIX)) out.push(pageForCheck(part.text));
-      else out.push(part.text);
+      else out.push(role === 'user' && !part.text.startsWith(UNOPENED_PREFIX) ? neutralizeMarkers(part.text) : part.text);
     } else if (part?.type === 'image') out.push('[image]');
   }
   return out.join('\n');
@@ -126,9 +129,9 @@ function markCopiedLines(text, earlier) {
  * on prod the assessor applied its examples ("YYYY-MM-DD", "label it on
  * track") as requirements and held learners who met the objective (#584).
  */
-export function assessmentInput({ lesson, kb, transcript, check, imageThisTurn = false, recheck = null, note = null }) {
+export function assessmentInput({ lesson, kb, transcript, check, imageThisTurn = false, recheck = null, note = null, earlier = null, proofCheck = false }) {
   const objectives = (kb?.objectives || []).map((o, i) => ({ n: i + 1, objective: typeof o === 'string' ? o : o?.objective }));
-  return JSON.stringify({ exemplar: lesson?.exemplar || '', objectives, check, transcript, imageThisTurn, ...(recheck ? { recheck } : {}), ...(note ? { note } : {}) });
+  return JSON.stringify({ exemplar: lesson?.exemplar || '', objectives, check, transcript, imageThisTurn, ...(earlier?.length ? { earlier } : {}), ...(proofCheck ? { proofCheck: true } : {}), ...(recheck ? { recheck } : {}), ...(note ? { note } : {}) });
 }
 
 /**
@@ -453,14 +456,14 @@ You were about to tell the learner this lesson is complete. The exemplar asks fo
 Write your reply to the learner's last message again, in your usual voice and length:
 - Say specifically what their work so far shows.
 - Don't say the lesson or the exemplar is done.
-- Ask them to send a screenshot of what the exemplar describes, with the image button. One question (one question mark).
+- Ask them to send a screenshot of what the exemplar describes, with the image button, or, when it’s a public page, to paste its link. Never ask for a screenshot of anyone else’s work, or of a state that no longer exists. One question (one question mark).
 - End with your tags. [PROGRESS] is ${HELD_PROGRESS} or lower.`;
 }
 
 /** plato's reply when completion is held for the exemplar's screenshot and the coach still says it's done. */
-export const IMAGE_HELD_REPLY = 'You’re close, but this lesson isn’t complete yet. It asks for a screenshot of your work: send one with the image button when you’re ready.';
+export const IMAGE_HELD_REPLY = 'You’re close, but this lesson isn’t complete yet. It asks to see your work: send a screenshot with the image button, or paste the page’s link if it’s public.';
 /** The "Where you are" note then. */
-export const IMAGE_HELD_POSITION = 'Close to the exemplar. Still to share: a screenshot of the work.';
+export const IMAGE_HELD_POSITION = 'Close to the exemplar. Still to share: a screenshot or a public link showing the work.';
 
 /** The coach's second try when completion was held: what's still missing, from plato. */
 export function heldCompletionAddendum(kb, outstanding, missing) {
