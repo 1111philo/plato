@@ -352,4 +352,29 @@ describe('the screenshot hold lasts until there is proof', () => {
       assert.notEqual(out.assessment?.held, true, String(progress));
     }
   });
+  it('says the check failed, not that the link is missing, when the assessor breaks', async () => {
+    const { buildUserParts } = await import('../src/lib/lessonEngine.js');
+    const messages = msgs({ role: 'user', content: buildUserParts(url, [], [{ url, title: 'Sam', text: 'My gardens.' }]) });
+    const turn = { images: [], links: [url], pages: [{ url, text: 'My gardens.' }], at: 2 };
+    const out = await checkGrading({ lesson, kb: allMet(), turn, messages, parsed: done, assess: async () => { throw new Error('busy'); } });
+    assert.equal(out.assessment.failed, true);
+    assert.equal(out.assessment.held, true);
+  });
+  it('leaves a completed lesson’s links alone', async () => {
+    let calls = 0;
+    const { buildUserParts } = await import('../src/lib/lessonEngine.js');
+    const messages = msgs({ role: 'user', content: buildUserParts(url, [], [{ url, title: 'Sam', text: 'My gardens.' }]) });
+    const turn = { images: [], links: [url], pages: [{ url, text: 'My gardens.' }], at: 2 };
+    const out = await checkGrading({ lesson, kb: { ...allMet(), status: 'completed' }, turn, messages, parsed: done, assess: async () => { calls++; return '{}'; } });
+    assert.equal(calls, 0);
+    assert.equal(out.assessment, null);
+  });
+  it('records that the check ran when only the page had to be confirmed', async () => {
+    const steps = [];
+    const { buildUserParts } = await import('../src/lib/lessonEngine.js');
+    const messages = msgs({ role: 'user', content: buildUserParts(url, [], [{ url, title: 'Sam', text: 'My gardens.' }]) });
+    const turn = { images: [], links: [url], pages: [{ url, text: 'My gardens.' }], at: 2 };
+    await checkGrading({ lesson, kb: allMet(), turn, messages, parsed: { ...done, progress: 8 }, assess: async () => '{"objectives":[]}', onStep: (type, data) => steps.push({ type, ...data }) });
+    assert.equal(steps.find((x) => x.type === 'gradingPlan').ran, true);
+  });
 });

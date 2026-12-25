@@ -189,12 +189,13 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   const fresh = !!(turn && (turn.images.length || turn.links.length)) && kb?.status !== 'completed';
   const unmet = fresh ? (kb.objectives || []).map((_, i) => i + 1).filter((n) => !(kb.objectivesMet || []).includes(n - 1)) : [];
   const ask = [...new Set([...plan.check, ...unmet])].sort((a, b) => a - b);
-  note('gradingPlan', { ...plan, ran: ask.length > 0, ...(ask.length > plan.check.length ? { recording: ask } : {}) });
+  const gate = plan.completionClaimed && needsImage;
+  const linkForProof = needsImage && fresh && turn.links.length > 0;
+  note('gradingPlan', { ...plan, ran: ask.length > 0 || linkForProof, ...(ask.length > plan.check.length ? { recording: ask } : {}) });
   // The screenshot hold applies even with nothing left to grade: the objectives
   // of a held turn are already saved as met, and the next 10 must not slip by.
   // A link sent for it is checked whatever the coach scored.
-  const gate = plan.completionClaimed && needsImage;
-  if (!ask.length && !gate && !(needsImage && turn?.links.length)) return { parsed, assessment: null };
+  if (!ask.length && !gate && !linkForProof) return { parsed, assessment: null };
 
   // Nothing new this turn: show the check what was sent earlier for these objectives.
   let earlier = [];
@@ -237,6 +238,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   const extra = { imageThisTurn, proofCheck, ...(earlier.length ? { earlier: earlier.map((e) => ({ kind: e.kind, objectives: e.objectives })) } : {}) };
   const input = assessmentInput({ lesson, kb, transcript, check: ask, ...extra });
   let grounded = null;
+  let broke = false;
   let recorded = null;
   try {
     // A reply that isn't JSON gets one retry that says so (at temperature 0
@@ -274,12 +276,12 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
         } catch (e) { note('recheck', { asked: grounded.ungrounded, failed: String(e?.message || e) }); /* keep the first answer */ }
       }
     }
-  } catch (e) { note('gradingFailed', { why: String(e?.message || e), failuresBefore: kb.gradingCheckFailures || 0 }); grounded = null; }
+  } catch (e) { note('gradingFailed', { why: String(e?.message || e), failuresBefore: kb.gradingCheckFailures || 0 }); grounded = null; broke = true; }
   const keep = recorded ? { evidence: recorded } : {};
   // Only recording what this turn's evidence supports: nothing to grade.
   if (!plan.check.length) {
     if (!gate) return { parsed, assessment: null, ...keep };
-    grounded = { shown: [], missing: {}, ungrounded: [] };
+    if (!broke) grounded = { shown: [], missing: {}, ungrounded: [] };
   }
 
   // Fail closed: when the check can't run, nothing new is checked off and a
