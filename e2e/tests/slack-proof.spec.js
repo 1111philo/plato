@@ -28,6 +28,22 @@ test('a learner sends their submitted post from the lesson, by keyboard', async 
   await expect(page.getByRole('figure').filter({ hasText: 'grow food on a small balcony' })).toBeVisible();
 });
 
+test('a post whose chat didn’t save stays waiting and isn’t added twice', async ({ page }) => {
+  const waiting = [{ id: 'C1-2.000100', expiresAt: Date.now() + 3600_000, evidence: { source: 'Slack post', ref: 'slack:C1:2.000100', postedAt: new Date().toISOString(), note: 'not a reply', text: POST } }];
+  await page.route('**/v1/plugins/slack/proof?*', (route) => route.fulfill({ json: { enabled: true, items: waiting } }));
+
+  await login(page, LEARNER);
+  await page.goto(`/lessons/${LESSONS[2].id}`);
+  await expect(page.locator('[data-chat-message="assistant"]').first()).toBeVisible({ timeout: 20_000 });
+  await page.route('**/v1/sync/messages*', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500, json: { error: 'no' } }) : route.fallback()));
+  const send = page.getByRole('button', { name: 'Send to coach' });
+  await send.click();
+  await expect(page.getByRole('alert')).toContainText('couldn’t be saved', { timeout: 20_000 });
+  await send.click();
+  await expect(page.getByRole('alert')).toContainText('already in this chat');
+  await expect(page.getByRole('figure').filter({ hasText: 'grow food on a small balcony' })).toHaveCount(1);
+});
+
 test('an admin sees Submit to plato off, with what it needs', async ({ page }) => {
   await page.route('**/v1/admin/plugins', async (route) => {
     const res = await route.fetch();
