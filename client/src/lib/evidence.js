@@ -12,6 +12,13 @@
 import { appearsIn, normalizeForMatch, PAGE_MARKER } from './assessment.js';
 
 export const MAX_EVIDENCE = 30;
+
+/** A short fingerprint of a page's text, to tell whether it changed (not for security). */
+export function pageHash(text) {
+  let h = 0x811c9dc5;
+  for (const c of String(text ?? '')) h = Math.imul(h ^ c.codePointAt(0), 0x01000193);
+  return (h >>> 0).toString(36);
+}
 const IMAGE_QUOTE = '[image]';
 const PAGE_END = '[end of the page]';
 
@@ -72,19 +79,23 @@ export function finishedPage(verdict, pages) {
  * `prev` with this turn's evidence added. Evidence supporting nothing isn't
  * kept. Newer evidence takes over the objectives it covers once there is
  * enough of it (KEPT); what covers nothing is superseded. `finished` is the
- * page confirmed to show the finished work, sent now or earlier.
+ * page confirmed to show the finished work, sent now or earlier. A link keeps
+ * `seq` (the stored message count when it was read) and `hash` (its text then),
+ * and `finished` is the hash of the text that was confirmed.
  */
-export function recordEvidence(prev, { at, images = [], links = [], support, finished = null }) {
+export function recordEvidence(prev, { at, seq, hashes = {}, images = [], links = [], support, finished = null }) {
   const confirmedEarlier = !!finished && !links.includes(finished);
+  const confirmed = hashes[finished] ?? true;
+  const read = (ref) => (hashes[ref] ? { seq, hash: hashes[ref] } : {});
   let older = (prev || []).map((e) => {
     if (!finished || e.supersededBy) return e;
     const { finished: _old, ...rest } = e;
-    return e.ref === finished ? { ...rest, finished: true } : rest;
+    return e.ref === finished ? { ...rest, finished: confirmed } : rest;
   });
   const added = [
     ...images.map((ref) => ({ kind: 'image', ref, at, objectives: support.image })),
-    ...links.map((ref) => ({ kind: 'link', ref, at, objectives: support.links[ref] || [], ...(ref === finished ? { finished: true } : {}) })),
-    ...(confirmedEarlier && !older.some((e) => e.finished && !e.supersededBy) ? [{ kind: 'link', ref: finished, at, objectives: [], finished: true }] : []),
+    ...links.map((ref) => ({ kind: 'link', ref, at, objectives: support.links[ref] || [], ...read(ref), ...(ref === finished ? { finished: confirmed } : {}) })),
+    ...(confirmedEarlier && !older.some((e) => e.finished && !e.supersededBy) ? [{ kind: 'link', ref: finished, at, objectives: [], ...read(finished), finished: confirmed }] : []),
   ].filter((e) => e.objectives.length || e.finished);
   const count = {};
   const tally = (e) => e.objectives.forEach((n) => { count[e.kind + n] = (count[e.kind + n] || 0) + 1; });
@@ -119,7 +130,7 @@ export function finishedWorkShown(evidence) {
  * different objective. They don't count. The learner's typed words are theirs
  * whatever a page also says.
  */
-export function misusedEvidence(verdict, check, { earlier, transcript }) {
+export function misusedEvidence(verdict, check, { earlier, transcript, current = [] }) {
   if (!earlier.length) return [];
   const learner = transcript.filter((m) => m.by === 'learner').map((m) => m.text);
   const typed = learner.map(withoutPages);
@@ -128,7 +139,7 @@ export function misusedEvidence(verdict, check, { earlier, transcript }) {
   const fromElsewhere = (quote, n) => {
     if (quote === IMAGE_QUOTE) return !covers('image', n);
     return quote.split(/\.\.\.|…/).map((q) => q.trim()).filter(Boolean)
-      .some((q) => !typed.some((t) => appearsIn(q, t)) && !pages.some((p) => covers('link', n, p.url) && appearsIn(q, p.text)));
+      .some((q) => !typed.some((t) => appearsIn(q, t)) && !pages.some((p) => (current.includes(p.url) || covers('link', n, p.url)) && appearsIn(q, p.text)));
   };
   return (Array.isArray(verdict?.objectives) ? verdict.objectives : [])
     .filter((o) => check.includes(Number(o?.n)) && quotesOf(o).some((q) => fromElsewhere(q, Number(o.n))))

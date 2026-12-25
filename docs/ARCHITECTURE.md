@@ -1954,6 +1954,11 @@ next could never be backed up. `client/src/lib/evidence.js`:
   asked whether the page shows the finished work (`finished`), grounded in the
   page's text. A confirmed record clears the screenshot hold, except on a turn where that
   page was re-opened and didn't load.
+- **Pages can change.** Each link record keeps a hash of the text read. An
+  unchanged page is shown to the check where it was first read; a changed one
+  counts as arriving now, so words the coach wrote and the learner pasted onto
+  it stay the coach's. A page standing in for a screenshot is opened again
+  before it completes a lesson.
 - **The "before" that can't be captured** (#706): the learner's own description
   or revision history, with the finished work shown. Prompt rules in `coach.md`
   and `assessor.md`; not yet validated against the live model.

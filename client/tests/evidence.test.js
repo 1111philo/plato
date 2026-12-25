@@ -12,7 +12,7 @@ globalThis.localStorage = {
 globalThis.fetch = async () => ({ ok: false, status: 404 });
 
 const {
-  supportFromVerdict, recordEvidence, reusableEvidence, finishedWorkShown, neutralizeMarkers, MAX_EVIDENCE,
+  supportFromVerdict, recordEvidence, reusableEvidence, finishedWorkShown, neutralizeMarkers, MAX_EVIDENCE, pageHash,
 } = await import('../src/lib/evidence.js');
 const { checkGrading } = await import('../src/lib/lessonEngine.js');
 
@@ -231,7 +231,8 @@ describe('reopenEvidence', () => {
 describe('re-shown evidence', () => {
   const url = 'https://sam.example.com';
   const line = 'I design small city gardens that survive dry summers';
-  const base = () => kb({ objectivesMet: [1], evidence: [{ kind: 'link', ref: url, at: 1, objectives: [1] }] });
+  const body = `${line}. Book a consultation.`;
+  const base = () => kb({ objectivesMet: [1], evidence: [{ kind: 'link', ref: url, at: 1, seq: 0, hash: pageHash(body), objectives: [1] }] });
   const sent = [{ role: 'user', metadata: { links: [{ url }] } }];
   const reopen = async () => ({ imageParts: [], pages: [{ url, title: 'Sam', text: `${line}. Book a consultation.` }], refs: [url] });
   const run = (extra) => checkGrading({ lesson, kb: base(), imageSent: true, sent, reopen, parsed: { text: 'Done!', progress: 10, kbUpdate: { objectivesMet: [1] } }, ...extra });
@@ -278,5 +279,52 @@ describe('page quotes in languages written without spaces', () => {
     const quote = '私は乾いた夏に強い小さな庭を設計しています';
     const out = supportFromVerdict({ objectives: [{ n: 1, parts: [{ quote }] }] }, [1], { hasImage: false, pages: [{ url: 'u', text: `${quote}。` }] });
     assert.deepEqual(out.links, { u: [1] });
+  });
+});
+
+describe('a page that changed or went since it was recorded', () => {
+  const url = 'https://sam.example.com';
+  const line = 'I design small city gardens that survive dry summers';
+  const coach = { role: 'assistant', content: `You could write: ${line}.` };
+  const first = { role: 'user', content: url, metadata: { links: [{ url }] } };
+  const sent = [first, coach];
+  const messages = msgs({ role: 'user', content: url }, coach, { role: 'user', content: 'Done.' });
+  const reopen = (text) => async () => ({ imageParts: [], pages: [{ url, title: 'Sam', text }], refs: [url] });
+  const quoting = async () => JSON.stringify({ objectives: [{ n: 1, shown: true, parts: [{ quote: line }] }] });
+  const done = { text: 'Done!', progress: 10, kbUpdate: { objectivesMet: [1] } };
+  const record = (over) => ({ kind: 'link', ref: url, at: 1, seq: 0, hash: pageHash('Hello World'), objectives: [1], ...over });
+  const run = (evidence, extra) => checkGrading({ lesson, kb: kb({ objectivesMet: [1], evidence }), sent, messages, parsed: done, ...extra });
+
+  it('the coach’s words pasted onto the page afterwards don’t count', async () => {
+    const out = await run([record()], { imageSent: true, reopen: reopen(line), assess: quoting });
+    assert.equal(out.assessment.shown, 0);
+  });
+  it('an old page is still shown to the check in a long lesson', async () => {
+    const chat = Array.from({ length: 44 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `turn ${i}` }));
+    let seen = '';
+    await run([record({ hash: pageHash(line) })], {
+      imageSent: true, reopen: reopen(line), sent: [first, coach, ...chat],
+      messages: msgs({ role: 'user', content: url }, coach, ...chat, { role: 'user', content: 'Done.' }).filter((_, i) => i < 2 || i > 7),
+      assess: async (input) => { seen = input; return quoting(); },
+    });
+    assert.ok(seen.includes('[a web page plato opened'));
+  });
+  const confirmed = () => [record({ hash: pageHash(line), finished: pageHash(line) })];
+  const met = (evidence, reopened) => run(evidence, {
+    reopen: reopened, assess: quoting,
+  });
+  it('a confirmed page that is gone doesn’t clear the screenshot hold', async () => {
+    const out = await met(confirmed(), async () => ({ imageParts: [], pages: [], refs: [] }));
+    assert.equal(out.assessment.held, true);
+    const threw = await met(confirmed(), async () => { throw new Error('offline'); });
+    assert.equal(threw.assessment.held, true);
+  });
+  it('a confirmed page that now shows something else must be confirmed again', async () => {
+    const out = await met(confirmed(), reopen('Please sign in to continue to this site'));
+    assert.equal(out.assessment.held, true);
+  });
+  it('a confirmed page that is unchanged still clears it', async () => {
+    const out = await met(confirmed(), reopen(line));
+    assert.equal(out.assessment.held, false);
   });
 });

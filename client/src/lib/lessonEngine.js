@@ -26,7 +26,7 @@ import { LESSON_PHASES, MSG_TYPES, MAX_EXCHANGES, MAX_PROGRESS, MAX_INSIGHTS } f
 import { mergeObjectivesMet, objectivesMetForContext } from './lessonWork.js';
 import {
   finishedPage, finishedWorkShown, misusedEvidence, neutralizeMarkers, pageBlocks,
-  recordEvidence, reusableEvidence, supportFromVerdict,
+  pageHash, recordEvidence, reusableEvidence, supportFromVerdict,
 } from './evidence.js';
 import { openTrace, traceBytes, traceFull } from './traceSession.js';
 import { rulesApplied } from './lessonTrace.js';
@@ -34,13 +34,13 @@ import {
   assessmentPlan, assessmentTranscript, assessmentInput, groundVerdict, applyVerdict,
   heldCompletionAddendum, allObjectivesMet, parseVerdict, HELD_PROGRESS,
   exemplarAsksForImage, imageHeldAddendum, IMAGE_HELD_REPLY, IMAGE_HELD_POSITION,
-  FORMAT_NOTE, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_ADDENDUM, forCoach, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
+  FORMAT_NOTE, MAX_TRANSCRIPT, confirmingCounts, withoutUnbackedClaims, claimsCompletion, heldReply, heldPosition, localizeAddendum, withoutVoiceSamples, withoutDrafts, NO_DRAFT_REPLY, asksToBeWritten, asksForExample, voiceExample, EXAMPLE_ADDENDUM, forCoach, repeatsCoach, copyReply, hasFixedReplies, onlyAgrees, draftsForLearner, DRAFT_ADDENDUM, DRAFT_WORDS,
 } from './assessment.js';
 
 /** The assessor's retry after a malformed reply: varied, so it isn't the identical request. */
 const RETRY_TEMPERATURE = 0.7;
 /** At most this many earlier screenshots are shown to the check again. */
-const MAX_REUSED_IMAGES = 2;
+const MAX_REUSED_IMAGES = 4;
 
 function ts() { return Date.now(); }
 
@@ -193,26 +193,33 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
 
   // Nothing new this turn: show the check what was sent earlier for these objectives.
   let earlier = [];
-  let unloaded = [];
   let images = imageParts;
   let checkMessages = messages;
-  if (!fresh && reopen) {
-    const items = reusableEvidence(kb.evidence, { check: plan.check, messages: sent });
-    if (items.length) {
-      try {
-        const again = await reopen(items);
-        images = again.imageParts;
-        if (again.pages.length) checkMessages = withPages(messages, again.pages, sent);
-        earlier = items.filter((e) => again.refs.includes(e.ref));
-        unloaded = items.filter((e) => e.kind === 'link' && !again.refs.includes(e.ref)).map((e) => e.ref);
-        note('evidenceReused', { items: earlier.map((e) => ({ kind: e.kind, objectives: e.objectives })), asked: items.length });
-      } catch (e) { note('evidenceReused', { items: [], asked: items.length, failed: String(e?.message || e) }); }
-    }
+  let items = !fresh && reopen ? reusableEvidence(kb.evidence, { check: plan.check, messages: sent }) : [];
+  // A page standing in for a screenshot is opened again before it completes
+  // anything: gone, or changed, and it has to be confirmed afresh.
+  const needsImage = !imageSent && !imageParts.length && exemplarAsksForImage(exemplar);
+  const stand = needsImage && plan.completionClaimed ? kb.evidence?.find((e) => e.finished && !e.supersededBy) : null;
+  const sentNow = stand ? turn?.pages?.find((p) => p.url === stand.ref) : null;
+  if (stand && !sentNow && reopen) items = [...items.filter((e) => e !== stand), stand];
+  let standText = sentNow?.text ?? null;
+  if (items.length) {
+    try {
+      const again = await reopen(items);
+      images = again.imageParts.length ? again.imageParts : imageParts;
+      const pages = again.pages.filter((p) => !turn?.links.includes(p.url));
+      if (pages.length) checkMessages = withPages(messages, pages, sent, kb.evidence);
+      earlier = items.filter((e) => again.refs.includes(e.ref));
+      if (stand) standText ??= again.pages.find((p) => p.url === stand.ref)?.text ?? null;
+      note('evidenceReused', { items: earlier.map((e) => ({ kind: e.kind, objectives: e.objectives })), asked: items.length });
+    } catch (e) { note('evidenceReused', { items: [], asked: items.length, failed: String(e?.message || e) }); }
   }
+  const lapsed = stand && (standText === null || pageHash(standText) !== stand.finished) ? stand.ref : null;
+  const stillShown = (list) => finishedWorkShown(list?.filter((e) => !(lapsed && e.ref === lapsed && e.finished === stand.finished)));
   const imageThisTurn = images.length > 0;
   const ground = (verdict, tr, check) => {
     const g = groundVerdict(verdict, tr, check, { imageThisTurn, confirms, ...(onStep ? { evidence: true } : {}) });
-    const misused = misusedEvidence(verdict, g.shown, { earlier, transcript: tr });
+    const misused = misusedEvidence(verdict, g.shown, { earlier, transcript: tr, current: turn?.links });
     if (!misused.length) return g;
     const missing = { ...g.missing };
     for (const n of misused) missing[n] = 'not yet shown in the learner’s own words';
@@ -222,7 +229,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   const pages = transcript.filter((m) => m.by === 'learner').flatMap((m) => pageBlocks(m.text));
   // A page can stand in for a screenshot the exemplar asks for, once the check
   // confirms it shows the finished work.
-  const proofCheck = pages.length > 0 && !imageSent && !imageParts.length && !finishedWorkShown(kb.evidence) && exemplarAsksForImage(exemplar);
+  const proofCheck = pages.length > 0 && needsImage && !stillShown(kb.evidence);
   const extra = { imageThisTurn, proofCheck, ...(earlier.length ? { earlier: earlier.map((e) => ({ kind: e.kind, objectives: e.objectives })) } : {}) };
   const input = assessmentInput({ lesson, kb, transcript, check: ask, ...extra });
   let grounded = null;
@@ -240,7 +247,8 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
     if (fresh || finished) {
       const support = supportFromVerdict(verdict, ask, { hasImage: imageParts.length > 0, pages });
       const next = recordEvidence(kb.evidence, {
-        at: turn?.at ?? 0, images: turn?.images || [], links: turn?.links || [], support, finished,
+        at: turn?.at ?? 0, seq: sent.length, images: turn?.images || [], links: turn?.links || [], support, finished,
+        hashes: Object.fromEntries([...(turn?.pages || []), ...(standText !== null ? [{ url: stand.ref, text: standText }] : [])].map((p) => [p.url, pageHash(p.text)])),
       });
       if (next.length || kb.evidence) { recorded = next; note('evidenceRecorded', { support, finished: !!finished }); }
     }
@@ -277,9 +285,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   // An exemplar that asks for a screenshot needs one in this lesson before it
   // completes: the objectives often don't name it, so words alone finished
   // AI Leadership 5 (playground, 2026-11-30).
-  const imageNeeded = plan.completionClaimed && !imageSent && !imageParts.length
-    // A confirmed page that didn't open just now doesn't count this turn.
-    && !finishedWorkShown((recorded || kb.evidence)?.filter((x) => !unloaded.includes(x.ref))) && exemplarAsksForImage(exemplar);
+  const imageNeeded = plan.completionClaimed && needsImage && !stillShown(recorded || kb.evidence);
   const failed = !grounded;
   if (failed && plan.completionClaimed && !imageNeeded && (kb.gradingCheckFailures || 0) >= 1) {
     const all = (kb.objectives || []).map((_, i) => i + 1);
@@ -380,20 +386,24 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
 
 /**
  * `messages` (the context pair, the tail of `sent`, this turn's message) with
- * each re-opened page back on the learner message that first sent it, so what
- * the coach said about it afterwards doesn't read as the source of its words.
+ * each re-opened page placed where this text was first read, so what the coach
+ * said about it afterwards doesn't read as the source of its words. A page that
+ * has changed since goes on this turn's message: whatever the coach wrote
+ * before it stays the coach's.
  */
-function withPages(messages, pages, sent) {
+function withPages(messages, pages, sent, evidence) {
   const parts = (content) => (typeof content === 'string' ? [{ type: 'text', text: content }] : content);
   const out = [...messages];
-  const older = [];
+  // Only the last MAX_TRANSCRIPT messages reach the check.
+  const start = Math.max(2, out.length - MAX_TRANSCRIPT);
   for (const page of pages) {
-    const i = sent.findIndex((m) => m.role === 'user' && m.metadata?.links?.some((l) => l.url === page.url));
-    const at = messages.length - 1 - (sent.length - i);
-    if (i < 0 || out[at]?.role !== 'user' || at < 2) older.push(page);
-    else out[at] = { ...out[at], content: [...parts(out[at].content), ...buildUserParts('', [], [page])] };
+    const hash = pageHash(page.text);
+    const seen = evidence?.find((e) => e.ref === page.url && e.hash === hash);
+    let at = seen ? messages.length - 1 - (sent.length - seen.seq) : out.length - 1;
+    if (at < start) at = out.findIndex((m, i) => i >= start && m.role === 'user');
+    if (out[at]?.role !== 'user') at = out.length - 1;
+    out[at] = { ...out[at], content: [...parts(out[at].content), ...buildUserParts('', [], [page])] };
   }
-  if (older.length) out.splice(2, 0, { role: 'user', content: buildUserParts('', [], older) });
   return out;
 }
 
@@ -652,8 +662,8 @@ export function buildUserParts(text, imageDataUrls = [], links = [], unopened = 
  * that no longer opens is left out.
  */
 export async function reopenEvidence(lessonId, items) {
-  const keys = items.filter((e) => e.kind === 'image' && e.ref.startsWith(`lesson-${lessonId}-`)).map((e) => e.ref);
-  const urls = items.filter((e) => e.kind === 'link').map((e) => e.ref).slice(-MAX_TYPED_LINKS);
+  const keys = [...new Set(items.filter((e) => e.kind === 'image' && e.ref.startsWith(`lesson-${lessonId}-`)).map((e) => e.ref))];
+  const urls = [...new Set(items.filter((e) => e.kind === 'link').map((e) => e.ref).reverse())].slice(0, MAX_TYPED_LINKS);
   const wanted = keys.slice(-MAX_REUSED_IMAGES);
   const stored = await Promise.all(wanted.map((k) => getScreenshot(k)));
   const pages = await Promise.all(urls.map(async (url) => {
@@ -934,7 +944,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     imageSent: allMsgs.some((m) => m.role === 'user' && m.metadata?.imageKeys?.length),
     // This turn's screenshots and pages, and how to show earlier ones again.
     // Nothing is recorded from a message plato answered itself (a copy).
-    turn: repeated || agreed ? null : { images: imageKeys, links: linkList.map((l) => l.url), at: ts() },
+    turn: repeated || agreed ? null : { images: imageKeys, links: linkList.map((l) => l.url), pages: linkList.map((l) => ({ url: l.url, text: l.text || '' })), at: ts() },
     sent: allMsgs,
     reopen: (items) => reopenEvidence(lessonId, items),
     // Only the recorder and its label are passed on: the request itself is
