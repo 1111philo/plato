@@ -29,7 +29,7 @@ export const SOURCES = Object.freeze({
  * header from the instructions a call actually sent (js/agentHeader.js).
  */
 import { AGENTS } from './agents.generated.js';
-import { HELD_PROGRESS, DRAFT_WORDS, VOICE_WORDS, REPEAT_WORDS, STARTER_WORDS, EXAMPLE_WORDS, PAGE_CHARS, COPY_WORDS, COPIED_SHARE, OWN_SHARE, MAX_TRANSCRIPT } from './assessment.js';
+import { HELD_PROGRESS, DRAFT_WORDS, VOICE_WORDS, REPEAT_WORDS, REPEAT_AGAIN_SHARE, STARTER_WORDS, EXAMPLE_WORDS, PAGE_CHARS, COPY_WORDS, COPIED_SHARE, OWN_SHARE, MAX_TRANSCRIPT } from './assessment.js';
 import { MAX_EXCHANGES, MIN_OBJECTIVES, MAX_OBJECTIVES, MINS_PER_EXCHANGE, MAX_PROGRESS, MAX_INSIGHTS } from './constants.js';
 
 export { AGENTS };
@@ -208,7 +208,8 @@ export const THRESHOLDS = Object.freeze({
   STARTER_WORDS: { where: 'client/src/lib/assessment.js', means: `A starter with a blank or that trails off (“Because I believe…”, “It mattered to me because ___”) and is under ${STARTER_WORDS} words isn’t an answer written for the learner, and neither is the learner’s own idea echoed back in mostly their words.` },
   EXAMPLE_WORDS: { where: 'client/src/lib/assessment.js', means: `When the learner asks for an example, the coach’s example stays, even written as “I”, if it’s ${EXAMPLE_WORDS} words or fewer. Sent back word for word, plato says it’s its own wording; lightly reworded, the grading check still counts only the learner’s own words. Examples the coach gives unasked are cut.` },
   PAGE_CHARS: { where: 'client/src/lib/assessment.js', means: `The grading check reads up to ${PAGE_CHARS} characters of each web page plato opened from a link the learner pasted, to see whether the page shows what an objective about it asks for.` },
-  REPEAT_WORDS: { where: 'client/src/lib/assessment.js', means: `A message of ${REPEAT_WORDS} or more words that is mostly the coach’s own wording is answered by plato’s code, asking for the learner’s own words.` },
+  REPEAT_WORDS: { where: 'client/src/lib/assessment.js', means: `A message of ${REPEAT_WORDS} or more words that is mostly the coach’s own wording is answered by plato’s code, asking for the learner’s own words. Words of the coach’s latest questions, and of a sentence it left for the learner to finish, don’t count as its wording: answering with them is answering.` },
+  REPEAT_AGAIN_SHARE: { where: 'client/src/lib/assessment.js', means: `Right after plato has asked for the learner’s own words, it asks again only when more than ${Math.round(REPEAT_AGAIN_SHARE * 100)}% of the new message is the coach’s wording, so a learner rewording their answer goes to the coach.` },
   COPY_WORDS: { where: 'client/src/lib/assessment.js', means: `A quote of ${COPY_WORDS} or more words that the coach wrote first doesn’t count as the learner’s.` },
   COPIED_SHARE: { where: 'client/src/lib/assessment.js', means: `Nor does a quote mostly in the coach’s wording: when more than ${Math.round(COPIED_SHARE * 100)}% of its three-word phrases appeared first in the coach’s messages (its sentences joined up, or sent back with a word swapped). The coach polishing the learner’s own words still counts as theirs.` },
   OWN_SHARE: { where: 'client/src/lib/assessment.js', means: `A passage the coach wrote first still counts as the learner’s when ${Math.round(OWN_SHARE * 100)}% or more of its words (allowing for spelling slips) were in the learner’s earlier messages: the coach only polished their text.` },

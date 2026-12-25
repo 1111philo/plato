@@ -1844,6 +1844,18 @@ the answer is a draft (`DRAFT_LEAD`). The coach prompt also says a hint never
 holds the answer, and program facts (dates, places, people) come only from
 the knowledge base.
 
+**Answering with the words the coach offered isn't copying** (#696,
+2026-12-21). On prod, 18 of 24 "That's my wording sent back" replies in the
+longest lessons went to learners doing what the coach had just asked:
+picking one of the options in its question ("one token at a time or all at
+once?") or finishing a sentence it left a blank in ("Quality Score fell from
+___ to ___"), some several times in a row. `repeatsCoach` now leaves out the
+three-word phrases of the coach's latest questions and blanks
+(`invitedText`), and right after one of plato's copy replies only a
+near-verbatim copy (`REPEAT_AGAIN_SHARE`) gets another, so a learner
+rewording an answer reaches the coach. A hint stated as an answer is still
+caught.
+
 **The learner sees a reply only once it's checked** (Blake, 2026-11-25).
 Replies used to stream as the model wrote them, so a learner watched the
 first reply arrive and then switch to the rewrite or the held reply. `sendMessage` no longer streams the reply: the page

@@ -645,18 +645,58 @@ export function withoutUnbackedClaims(text, numbers) {
  * coach's messages (`coachTexts`). A pasted hint was praised as the
  * learner's thinking ("You nailed it", Blake on playground, 2026-11-25), and
  * prompt rules alone didn't stop it (2 of 16). Pure.
+ *
+ * What the coach's latest message asked the learner to use isn't copying
+ * (#696): the words of its questions ("one token at a time or all at once?")
+ * and of a sentence it left for them to finish ("Quality Score fell from ___
+ * to ___"). On prod, 18 of 24 "my wording sent back" replies in long lessons
+ * were learners doing just that, some several times in a row. Right after
+ * one of those replies, only a near-verbatim copy (REPEAT_AGAIN_SHARE) gets
+ * another, so a learner rewording their answer isn't turned away twice.
  */
 /** A message this long can be judged a copy of the coach's wording (a pasted list of examples is short: "laptop + Chrome, phone + Notion, or desktop + Excel"). */
 export const REPEAT_WORDS = 5;
+/** Right after plato's own "that's my wording" reply, the share a message must copy to get it again. */
+export const REPEAT_AGAIN_SHARE = 0.85;
+
+const trigrams = (t) => {
+  const ws = normalizeForMatch(t).split(' ').filter(Boolean);
+  return ws.slice(2).map((_, i) => ws.slice(i, i + 3).join(' '));
+};
+
+/**
+ * The parts of the coach's message that invite the learner to use its words:
+ * its questions, and any sentence with a blank to fill ("___", or a quoted or
+ * bold starter ending in "…") or introduced by "finish / complete / fill in". Pure.
+ */
+export function invitedText(coachText) {
+  const t = String(coachText || '');
+  const parts = [];
+  // Quoted or bold sentence starters with a blank: "Each time …, the links become ___."
+  for (const m of t.matchAll(/(?:\*\*|["“])([^"“”*\n]{3,300}?)(?:\*\*|["”])/g)) {
+    if (/_{2,}|(?:\.\.\.|…)\s*$/.test(m[1])) parts.push(m[1]);
+  }
+  const sentences = t.split('\n').flatMap((line) => line.match(/[^.!?]+[.!?]*["”’)*]*\s*/g) || [line]);
+  for (const s of sentences) {
+    if (/\?\s*["”’)*]*\s*$/.test(s) || /_{2,}/.test(s) || /\b(?:finish|complete|fill in)\b[^.]{0,40}:/i.test(s)) parts.push(s);
+  }
+  return parts.join(' | ');
+}
 
 export function repeatsCoach(text, coachTexts = []) {
   if (!coachTexts.length) return false;
+  const last = coachTexts[coachTexts.length - 1];
+  const again = isCopyReply(last);
+  // The latest message the coach itself wrote: what it just asked for.
+  const asked = [...coachTexts].reverse().find((c) => !isCopyReply(c)) || '';
+  const invited = ` ${trigrams(invitedText(asked)).join(' | ')} `;
   const theirs = ` ${coachTexts.map((t) => normalizeForMatch(t)).join(' | ')} `;
   const copied = (t) => {
     const ws = normalizeForMatch(t).split(' ').filter(Boolean);
     if (ws.length < REPEAT_WORDS) return false;
-    const grams = ws.slice(2).map((_, i) => ws.slice(i, i + 3).join(' '));
-    return grams.filter((g) => theirs.includes(` ${g} `)).length / grams.length > COPIED_SHARE;
+    const grams = trigrams(t).filter((g) => !invited.includes(` ${g} `));
+    if (grams.length < 3) return false;
+    return grams.filter((g) => theirs.includes(` ${g} `)).length / grams.length > (again ? REPEAT_AGAIN_SHARE : COPIED_SHARE);
   };
   if (copied(text)) return true;
   // A quoted passage is what they're offering as their answer, judged on its
