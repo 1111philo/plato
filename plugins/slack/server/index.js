@@ -323,6 +323,9 @@ export default {
   },
   // The bot token and settings are cleared by the host; "Submit to plato" also
   // keeps waiting posts and its setup.
+  async onDeactivate() {
+    await proof.purge();
+  },
   async onUninstall() {
     await proof.uninstall();
   },

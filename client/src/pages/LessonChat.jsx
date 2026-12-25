@@ -36,7 +36,7 @@ import { Button } from '@/components/ui/button';
 /** A post submitted from outside the lesson, as the learner sent it. */
 function SubmittedPost({ evidence }) {
   return (
-    <figure className="ml-auto mt-1 max-w-[85%] rounded-2xl rounded-br-sm border border-border bg-muted px-3 py-2 text-sm">
+    <figure data-chat-message="user" tabIndex={-1} className="ml-auto mt-1 max-w-[85%] rounded-2xl rounded-br-sm border border-border bg-muted px-3 py-2 text-sm">
       <figcaption className="text-xs text-muted-foreground"><span className="sr-only">You sent: </span>Your {evidence.source}</figcaption>
       <blockquote className="whitespace-pre-wrap break-words">{evidence.text}</blockquote>
     </figure>
@@ -287,6 +287,7 @@ export default function LessonChat() {
           ...(hasLinks ? { links: links.map(({ url, title }) => ({ url, title })) } : {}),
         }
       : null;
+    let saveFailed = false;
     setMessages(prev => [...prev, {
       role: 'user', content: text || '', msgType: MSG_TYPES.USER,
       phase: LESSON_PHASES.LEARNING,
@@ -311,6 +312,7 @@ export default function LessonChat() {
       }
       const assistantMsg = result.messages.find(m => m.role === 'assistant');
       pendingAfterStreamRef.current = { msgs: assistantMsg ? [assistantMsg] : [], p: result.phase, confetti: result.achieved };
+      saveFailed = !!result.saveFailed;
       if (result.saveFailed === 'too_long') setError('This conversation is too long to save any more of it. Your progress is still saved; copy anything you need from new replies.');
       else if (result.saveFailed) setError('This reply couldn’t be saved, so it may be missing after you reload. Copy anything you need from it.');
       setStreamingText(null);
@@ -338,7 +340,8 @@ export default function LessonChat() {
     try {
       setLessonKB(await getLessonKB(lessonGroupId));
     } catch { /* the next turn refreshes it */ }
-    return true;
+    // Evidence that didn't save stays waiting with its plugin.
+    return !(evidence && saveFailed);
   }, [lessonGroupId, lesson, setComposeText, setComposeImages]);
 
   const isCustomLesson = lessonGroupId?.startsWith('custom-');

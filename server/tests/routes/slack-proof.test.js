@@ -12,6 +12,8 @@ const START = Date.parse('2026-12-20T10:00:00Z');
 const NOW = Date.parse('2026-12-20T12:00:00Z');
 const ts = (ms) => `${ms / 1000}.000100`;
 
+const conflict = () => Object.assign(new Error('conflict'), { name: 'ConditionalCheckFailedException' });
+
 function setup({ users, config, settings } = {}) {
   const store = new Map();
   const key = (u, k) => `${u}|${k}`;
@@ -21,8 +23,12 @@ function setup({ users, config, settings } = {}) {
   const db = {
     getSyncData: async (u, k) => store.get(key(u, k)) || null,
     putSyncData: async (u, k, data, version) => {
-      if ((store.get(key(u, k))?.version || 0) !== version) throw Object.assign(new Error('conflict'), { name: 'ConditionalCheckFailedException' });
-      store.set(key(u, k), { data: structuredClone(data), version: version + 1 });
+      if (version && store.has(key(u, k)) && store.get(key(u, k)).version !== version) throw conflict();
+      store.set(key(u, k), { data: structuredClone(data), version: (version || 0) + 1 });
+    },
+    createSyncData: async (u, k, data) => {
+      if (store.has(key(u, k))) throw conflict();
+      store.set(key(u, k), { data: structuredClone(data), version: 1 });
     },
     deleteSyncData: async (u, k) => { store.delete(key(u, k)); },
     listAllUsers: async () => users || [
@@ -241,6 +247,34 @@ describe('Submit to plato: setup', () => {
     await ok.proof.saveConfig({ enabled: true, teamId: 'T1', lessonChannels: { L1: 'C1' }, retentionHours: 24 });
     assert.equal((await ok.proof.getConfig()).config.retentionHours, 24);
     assert.deepEqual((await ok.proof.getConfig()).missing, []);
+  });
+});
+
+describe('Submit to plato: real store behaviour', () => {
+  it('two posts submitted at once both wait', async () => {
+    const t = setup();
+    await Promise.all([t.send(), t.send(t.payload({}, { ts: ts(START + 90_000) }))]);
+    assert.equal(t.pending().length, 2);
+  });
+
+  it('a post already in the chat stops waiting', async () => {
+    const t = setup();
+    await t.send();
+    t.seed('u1', 'messages:L1', [{ role: 'user', metadata: { evidence: { ref: `slack:C1:${ts(START + 60_000)}` } } }]);
+    assert.deepEqual((await t.proof.pending('u1', 'L1')).items, []);
+    assert.deepEqual(t.pending(), []);
+  });
+
+  it('turning the plugin off deletes waiting posts and keeps the setup', async () => {
+    const t = setup();
+    await t.send();
+    await t.proof.purge();
+    assert.equal(t.store.has(`u1|${PENDING_KEY}`), false);
+    assert.equal(t.store.has('_system|plugins:slack-proof'), true);
+  });
+
+  it('keeps the post where a learner’s reset and export reach it', () => {
+    assert.ok(!PENDING_KEY.startsWith('userMeta:'));
   });
 });
 

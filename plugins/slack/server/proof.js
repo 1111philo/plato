@@ -17,7 +17,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const CALLBACK_ID = 'submit_to_plato';
-export const PENDING_KEY = 'userMeta:slack-proof';
+// Not `userMeta:` (admin-owned): the learner's own, so their reset and export include it.
+export const PENDING_KEY = 'pending:slack-proof';
 const CONFIG_KEY = 'plugins:slack-proof';
 const INDEX_KEY = 'plugins:slack-proof-index';
 const FRESH_SECONDS = 300; // Slack's own guidance for its signed requests
@@ -91,8 +92,14 @@ export function createProof(deps) {
       const next = fn(item?.data);
       if (next === undefined) return;
       if (next === null) { if (item) await db.deleteSyncData(userId, key); return; }
-      try { await db.putSyncData(userId, key, next, item?.version || 0); return; } catch (e) {
-        if (e.name !== 'ConditionalCheckFailedException' || attempt >= 2) throw e;
+      // A write with no version overwrites whatever is there, so a new record is create-only.
+      try {
+        if (item) await db.putSyncData(userId, key, next, item.version);
+        else await db.createSyncData(userId, key, next);
+        return;
+      } catch (e) {
+        if (e.name !== 'ConditionalCheckFailedException' || attempt >= 4) throw e;
+        await new Promise((r) => setTimeout(r, Math.random() * 40 * (attempt + 1)));
       }
     }
   }
@@ -113,24 +120,24 @@ export function createProof(deps) {
     return left;
   }
 
+  const indexed = async () => Object.keys((await db.getSyncData('_system', INDEX_KEY))?.data?.users || {});
+  const listed = (data, userId, on) => {
+    if (!!data?.users?.[userId] === on) return undefined;
+    const users = { ...(data?.users || {}) };
+    if (on) users[userId] = true; else delete users[userId];
+    return { users };
+  };
+
   /** Expired posts of learners who haven't come back. At most every 10 minutes. */
   async function sweep(config) {
     if (now() - lastSweep < SWEEP_EVERY_MS) return;
     lastSweep = now();
-    const index = (await db.getSyncData('_system', INDEX_KEY))?.data?.users || {};
-    // Everyone with a waiting post (few): a shortened retention period counts too.
-    const due = Object.keys(index);
-    const kept = {};
-    for (const userId of due) {
-      const left = await prune(userId, config);
-      kept[userId] = left.length ? Math.min(...left.map((i) => expiry(i, config))) : null;
+    for (const userId of await indexed()) {
+      if ((await prune(userId, config)).length) continue;
+      await change('_system', INDEX_KEY, (data) => listed(data, userId, false));
+      // A post saved while we were dropping the entry: list it again.
+      if ((await db.getSyncData(userId, PENDING_KEY))?.data) await change('_system', INDEX_KEY, (data) => listed(data, userId, true));
     }
-    if (!due.length) return;
-    await change('_system', INDEX_KEY, (data) => {
-      const users = { ...(data?.users || {}) };
-      for (const [id, at] of Object.entries(kept)) { if (at) users[id] = at; else delete users[id]; }
-      return { users };
-    });
   }
 
   /** When this learner started the lesson, by the server's clock where it has one; null when it isn't under way. */
@@ -186,11 +193,10 @@ export function createProof(deps) {
       id: `${channel.id}-${message.ts}`, ref, channelId: channel.id, lessonIds: open, postedAt: posted, text,
       thread: threadKind(message, user.id), submittedAt: now(), expiresAt: now() + config.retentionHours * HOUR,
     };
+    // Listed first, so a saved post is never one the sweep doesn't know about.
+    await change('_system', INDEX_KEY, (data) => listed(data, account.userId, true));
     await change(account.userId, PENDING_KEY, (data) => ({
       items: [...(data?.items || []).filter((i) => i.id !== item.id && expiry(i, config) > now()), item].slice(-MAX_PENDING),
-    }));
-    await change('_system', INDEX_KEY, (data) => ({
-      users: { ...(data?.users || {}), [account.userId]: Math.min(item.expiresAt, data?.users?.[account.userId] ?? item.expiresAt) },
     }));
 
     const links = [];
@@ -225,7 +231,10 @@ export function createProof(deps) {
     async pending(userId, lessonId) {
       const config = await readConfig();
       await sweep(config);
-      const items = await prune(userId, config);
+      // Already in the chat (a delete that didn't arrive): it stops waiting.
+      const messages = (await db.getSyncData(userId, `messages:${lessonId}`))?.data;
+      const inChat = new Set((Array.isArray(messages) ? messages : []).map((m) => m?.metadata?.evidence?.ref).filter(Boolean));
+      const items = await prune(userId, config, (i) => inChat.has(i.ref));
       const settings = await getSettings();
       if (!ready(config, settings)) return { enabled: false, items: [] };
       const started = await startOf(userId, lessonId);
@@ -262,6 +271,12 @@ export function createProof(deps) {
       const missing = missingSetup(config, await getSettings());
       if (config.enabled && missing.length) throw invalid(`Still needed: ${missing.join(', ')}.`);
       await change('_system', CONFIG_KEY, () => config);
+    },
+
+    /** The plugin is turned off: nothing would expire waiting posts, so delete them. */
+    async purge() {
+      for (const userId of await indexed()) await db.deleteSyncData(userId, PENDING_KEY);
+      await db.deleteSyncData('_system', INDEX_KEY);
     },
 
     /** "Delete plugin data": every waiting post, the index and the setup. */

@@ -92,14 +92,17 @@ asked for. Screenshots keep working everywhere.
 | Data | Sent to the AI | Stored |
 |---|---|---|
 | Team, user and author IDs | no | no |
-| Post text (mentions removed, 2,000 characters at most) | when the learner sends it | until sent or expired (`userMeta:slack-proof`), then with the chat message |
+| Post text (mentions removed, 2,000 characters at most) | when the learner sends it | until sent or expired (`pending:slack-proof`), then with the chat message |
 | Channel ID | no | same |
 | Post time and thread kind | yes | same |
 | Raw payload, response URL, files | no | no |
 
 Waiting posts are deleted when sent, removed or replaced; expired ones when
 read, or by a sweep that runs as learners open lessons (so it can lag);
-all of them by **Delete plugin data**.
+all of them when the plugin is turned off, or by **Delete plugin data**.
+A learner's own progress reset and data export include them. The sweep needs
+someone to open a lesson: with no traffic, an expired post stays stored (and
+unused) until then.
 
 The learner's browser writes its own chat record, so these checks show where a
 post came from, not that a lesson was completed.
