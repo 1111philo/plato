@@ -256,7 +256,7 @@ A code and the lesson’s id. Never conversation text.
 | Amazon CloudWatch Logs | **plato**’s error log. | always | Error codes with a user id and lesson id. Never conversation text. |
 | Amazon SES | Sends **plato**’s email. | always | Invites, password resets, reminders and digests: your email address, name, and lesson names. Never conversation text. |
 | AWS Systems Manager | Holds the server’s settings. | always | Nothing about learners. |
-| Web pages you attach | **plato**’s server reads a page you attach to a message. | when a learner attaches a link | A request for that page from **plato**’s server. The site doesn’t learn who you are. |
+| Web pages you attach | **plato**’s server reads a page you attach to a message. | when a learner attaches a link | A request for that page from **plato**’s server, and, for a WordPress site, one for its public list of page titles. The site doesn’t learn who you are. |
 | Your institution’s sign-in (Microsoft Entra) | Signs you in with your institution account. | when the classroom turns on single sign-on | A sign-in request. **plato** receives your name, email and an id; nothing about your lessons is sent. |
 | Slack | Invites and links classroom members. | when the classroom connects Slack | Email addresses, to find or invite members. Never lesson content. |
 | WordPress.org and GitHub | Background for lessons about WordPress. | when the classroom turns on the WordPress Info plugin | Search terms written from the lesson (not from your messages) to developer.wordpress.org, make.wordpress.org and api.github.com. |
