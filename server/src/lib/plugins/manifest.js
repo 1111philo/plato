@@ -20,6 +20,7 @@ const SLOT_NAMES = new Set([
   'adminProfileFields',
   'learnerProfileFields',
   'learnerHomeBanner',
+  'lessonEvidence',
 ]);
 const HOOK_NAMES = new Set([
   'userCreated',

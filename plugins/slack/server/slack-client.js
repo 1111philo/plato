@@ -184,3 +184,19 @@ export async function inviteToSlackChannel(token, channelId, slackUserId) {
     throw err;
   }
 }
+
+// Slack waits 3 seconds for a shortcut's reply: one short try.
+const PROOF_CALL = { timeout: 2000, retryConfig: { retries: 0 }, rejectRateLimitedCalls: true };
+
+/** The window a learner sees after using "Submit to plato". */
+export async function openProofModal(token, triggerId, text) {
+  await getSlackClient(token, PROOF_CALL).views.open({
+    trigger_id: triggerId,
+    view: {
+      type: 'modal',
+      title: { type: 'plain_text', text: 'Submit to plato' },
+      close: { type: 'plain_text', text: 'Close' },
+      blocks: [{ type: 'section', text: { type: 'mrkdwn', text } }],
+    },
+  });
+}

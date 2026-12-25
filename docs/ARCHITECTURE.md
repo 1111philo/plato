@@ -1965,6 +1965,15 @@ next could never be backed up. `client/src/lib/evidence.js`:
 - A page shows its current contents, never who made it or what changed.
 - Typed text and page text can't imitate **plato**'s markers (`neutralizeMarkers`).
 
+### Posts submitted from Slack (#695, experimental)
+
+A plugin can hand core a post it has checked is the learner's (slot
+`lessonEvidence`); core knows nothing about Slack. The post goes as its own
+block in the turn, stays on the message (`metadata.evidence`) and is shown
+again on later turns. The server also records each lesson's start by its own
+clock (`lessonStart:<lessonId>`, not a learner key). Details, data and setup:
+`plugins/slack/docs/README.md`.
+
 ### What the coach trusts
 
 `coach.md` → "What you can trust": everything the learner sends (text,

@@ -26,7 +26,7 @@ import { LESSON_PHASES, MSG_TYPES, MAX_EXCHANGES, MAX_PROGRESS, MAX_INSIGHTS } f
 import { mergeObjectivesMet, objectivesMetForContext } from './lessonWork.js';
 import {
   finishedPage, finishedWorkShown, misusedEvidence, neutralizeMarkers, pageBlocks,
-  pageHash, recordEvidence, reusableEvidence, supportFromVerdict,
+  evidenceBlock, historyContent, pageHash, recordEvidence, reusableEvidence, supportFromVerdict,
 } from './evidence.js';
 import { openTrace, traceBytes, traceFull } from './traceSession.js';
 import { rulesApplied } from './lessonTrace.js';
@@ -683,10 +683,11 @@ export async function reopenEvidence(lessonId, items) {
 /**
  * Send a message in the lesson conversation.
  * @param {string|string[]|null} imageDataUrl - data URL(s) for attached images
+ * @param {object} [evidence] - a post the learner submitted (`lessonEvidence` slot), sent with this turn and saved on the message
  * @param {object[]} links - attached links [{ url, title, text }]; the page
  *   text is sent to the coach this turn but only `{ url, title }` is persisted.
  */
-export async function sendMessage(lessonId, lesson, text, imageDataUrl, links, onStream) {
+export async function sendMessage(lessonId, lesson, text, imageDataUrl, links, onStream, evidence = null) {
   assertNotImpersonating('send a message');
   let lessonKB = await getLessonKB(lessonId);
   // Trace mode (#595): a recorder when it's on, else undefined. A lesson that
@@ -702,7 +703,7 @@ export async function sendMessage(lessonId, lesson, text, imageDataUrl, links, o
     }
   }
   try {
-    return await sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, onStream, lessonKB, trace);
+    return await sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, onStream, lessonKB, trace, evidence);
   } catch (e) {
     trace?.fail(e);
     throw e;
@@ -711,7 +712,7 @@ export async function sendMessage(lessonId, lesson, text, imageDataUrl, links, o
   }
 }
 
-async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, onStream, lessonKB, trace) {
+async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, onStream, lessonKB, trace, evidence) {
   const profileSummary = await getLearnerProfileSummary();
   // Events the server logs (a code and the lesson id only), noted in the trace too.
   const report = (code) => { orchestrator.reportEvent(code, { lessonId }); trace?.step('event', { code }); };
@@ -777,10 +778,10 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   // plato's own copy replies go to the coach as a note (forCoach): kept as
   // they were, they read as the coach's, and it started repeating them.
   const shownTail = allMsgs.slice(-COACH_TAIL)
-    .map(m => ({ role: m.role, content: m.content }))
+    // Earlier typed text can't pass itself off as plato's notes, and a submitted post stays with its message.
+    .map(m => ({ role: m.role, content: historyContent(m) }))
     .filter(m => m.content && (typeof m.content === 'string' ? m.content.trim() : m.content.length));
-  // Earlier typed text can't pass itself off as plato's notes either.
-  const tail = forCoach(shownTail.map((m) => (m.role === 'user' && typeof m.content === 'string' ? { ...m, content: neutralizeMarkers(m.content) } : m)));
+  const tail = forCoach(shownTail);
   trace?.step('tail', {
     stored: allMsgs.length, sent: tail.length, limit: COACH_TAIL, olderLeftOut: Math.max(0, allMsgs.length - COACH_TAIL),
     // Earlier images and attached pages aren't sent again: only this turn's are.
@@ -788,7 +789,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     earlierLinks: allMsgs.filter((m) => m.metadata?.links?.length).length,
   });
 
-  const userParts = buildUserParts(text, imageDataUrls, linkList, unopened);
+  const userParts = [...buildUserParts(text, imageDataUrls, linkList, unopened), ...(evidence ? [{ type: 'text', text: evidenceBlock(evidence) }] : [])];
 
   // Always include context as first message so coach has lesson + profile info
   const name = await learnerFirstName();
@@ -796,7 +797,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   const contextMsg = buildContext(lesson, lessonKB, profileSummary, name, courseProgress, learnerLanguageName());
   const messages = [{ role: 'user', content: contextMsg }, { role: 'assistant', content: 'Ready.' }, ...tail];
   // Collapse to a plain string only when the turn is a single text block.
-  messages.push({ role: 'user', content: userParts.length === 1 && userParts[0].type === 'text' ? userParts[0].text : userParts });
+  messages.push({ role: 'user', content: !evidence && userParts.length === 1 && userParts[0].type === 'text' ? userParts[0].text : userParts });
   trace?.step('context', { context: JSON.parse(contextMsg) });
   trace?.setBase(messages);
 
@@ -941,7 +942,8 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     lesson, kb: lessonKB, parsed: coachReply, messages,
     imageParts: userParts.filter((p) => p.type === 'image'),
     // A screenshot sent earlier in the lesson counts for an exemplar that asks for one.
-    imageSent: allMsgs.some((m) => m.role === 'user' && m.metadata?.imageKeys?.length),
+    // A submitted post counts too: the classroom chose a post in that channel as this lesson's proof.
+    imageSent: !!evidence || allMsgs.some((m) => m.role === 'user' && (m.metadata?.imageKeys?.length || m.metadata?.evidence)),
     // This turn's screenshots and pages, and how to show earlier ones again.
     // Nothing is recorded from a message plato answered itself (a copy).
     turn: repeated || agreed ? null : { images: imageKeys, links: linkList.map((l) => l.url), pages: linkList.map((l) => ({ url: l.url, text: l.text || '' })), at: ts() },
@@ -1013,12 +1015,12 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   // Persist only `{ url, title }` for links — never the fetched page text
   // (image parity; the text was injected into this turn's AI call only).
   const metaLinks = linkList.map(({ url, title }) => ({ url, title }));
-  const metadata = (imageKeys.length > 0 || metaLinks.length > 0)
-    ? { ...(imageKeys.length > 0 ? { imageKeys } : {}), ...(metaLinks.length > 0 ? { links: metaLinks } : {}) }
+  const metadata = (imageKeys.length > 0 || metaLinks.length > 0 || evidence)
+    ? { ...(imageKeys.length > 0 ? { imageKeys } : {}), ...(metaLinks.length > 0 ? { links: metaLinks } : {}), ...(evidence ? { evidence } : {}) }
     : null;
   const persistedUserMsg = {
     role: 'user',
-    content: text || (imageDataUrls.length > 0 ? '[image]' : (metaLinks.length > 0 ? '[link]' : '')),
+    content: text || (imageDataUrls.length > 0 ? '[image]' : metaLinks.length > 0 ? '[link]' : evidence ? '[post]' : ''),
     msgType: MSG_TYPES.USER, phase,
     metadata, timestamp: ts(),
   };

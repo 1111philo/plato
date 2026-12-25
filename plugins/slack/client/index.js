@@ -6,9 +6,11 @@
  */
 
 import SlackSettingsPanel from './SlackSettingsPanel.jsx';
+import LessonEvidence from './LessonEvidence.jsx';
 
 export default {
   slots: {
     adminSettingsPanel: SlackSettingsPanel,
+    lessonEvidence: LessonEvidence,
   },
 };

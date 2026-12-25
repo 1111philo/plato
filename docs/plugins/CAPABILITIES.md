@@ -117,6 +117,7 @@ Lets the plugin register a component for the named slot. The slot must exist in 
 
 - `ui.slot.adminSettingsPanel`
 - `ui.slot.adminUserRowAction`
+- `ui.slot.lessonEvidence` (API 1.8.0)
 
 Required for every entry in `extensionPoints.slots`.
 

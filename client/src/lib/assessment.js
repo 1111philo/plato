@@ -14,7 +14,7 @@
  * checked off). Unit tests: client/tests/assessment.test.js.
  */
 
-import { neutralizeMarkers } from './evidence.js';
+import { neutralizeMarkers, POST_MARKER } from './evidence.js';
 import { UNOPENED_PREFIX } from './typedLinks.js';
 
 const MAX_PROGRESS = 10;
@@ -80,7 +80,7 @@ function messageText(content, role) {
       // objective about it asks for (Blake, 2026-12-06: "that reading would
       // dictate if they passed"). Not the learner's words for anything else.
       if (role === 'user' && part.text.startsWith(LINK_CONTEXT_PREFIX)) out.push(pageForCheck(part.text));
-      else out.push(role === 'user' && !part.text.startsWith(UNOPENED_PREFIX) ? neutralizeMarkers(part.text) : part.text);
+      else out.push(role === 'user' && !part.text.startsWith(UNOPENED_PREFIX) && !part.text.startsWith(POST_MARKER) ? neutralizeMarkers(part.text) : part.text);
     } else if (part?.type === 'image') out.push('[image]');
   }
   return out.join('\n');

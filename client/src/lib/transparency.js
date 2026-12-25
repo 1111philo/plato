@@ -261,6 +261,6 @@ export const SERVICES = Object.freeze({
   ssm: { name: 'AWS Systems Manager', role: 'Holds the server’s settings.', when: 'always', sent: 'Nothing about learners.' },
   linkFetch: { name: 'Web pages you attach', role: 'plato’s server reads a page you attach to a message.', when: 'when a learner attaches a link', sent: 'A request for that page from plato’s server. The site doesn’t learn who you are.' },
   sso: { name: 'Your institution’s sign-in (Microsoft Entra)', role: 'Signs you in with your institution account.', plugin: 'entra-sso', when: 'when the classroom turns on single sign-on', sent: 'A sign-in request. plato receives your name, email and an id; nothing about your lessons is sent.' },
-  slack: { name: 'Slack', role: 'Invites and links classroom members.', plugin: 'slack', when: 'when the classroom connects Slack', sent: 'Email addresses, to find or invite members. Never lesson content.' },
+  slack: { name: 'Slack', role: 'Invites and links classroom members.', plugin: 'slack', when: 'when the classroom connects Slack', sent: 'Email addresses, to find or invite members. Where the classroom turns on Submit to plato, Slack also sends plato the post a learner submits; nothing from a lesson goes to Slack.' },
   wordpress: { name: 'WordPress.org and GitHub', role: 'Background for lessons about WordPress.', plugin: 'wordpress-info', when: 'when the classroom turns on the WordPress Info plugin', sent: 'Search terms written from the lesson (not from your messages) to developer.wordpress.org, make.wordpress.org and api.github.com.' },
 });

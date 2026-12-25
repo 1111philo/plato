@@ -54,7 +54,63 @@ not in the workspace is recorded as "Not in the workspace".
   `user.slackUserId`. Existing links stay, and nobody is added to a channel.
   Needs `users:read.email`.
 
-## Routes (admin-only)
+## Submit to plato (experimental, off by default)
+
+A learner uses a message shortcut on **their own** Slack post; **plato** keeps
+it for the lesson that channel is mapped to; the learner opens the lesson and
+chooses **Send to coach**. No channel history is read, and no history scope is
+asked for. Screenshots keep working everywhere.
+
+### Setup
+
+1. In the Slack app: **Interactivity & Shortcuts** → turn interactivity on,
+   Request URL `https://<your plato>/v1/plugins/slack/interactions`.
+2. **Create New Shortcut** → *On messages*, name `Submit to plato`, callback ID
+   `submit_to_plato`.
+3. Add the bot scope `commands` (the only new one) and reinstall the app.
+4. In **plato** (Plugins → Slack): the app's **signing secret** (Basic
+   Information), the workspace ID, a channel for each lesson, and how long to
+   keep posts that haven't been sent (1–168 hours; 72 suggested). Then turn it
+   on. That switch is the privacy decision.
+
+### Who and what is accepted
+
+- The request is signed by Slack within the last 5 minutes, from the configured
+  workspace.
+- The person using the shortcut wrote the post.
+- Exactly one **plato** account holds their Slack ID (`user.slackUserId`). No
+  email matching. Some older links were made by email match and aren't marked.
+- The channel is mapped to a lesson they've started and not completed.
+- The post is newer than that start (no tolerance): the server's own record
+  (`lessonStart:<lessonId>`), or for lessons already under way at deploy, the
+  browser's `startedAt`.
+- A reply counts as "to another person" only when Slack says whose thread it
+  was; otherwise it's recorded as unknown.
+
+### Data
+
+| Data | Sent to the AI | Stored |
+|---|---|---|
+| Team, user and author IDs | no | no |
+| Post text (mentions removed, 2,000 characters at most) | when the learner sends it | until sent or expired (`userMeta:slack-proof`), then with the chat message |
+| Channel ID | no | same |
+| Post time and thread kind | yes | same |
+| Raw payload, response URL, files | no | no |
+
+Waiting posts are deleted when sent, removed or replaced; expired ones when
+read, or by a sweep that runs as learners open lessons (so it can lag);
+all of them by **Delete plugin data**.
+
+The learner's browser writes its own chat record, so these checks show where a
+post came from, not that a lesson was completed.
+
+### Known limit
+
+Slack waits 3 seconds for a reply. A warm server answers in time; a cold start
+has not been measured against it. A learner who sees "didn't respond" can try
+again.
+
+## Routes
 
 - `POST /v1/plugins/slack/admin/test` — validate a bot token (no persistence)
 - `GET  /v1/plugins/slack/admin/users?q=` — search workspace users (the member list is read from Slack at most once a minute; 429 `slack_rate_limited` when Slack is rate-limiting)
@@ -64,6 +120,10 @@ not in the workspace is recorded as "Not in the workspace".
 - `POST /v1/plugins/slack/admin/link` — `{ userIds }`: link accounts by email; returns `{ linked, alreadyLinked, notInWorkspace, failed }`
 - `GET  /v1/plugins/slack/admin/auto-invite` — recent auto-invite results
 - `POST /v1/plugins/slack/admin/auto-invite/retry` — `{ userId }` or `{ all: true }`
+- `GET|PUT /v1/plugins/slack/admin/proof`, `GET .../admin/proof/workspace` — Submit to plato setup
+
+Not admin: `GET /v1/plugins/slack/proof?lessonId=` and `DELETE .../proof/:id`
+(the signed-in learner's own), and `POST .../interactions` (Slack's signature).
 
 ## Disabling
 

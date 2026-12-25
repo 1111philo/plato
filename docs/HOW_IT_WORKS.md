@@ -260,5 +260,5 @@ A code and the lesson’s id. Never conversation text.
 | AWS Systems Manager | Holds the server’s settings. | always | Nothing about learners. |
 | Web pages you attach | **plato**’s server reads a page you attach to a message. | when a learner attaches a link | A request for that page from **plato**’s server. The site doesn’t learn who you are. |
 | Your institution’s sign-in (Microsoft Entra) | Signs you in with your institution account. | when the classroom turns on single sign-on | A sign-in request. **plato** receives your name, email and an id; nothing about your lessons is sent. |
-| Slack | Invites and links classroom members. | when the classroom connects Slack | Email addresses, to find or invite members. Never lesson content. |
+| Slack | Invites and links classroom members. | when the classroom connects Slack | Email addresses, to find or invite members. Where the classroom turns on Submit to **plato**, Slack also sends **plato** the post a learner submits; nothing from a lesson goes to Slack. |
 | WordPress.org and GitHub | Background for lessons about WordPress. | when the classroom turns on the WordPress Info plugin | Search terms written from the lesson (not from your messages) to developer.wordpress.org, make.wordpress.org and api.github.com. |

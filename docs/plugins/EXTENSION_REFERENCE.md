@@ -53,6 +53,14 @@ Flat reference of every **plato** extension point. One section per surface; no n
 - **Props:** `{}`
 - **Phase:** 2
 
+### `lessonEvidence`
+
+- **Capability:** `ui.slot.lessonEvidence`
+- **Renders inside:** a lesson that's under way, once, above the composer (not when completed or in View as User). A component that throws is left out; the lesson carries on.
+- **Props:** `{ lessonId: string, disabled: boolean, onSend: (evidence) => Promise<boolean> }`
+- **`evidence`:** `{ source, ref, postedAt, note?, text }`: something the learner published elsewhere and the plugin has checked is theirs. It's sent as the learner's next message, saved on it (`metadata.evidence`), and shown to the coach and the grading check as their own words. `ref` is never sent to the AI. It also clears an exemplar's screenshot requirement.
+- **Since:** API 1.8.0. It can't override completion: the grading check still decides.
+
 ## Lifecycle methods
 
 Optional functions a plugin's `server/index.js` default export can declare.

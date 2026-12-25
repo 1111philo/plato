@@ -93,7 +93,9 @@ export type SlotName =
   | 'adminHomeKpi'
   | 'adminProfileFields'
   | 'learnerProfileFields'
-  | 'learnerHomeBanner';
+  | 'learnerHomeBanner'
+  // API 1.8.0: proof waiting to be sent, above the lesson composer.
+  | 'lessonEvidence';
 
 // ---------- Hooks ----------
 
@@ -302,6 +304,12 @@ export interface SlotProps {
   adminProfileFields: { user: AdminUser };
   learnerProfileFields: { profile: LearnerProfile };
   learnerHomeBanner: Record<string, never>;
+  lessonEvidence: {
+    lessonId: string;
+    disabled: boolean;
+    /** Send it as the learner's next message. Resolves false when it didn't send. */
+    onSend: (evidence: { source: string; ref: string; postedAt: string; note?: string; text: string }) => Promise<boolean>;
+  };
 }
 
 export interface SettingsPanelProps {

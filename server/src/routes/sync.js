@@ -33,6 +33,18 @@ function validateDataKey(dataKey) {
   return VALID_DATA_KEYS.test(dataKey);
 }
 
+// A new record needs no read; a restarted lesson's replaces the old one.
+async function recordLessonStart(userId, lessonId) {
+  const key = `lessonStart:${lessonId}`;
+  const data = { at: Date.now() };
+  try {
+    await db.putSyncData(userId, key, data, 0);
+  } catch (err) {
+    if (err.name !== 'ConditionalCheckFailedException') throw err;
+    await db.putSyncData(userId, key, data, (await db.getSyncData(userId, key))?.version || 0);
+  }
+}
+
 // Maintain denormalized activity counters on the user record (#136). Called
 // after each successful sync write. `oldStatus` is the lessonKB status as
 // it existed *before* the write (or null if no prior record / non-lessonKB);
@@ -46,6 +58,9 @@ function validateDataKey(dataKey) {
 async function applyActivityEffects(userId, dataKey, oldStatus, data) {
   try {
     if (dataKey.startsWith('lessonKB:')) {
+      // When each lesson was started, by this server's clock (the record's own
+      // `startedAt` is the browser's). Not a learner key: see VALID_DATA_KEYS.
+      if (oldStatus === LESSON_KB_ABSENT) await recordLessonStart(userId, dataKey.slice('lessonKB:'.length));
       // A public lesson's first record: a start, for the agent-health rates
       // (lib/agent-health.js). The completion below counts there too.
       // Only where counters are written, and through the _system cache, so a
@@ -195,7 +210,7 @@ sync.get('/v1/sync', async (c) => {
   const items = await db.getSyncDataExcept(resolved.userId, BULK_EXCLUDED);
   return c.json(items
     // notify:* is server-only bookkeeping (opt-outs come from /v1/me/notifications).
-    .filter((item) => !['userMeta:', 'notify:', ...BULK_EXCLUDED].some((p) => item.dataKey?.startsWith(p)))
+    .filter((item) => !['userMeta:', 'notify:', 'lessonStart:', ...BULK_EXCLUDED].some((p) => item.dataKey?.startsWith(p)))
     .map(shape));
 });
 

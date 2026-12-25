@@ -150,7 +150,28 @@ export function misusedEvidence(verdict, check, { earlier, transcript, current =
 const withoutPages = (text) => String(text || '').split(PAGE_MARKER)
   .map((part, i) => (i ? part.split(PAGE_END).slice(1).join(PAGE_END) : part)).join(' ');
 
+export const POST_MARKER = '[a post plato checked';
+
+/**
+ * A post the learner submitted from outside the lesson, as the coach and the
+ * grading check read it. `evidence` is what a plugin's `lessonEvidence` slot
+ * handed over: `{ source, ref, postedAt, note, text }`; `ref` isn't sent.
+ */
+export function evidenceBlock({ source, postedAt, note, text }) {
+  const line = (s) => neutralizeMarkers(s).replace(/[\]\n]+/g, ' ');
+  const when = String(postedAt || '').slice(0, 16).replace('T', ' ');
+  return `${POST_MARKER} — the learner’s own ${line(source)}, in a channel the classroom chose for this lesson; posted ${when} UTC${note ? `; ${line(note)}` : ''}]\n${neutralizeMarkers(text)}\n[end of the post]`;
+}
+
+/** A stored message as later turns send it: the learner's words, then any post they submitted with them. */
+export function historyContent({ role, content, metadata }) {
+  if (role !== 'user' || typeof content !== 'string') return content;
+  if (!metadata?.evidence) return neutralizeMarkers(content);
+  const typed = content === '[post]' ? '' : neutralizeMarkers(content);
+  return [...(typed ? [{ type: 'text', text: typed }] : []), { type: 'text', text: evidenceBlock(metadata.evidence) }];
+}
+
 /** Text a learner typed, or a page said, can't pass itself off as plato's own notes. */
 export function neutralizeMarkers(text) {
-  return String(text ?? '').replace(/\[(?=\s*(?:a web page plato|end of the page|reference context|a slack post plato|plato could not))/gi, '(');
+  return String(text ?? '').replace(/\[(?=\s*(?:a web page plato|end of the page|reference context|a post plato|end of the post|plato could not))/gi, '(');
 }

@@ -118,7 +118,8 @@
         "adminHomeKpi",
         "adminProfileFields",
         "learnerProfileFields",
-        "learnerHomeBanner"
+        "learnerHomeBanner",
+        "lessonEvidence"
       ]
     },
     "hookName": {
