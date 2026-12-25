@@ -182,6 +182,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   const confirms = confirmingCounts(kb);
   const plan = assessmentPlan(kb, parsed);
   const exemplar = lesson?.exemplar || kb?.exemplar || '';
+  const needsImage = !imageSent && !imageParts.length && exemplarAsksForImage(exemplar);
   // A turn that brings a screenshot or a page is also checked for the other
   // unmet objectives, only to record what it supports (lib/evidence.js): it
   // isn't re-sent later. Grading is still only of `plan.check`.
@@ -189,7 +190,11 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   const unmet = fresh ? (kb.objectives || []).map((_, i) => i + 1).filter((n) => !(kb.objectivesMet || []).includes(n - 1)) : [];
   const ask = [...new Set([...plan.check, ...unmet])].sort((a, b) => a - b);
   note('gradingPlan', { ...plan, ran: ask.length > 0, ...(ask.length > plan.check.length ? { recording: ask } : {}) });
-  if (!ask.length) return { parsed, assessment: null };
+  // The screenshot hold applies even with nothing left to grade: the objectives
+  // of a held turn are already saved as met, and the next 10 must not slip by.
+  // A link sent for it is checked whatever the coach scored.
+  const gate = plan.completionClaimed && needsImage;
+  if (!ask.length && !gate && !(needsImage && turn?.links.length)) return { parsed, assessment: null };
 
   // Nothing new this turn: show the check what was sent earlier for these objectives.
   let earlier = [];
@@ -198,7 +203,6 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   let items = !fresh && reopen ? reusableEvidence(kb.evidence, { check: plan.check, messages: sent }) : [];
   // A page standing in for a screenshot is opened again before it completes
   // anything: gone, or changed, and it has to be confirmed afresh.
-  const needsImage = !imageSent && !imageParts.length && exemplarAsksForImage(exemplar);
   const stand = needsImage && plan.completionClaimed ? kb.evidence?.find((e) => e.finished && !e.supersededBy) : null;
   const sentNow = stand ? turn?.pages?.find((p) => p.url === stand.ref) : null;
   if (stand && !sentNow && reopen) items = [...items.filter((e) => e !== stand), stand];
@@ -239,7 +243,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
     // the same request returns the same reply). Busy errors are retried by
     // orchestrator.callApi.
     let verdict;
-    try { verdict = parseVerdict(await assess(input, images, { purpose: 'grading check' })); } catch (e) {
+    try { verdict = !ask.length && !proofCheck ? {} : parseVerdict(await assess(input, images, { purpose: 'grading check' })); } catch (e) {
       note('gradingRetry', { why: String(e?.message || e) });
       verdict = parseVerdict(await assess(assessmentInput({ lesson, kb, transcript, check: ask, ...extra, note: FORMAT_NOTE }), images, { temperature: RETRY_TEMPERATURE, purpose: 'grading check, second try (the first reply could not be read)' }));
     }
@@ -273,7 +277,10 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   } catch (e) { note('gradingFailed', { why: String(e?.message || e), failuresBefore: kb.gradingCheckFailures || 0 }); grounded = null; }
   const keep = recorded ? { evidence: recorded } : {};
   // Only recording what this turn's evidence supports: nothing to grade.
-  if (!plan.check.length) return { parsed, assessment: null, ...keep };
+  if (!plan.check.length) {
+    if (!gate) return { parsed, assessment: null, ...keep };
+    grounded = { shown: [], missing: {}, ungrounded: [] };
+  }
 
   // Fail closed: when the check can't run, nothing new is checked off and a
   // completion waits for a turn it can (playground, 2026-11-21: failing open
