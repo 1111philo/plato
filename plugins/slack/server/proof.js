@@ -5,7 +5,7 @@
  * send it to the coach.
  *
  * What's kept: the post's text (other people's names removed), its channel,
- * time and thread kind, in the learner's own `userMeta:slack-proof`, for the
+ * time and thread kind, in the learner's own `pending:slack-proof`, for the
  * admin's retention period at most. Not kept: the raw payload, response URL,
  * files, or anyone's Slack ID.
  *
@@ -85,13 +85,12 @@ export function createProof(deps) {
   const { db, getSettings, openModal, now = Date.now, appUrl, log } = deps;
   let lastSweep = 0;
 
-  /** Versioned read-change-write; `fn` returns undefined to leave it, null to delete. */
+  /** Versioned read-change-write; `fn` returns undefined to leave it. */
   async function change(userId, key, fn) {
     for (let attempt = 0; ; attempt++) {
       const item = await db.getSyncData(userId, key);
       const next = fn(item?.data);
       if (next === undefined) return;
-      if (next === null) { if (item) await db.deleteSyncData(userId, key); return; }
       // A write with no version overwrites whatever is there, so a new record is create-only.
       try {
         if (item) await db.putSyncData(userId, key, next, item.version);
@@ -115,7 +114,8 @@ export function createProof(deps) {
       const items = data?.items || [];
       left = items.filter((i) => expiry(i, config) > now() && !drop(i));
       if (left.length === items.length) return undefined;
-      return left.length ? { items: left } : null;
+      // Written empty, not deleted: a delete has no version and would take a post saved meanwhile.
+      return { items: left };
     });
     return left;
   }
@@ -136,7 +136,7 @@ export function createProof(deps) {
       if ((await prune(userId, config)).length) continue;
       await change('_system', INDEX_KEY, (data) => listed(data, userId, false));
       // A post saved while we were dropping the entry: list it again.
-      if ((await db.getSyncData(userId, PENDING_KEY))?.data) await change('_system', INDEX_KEY, (data) => listed(data, userId, true));
+      if ((await db.getSyncData(userId, PENDING_KEY))?.data?.items?.length) await change('_system', INDEX_KEY, (data) => listed(data, userId, true));
     }
   }
 

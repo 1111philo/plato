@@ -63,7 +63,7 @@ function setup({ users, config, settings } = {}) {
     return proof.interaction(body, headers || sign(body));
   };
   const pending = (u = 'u1') => store.get(key(u, PENDING_KEY))?.data?.items || [];
-  return { proof, store, seed, send, sign, payload, pending, modals, logs, clock: (t) => { now = t; } };
+  return { db, proof, store, seed, send, sign, payload, pending, modals, logs, clock: (t) => { now = t; } };
 }
 
 describe('Submit to plato: who and what is accepted', () => {
@@ -195,7 +195,7 @@ describe('Submit to plato: the learner’s waiting posts', () => {
     await t.proof.remove('u2', id);
     assert.equal(t.pending().length, 1);
     await t.proof.remove('u1', id);
-    assert.equal(t.store.has(`u1|${PENDING_KEY}`), false);
+    assert.deepEqual(t.pending('u1'), []);
   });
 
   it('shows nothing once the lesson is completed or restarted, or the channel is unmapped', async () => {
@@ -216,7 +216,7 @@ describe('Submit to plato: the learner’s waiting posts', () => {
     await t.send();
     t.clock(NOW + 73 * 3600_000);
     await t.proof.pending('u2', 'L1');
-    assert.equal(t.store.has(`u1|${PENDING_KEY}`), false);
+    assert.deepEqual(t.pending('u1'), []);
   });
 
   it('a shorter retention period applies to posts already waiting', async () => {
@@ -271,6 +271,21 @@ describe('Submit to plato: real store behaviour', () => {
     await t.proof.purge();
     assert.equal(t.store.has(`u1|${PENDING_KEY}`), false);
     assert.equal(t.store.has('_system|plugins:slack-proof'), true);
+  });
+
+  it('removing one post keeps another submitted at the same moment', async () => {
+    const t = setup();
+    await t.send();
+    const [first] = t.pending();
+    const read = t.db.getSyncData;
+    let raced = false;
+    t.db.getSyncData = async (u, k) => {
+      const item = await read(u, k);
+      if (k === PENDING_KEY && !raced) { raced = true; await t.send(t.payload({}, { ts: ts(START + 90_000) })); }
+      return item;
+    };
+    await t.proof.remove('u1', first.id);
+    assert.deepEqual(t.pending().map((i) => i.ref), [`slack:C1:${ts(START + 90_000)}`]);
   });
 
   it('keeps the post where a learner’s reset and export reach it', () => {
