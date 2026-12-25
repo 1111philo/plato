@@ -54,7 +54,7 @@ not in the workspace is recorded as "Not in the workspace".
   `user.slackUserId`. Existing links stay, and nobody is added to a channel.
   Needs `users:read.email`.
 
-## Submit to plato (experimental, off by default)
+## Submit to **plato** (experimental, off by default)
 
 A learner uses a message shortcut on **their own** Slack post; **plato** keeps
 it for the lesson that channel is mapped to; the learner opens the lesson and
@@ -120,7 +120,7 @@ again.
 - `POST /v1/plugins/slack/admin/link` — `{ userIds }`: link accounts by email; returns `{ linked, alreadyLinked, notInWorkspace, failed }`
 - `GET  /v1/plugins/slack/admin/auto-invite` — recent auto-invite results
 - `POST /v1/plugins/slack/admin/auto-invite/retry` — `{ userId }` or `{ all: true }`
-- `GET|PUT /v1/plugins/slack/admin/proof`, `GET .../admin/proof/workspace` — Submit to plato setup
+- `GET|PUT /v1/plugins/slack/admin/proof`, `GET .../admin/proof/workspace` — Submit to **plato** setup
 
 Not admin: `GET /v1/plugins/slack/proof?lessonId=` and `DELETE .../proof/:id`
 (the signed-in learner's own), and `POST .../interactions` (Slack's signature).
