@@ -49,6 +49,28 @@ describe('WordPress facts', () => {
     assert.equal(new URL(asked[1]).searchParams.get('rest_route'), '/wp/v2/pages');
   });
 
+  it('stays under 600 characters whatever the theme is called', async () => {
+    serve(() => reply(pages, 'application/json'), `${html()}<link href="/wp-content/themes/${'a'.repeat(5000)}/x.css">`);
+    const { text } = await fetchUrlContent(`${SITE}/`);
+    assert.ok(text.split('\n\n')[0].length <= 600);
+  });
+
+  it('says the list may be incomplete, reads ten titles at most and doesn’t split a character', async () => {
+    const many = JSON.stringify(Array.from({ length: 30 }, (_, i) => ({ title: { rendered: i ? `p${i}` : `${'a'.repeat(59)}🌱` } })));
+    serve(() => reply(many, 'application/json'));
+    const { text } = await fetchUrlContent(`${SITE}/`);
+    const block = text.split('\n\n')[0];
+    assert.match(block, /Some published pages \(may not be all\)/);
+    assert.ok(block.includes('p9') && !block.includes('p10'));
+    assert.ok(block.includes('🌱'));
+  });
+
+  it('still says when the page itself had no readable text', async () => {
+    serve(() => reply(pages, 'application/json'), `<html><head><link rel="https://api.w.org/" href="${SITE}/wp-json/"></head><body></body></html>`);
+    const { text } = await fetchUrlContent(`${SITE}/`);
+    assert.match(text, /No readable text could be extracted from the page itself/);
+  });
+
   it('stays under 600 characters however many pages there are', async () => {
     const many = JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ title: { rendered: `${i} ${'long title '.repeat(20)}` }, link: SITE })));
     serve(() => reply(many, 'application/json'));

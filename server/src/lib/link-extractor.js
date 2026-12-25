@@ -163,7 +163,7 @@ export async function fetchUrlContent(url) {
       fetch: (u, opts) => _net.fetch(u, { ...opts, headers: { 'User-Agent': USER_AGENT, ...opts.headers } }),
       read: readCappedText,
     });
-    const text = facts ? `${facts}\n\n${readable}` : readable;
+    const text = facts ? `${facts}\n\n${readable || '(No readable text could be extracted from the page itself.)'}` : readable;
     const truncated = text.length > MAX_TEXT_CHARS;
     return {
       url,

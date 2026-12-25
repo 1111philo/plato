@@ -962,3 +962,13 @@ describe('a quoted passage in the learner’s message is judged on its own (agen
     assert.equal(repeatsCoach('what do you mean by “lets readers sign up for email updates”?', coach), false);
   });
 });
+
+describe('a WordPress block doesn’t use up the page excerpt (#695)', () => {
+  it('reads the same amount of the page after it', () => {
+    const body = `${'x'.repeat(2900)} the last words`;
+    const block = `WordPress details from this site. ${'y'.repeat(500)}`;
+    const text = `[REFERENCE CONTEXT — page]\nPage: A\nURL: https://a.example\n\n${block}\n\n${body}`;
+    const [entry] = assessmentTranscript([{ role: 'user' }, { role: 'assistant' }, { role: 'user', content: [{ type: 'text', text }] }]);
+    assert.ok(entry.text.includes('the last words'));
+  });
+});

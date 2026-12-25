@@ -631,7 +631,7 @@ cross-origin pages (CORS), and server-side is where the SSRF defense must live.
 
 When an opened page names its WordPress API (`rel="https://api.w.org/"`), the
 server also reads the site's public pages list and puts a short block (theme,
-up to 10 published titles, at most 600 characters) above the page text, so the
+up to 10 published titles, at most 600 characters on top of the check's page excerpt) above the page text, so the
 grading check's excerpt includes it (`server/src/lib/wordpress-page.js`). Same
 origin only, the same SSRF-guarded fetch, no redirects, 4 s, 100 KB; anything
 else leaves the page as it was. It reaches the AI on that turn only and isn't

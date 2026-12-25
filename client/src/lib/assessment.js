@@ -62,7 +62,10 @@ export const PAGE_MARKER = '[a web page plato opened';
 function pageForCheck(text) {
   const url = (text.match(/^URL: (.+)$/m) || [])[1] || '';
   const title = (text.match(/^Page: (.+)$/m) || [])[1] || '';
-  const body = text.split('\n').slice(3).join('\n').replace(/\n\nIMPORTANT:[\s\S]*$/, '').trim().slice(0, PAGE_CHARS);
+  const read = text.split('\n').slice(3).join('\n').replace(/\n\nIMPORTANT:[\s\S]*$/, '').trim();
+  // A WordPress block on top (server lib/wordpress-page.js, at most 600 characters) doesn't use up the excerpt.
+  const facts = read.startsWith('WordPress details') ? Math.min(read.indexOf('\n\n') + 2, 602) : 0;
+  const body = read.slice(0, PAGE_CHARS + facts);
   return `${PAGE_MARKER}: ${url}${title && title !== url ? ` — ${title}` : ''}]\n${body || '(no readable text on the page)'}\n[end of the page]`;
 }
 
