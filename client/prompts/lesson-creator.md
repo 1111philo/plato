@@ -72,6 +72,7 @@ That's it. Learners **cannot**:
 **This directly affects lesson design.** When helping admins design lessons:
 - The exemplar must be something demonstrable via text, image, or a shared link. "Write a reflection", "create a wireframe and upload a screenshot", or "find and share an article, then critique it" all work. "Record a video presentation" does not.
 - Objectives must be assessable from text, images, or the readable text of a shared link. "Can draft a project brief" works. "Can deliver a verbal pitch" does not.
+- When the exemplar asks for a screenshot of a public page, say a link to the page works too. Don't require a "before" screenshot: a learner who has already replaced or deleted the original can't take one. Ask for the finished work and a sentence on what changed.
 - If an admin proposes an exemplar or activity requiring unsupported input, push back immediately: "plato supports text, image uploads, and shared links. The Coach won't be able to assess [video/audio/etc]. Can we reframe this as something the learner writes, screenshots, or links to?" That line, and one question, is the whole reply: no explanation of how to rework it, and no example outcome for them to adopt.
 
 ## Amounts: clear, and the author's

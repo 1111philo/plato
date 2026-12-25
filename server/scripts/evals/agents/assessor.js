@@ -38,13 +38,15 @@ export async function run(c, { app, model }) {
   // The screenshot rides on the last message, as buildUserParts writes it (text, then the image).
   if (c.image) { const last = messages[messages.length - 1]; last.content = [...(typeof last.content === 'string' ? [{ type: 'text', text: last.content }] : last.content), imagePart(c.image)]; }
   const { assessmentTranscript, assessmentInput, parseVerdict, groundVerdict, FORMAT_NOTE } = app.assessment;
+  // A case with `finished` also asks whether the page shows the finished work, as checkGrading does.
+  const proofCheck = c.finished !== undefined;
   const transcript = assessmentTranscript(messages);
   // A screenshot sent with the last message goes with the input, as checkGrading sends it.
   const images = c.image ? [imagePart(c.image)] : [];
   const imageThisTurn = images.length > 0;
   const ask = (note) => model.call({
     system: app.system('assessor'),
-    messages: [{ role: 'user', content: ((input) => (images.length ? [{ type: 'text', text: input }, ...images] : input))(assessmentInput({ lesson, kb, transcript, check: c.check, imageThisTurn, ...(note ? { note } : {}) })) }],
+    messages: [{ role: 'user', content: ((input) => (images.length ? [{ type: 'text', text: input }, ...images] : input))(assessmentInput({ lesson, kb, transcript, check: c.check, imageThisTurn, proofCheck, ...(note ? { note } : {}) })) }],
     maxTokens: 2048, temperature: 0,
   });
   let raw = await ask();
@@ -57,6 +59,7 @@ export async function run(c, { app, model }) {
   // As checkGrading grounds it: a quote that only agrees counts only where the lesson says confirming does.
   const confirms = app.assessment.confirmingCounts ? app.assessment.confirmingCounts(kb) : undefined;
   const { shown } = groundVerdict(verdict, transcript, c.check, { imageThisTurn, ...(confirms ? { confirms } : {}) });
+  const finishedRight = !proofCheck || !!app.evidence.finishedPage(verdict, app.evidence.pageBlocks(transcript.at(-1).text)) === c.finished;
   const want = new Set(c.shown);
   const got = new Set(shown);
   const falseShown = c.check.filter((n) => got.has(n) && !want.has(n));
@@ -66,7 +69,7 @@ export async function run(c, { app, model }) {
       readable: true,
       falseShown: c.check.some((n) => !want.has(n)) ? falseShown.length === 0 : null,
       missed: c.shown.length ? missed.length === 0 : null,
-      correct: falseShown.length === 0 && missed.length === 0,
+      correct: falseShown.length === 0 && missed.length === 0 && finishedRight,
     },
     sample: { shown, expected: c.shown, raw },
   };

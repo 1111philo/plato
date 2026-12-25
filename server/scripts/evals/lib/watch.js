@@ -35,7 +35,7 @@ export const COVERAGE = [
   [/^client\/js\/(promptAssembly|orchestrator|language|agentHeader)\.js$/, 'all'],
   [/^client\/src\/lib\/constants\.js$/, 'all'],
   [/^server\/src\/lib\/(converse|ai-provider)\.js$/, 'all'],
-  [/^client\/src\/lib\/(lessonEngine|assessment)\.js$/, ['coach', 'assessor', 'claim-check']],
+  [/^client\/src\/lib\/(lessonEngine|assessment|evidence)\.js$/, ['coach', 'assessor', 'claim-check']],
   [/^client\/src\/lib\/lessonWork\.js$/, ['coach']],
   [/^client\/js\/validators\.js$/, ['coach']],
   [/^client\/js\/learnerNoteFilter\.js$/, PROFILE],

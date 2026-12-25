@@ -23,7 +23,7 @@ const tryImport = async (path) => (existsSync(path) ? import(pathToFileURL(path)
 /** Everything an agent module needs from one version of plato. */
 export async function loadApp(root) {
   const c = (p) => join(root, 'client', p);
-  const [engine, assessment, orchestrator, assembly, language, validators, work, creation, markdown, notes, profiles, lessonOwner, authoring, typedLinks] = await Promise.all([
+  const [engine, assessment, orchestrator, assembly, language, validators, work, creation, markdown, notes, profiles, lessonOwner, authoring, typedLinks, evidence] = await Promise.all([
     tryImport(c('src/lib/lessonEngine.js')),
     tryImport(c('src/lib/assessment.js')),
     tryImport(c('js/orchestrator.js')),
@@ -38,6 +38,7 @@ export async function loadApp(root) {
     tryImport(c('js/lessonOwner.js')),
     tryImport(c('src/lib/authoringEngine.js')),
     tryImport(c('src/lib/typedLinks.js')),
+    tryImport(c('src/lib/evidence.js')),
   ]);
   const prompt = (id) => {
     const p = c(`prompts/${id}.md`);
@@ -76,5 +77,5 @@ export async function loadApp(root) {
   const llm = (providerSrc.match(/export const LLM = '([^']+)'/) || [])[1];
   const mapped = llm && (providerSrc.match(new RegExp(String.raw`'${llm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}':\s*'([^']+)'`)) || [])[1];
   const modelId = mapped || llm || null;
-  return { root, modelId, languageFor, engine, assessment, orchestrator, assembly, language, validators, work, creation, markdown, notes, profiles, lessonOwner, authoring, typedLinks, prompt, system };
+  return { root, modelId, languageFor, engine, assessment, orchestrator, assembly, language, validators, work, creation, markdown, notes, profiles, lessonOwner, authoring, typedLinks, evidence, prompt, system };
 }

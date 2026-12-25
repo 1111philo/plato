@@ -340,7 +340,7 @@ const DESCRIBE = {
     summary: s.failed ? `plato asked the coach to answer your message, which failed (${s.failed}), so plato replied itself.` : s.used ? 'plato showed the coach’s second reply, which answers what you said.' : 'The second reply still called your words the coach’s, so plato replied itself.',
     change: s.used && s.after ? { before: s.before, after: s.after } : null,
   }),
-  imageRequired: (s) => ({ summary: `Held: the exemplar asks for a screenshot, and none was sent in this lesson. The score stayed at ${s.progressAfter}.`, details: [{ label: 'The exemplar', text: s.exemplar }] }),
+  imageRequired: (s) => ({ summary: `Held: the exemplar asks for a screenshot, and neither one nor a page showing the finished work was sent in this lesson. The score stayed at ${s.progressAfter}.`, details: [{ label: 'The exemplar', text: s.exemplar }] }),
   exampleRewrite: (s) => ({
     summary: s.failed ? `plato asked for an example about someone else, which failed (${s.failed}), so the first example was kept.` : s.used ? 'plato showed an example about someone else in place of one written as you.' : 'The second example was still written as you, so plato kept the first.',
     change: s.used && s.after ? { before: s.before, after: s.after } : null,
@@ -355,8 +355,14 @@ const DESCRIBE = {
     summary: s.failed ? `plato asked for a rewrite, which failed (${s.failed}), so the reply was kept.` : s.used ? 'plato showed the rewrite in place of the first reply.' : 'The rewrite still mixed languages, so the reply was kept.',
     change: s.used && s.after ? { before: s.before, after: s.after } : null,
   }),
+  evidenceReused: (s) => ({ summary: s.failed ? `Earlier work couldn’t be loaded again (${s.failed}).` : s.items.length ? `Sent again: ${s.items.map((e) => `${e.kind === 'image' ? 'a screenshot' : 'a page'} (objective ${e.objectives.join(', ')})`).join('; ')}.` : 'The earlier work couldn’t be loaded again, so none was sent.' }),
+  evidenceRecorded: (s) => ({ summary: [
+    s.support.image.length ? `The screenshot supports objective ${s.support.image.join(', ')}.` : '',
+    ...Object.entries(s.support.links).map(([url, ns]) => `${url} supports objective ${ns.join(', ')}.`),
+    s.finished ? 'The page was confirmed to show the finished work, so it counts in place of a screenshot.' : '',
+  ].filter(Boolean).join(' ') || 'Nothing in this message’s screenshots or pages was tied to an objective.' }),
   gradingPlan: (s) => ({
-    summary: !s.ran ? 'Not needed: the coach didn’t check off a new objective or score 10.' : `The coach ${s.completionClaimed ? 'scored 10' : 'checked off an objective'}, so plato checked ${plural(s.check.length, 'objective')}: ${s.check.join(', ')}.`,
+    summary: !s.ran ? 'Not needed: the coach didn’t check off a new objective or score 10.' : !s.check.length ? 'Nothing to grade. The check was asked what this message’s screenshot or page supports, so it can be checked again later.' : `The coach ${s.completionClaimed ? 'scored 10' : 'checked off an objective'}, so plato checked ${plural(s.check.length, 'objective')}: ${s.check.join(', ')}.`,
   }),
   gradingRetry: (s) => ({ summary: `The ${N.assessor}’s first answer couldn’t be read (${s.why}); plato asked again.` }),
   verdict: (s) => ({
@@ -820,7 +826,7 @@ function lessonSummary(turns, followups) {
   const repairs = withStep((x) => x.type === 'tagRepair');
   const repairTime = turns.flatMap((t) => t.steps.filter((x) => x.type === 'call' && (x.check === 'tags' || /^tag repair/.test(x.purpose || '')))).reduce((n, x) => n + (x.took || 0), 0);
   add('tags', (n) => `asked the coach again for the tags its reply left out, ${n === 1 ? 'once' : `${n} times`}${repairTime ? ` (${seconds(repairTime)} in all)` : ''}`, repairs, 'asked the coach again for the tags its reply left out');
-  add('grading', (n) => `checked the coach’s grading ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => x.type === 'gradingPlan' && x.ran), 'checked the coach’s grading');
+  add('grading', (n) => `checked the coach’s grading ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => x.type === 'gradingPlan' && x.ran && x.check?.length), 'checked the coach’s grading');
   add('held', (n) => `held a completion ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => x.type === 'verdictApplied' && x.held), 'held a completion');
   add('unverified', (n) => `took back an objective the coach checked off ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => x.type === 'verdictApplied' && x.unverified?.length), 'took back an objective the coach checked off');
   add('rewrite', (n) => `asked the coach to rewrite a reply ${n === 1 ? 'once' : `${n} times`}`, withStep((x) => (['draftGuard', 'scriptGuard', 'exampleRewrite', 'ownWordsRewrite'].includes(x.type) && x.used) || x.type === 'heldRewrite'), 'asked the coach to rewrite a reply');

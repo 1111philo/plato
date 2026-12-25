@@ -24,6 +24,10 @@ import { ensureProfileExists, updateProfileOnCompletionInBackground, updateProfi
 import { updateCourseProgressOnCompletionInBackground } from './courseProgressQueue.js';
 import { LESSON_PHASES, MSG_TYPES, MAX_EXCHANGES, MAX_PROGRESS, MAX_INSIGHTS } from './constants.js';
 import { mergeObjectivesMet, objectivesMetForContext } from './lessonWork.js';
+import {
+  finishedPage, finishedWorkShown, misusedEvidence, neutralizeMarkers, pageBlocks,
+  recordEvidence, reusableEvidence, supportFromVerdict,
+} from './evidence.js';
 import { openTrace, traceBytes, traceFull } from './traceSession.js';
 import { rulesApplied } from './lessonTrace.js';
 import {
@@ -35,6 +39,8 @@ import {
 
 /** The assessor's retry after a malformed reply: varied, so it isn't the identical request. */
 const RETRY_TEMPERATURE = 0.7;
+/** At most this many earlier screenshots are shown to the check again. */
+const MAX_REUSED_IMAGES = 2;
 
 function ts() { return Date.now(); }
 
@@ -169,45 +175,97 @@ export async function recoverMissingTags(parsed, repair) {
  * every-objective rule in applyCoachResponseToKB still lets it complete.
  * Returns `{ parsed, assessment }`; `assessment` is null when nothing was checked.
  */
-export async function checkGrading({ lesson, kb, parsed, messages, imageParts = [], imageSent = false, assess, regenerate, judgeClaim, localize, onStep }) {
+export async function checkGrading({ lesson, kb, parsed, messages, imageParts = [], imageSent = false, turn = null, sent = [], reopen, assess, regenerate, judgeClaim, localize, onStep }) {
   // `onStep(type, data)` (Trace mode) hears each decision as it is made. It
   // changes nothing: the result is the same with or without it.
   const note = (type, data) => { try { onStep?.(type, data); } catch { /* never breaks grading */ } };
   const confirms = confirmingCounts(kb);
-  const ground = (verdict, tr, check) => groundVerdict(verdict, tr, check, { imageThisTurn, confirms, ...(onStep ? { evidence: true } : {}) });
   const plan = assessmentPlan(kb, parsed);
-  note('gradingPlan', { ...plan, ran: plan.check.length > 0 });
-  if (!plan.check.length) return { parsed, assessment: null };
-  const imageThisTurn = imageParts.length > 0;
-  const transcript = assessmentTranscript(messages);
-  const input = assessmentInput({ lesson, kb, transcript, check: plan.check, imageThisTurn });
+  const exemplar = lesson?.exemplar || kb?.exemplar || '';
+  // A turn that brings a screenshot or a page is also checked for the other
+  // unmet objectives, only to record what it supports (lib/evidence.js): it
+  // isn't re-sent later. Grading is still only of `plan.check`.
+  const fresh = !!(turn && (turn.images.length || turn.links.length)) && kb?.status !== 'completed';
+  const unmet = fresh ? (kb.objectives || []).map((_, i) => i + 1).filter((n) => !(kb.objectivesMet || []).includes(n - 1)) : [];
+  const ask = [...new Set([...plan.check, ...unmet])].sort((a, b) => a - b);
+  note('gradingPlan', { ...plan, ran: ask.length > 0, ...(ask.length > plan.check.length ? { recording: ask } : {}) });
+  if (!ask.length) return { parsed, assessment: null };
+
+  // Nothing new this turn: show the check what was sent earlier for these objectives.
+  let earlier = [];
+  let unloaded = [];
+  let images = imageParts;
+  let checkMessages = messages;
+  if (!fresh && reopen) {
+    const items = reusableEvidence(kb.evidence, { check: plan.check, messages: sent });
+    if (items.length) {
+      try {
+        const again = await reopen(items);
+        images = again.imageParts;
+        if (again.pages.length) checkMessages = withPages(messages, again.pages, sent);
+        earlier = items.filter((e) => again.refs.includes(e.ref));
+        unloaded = items.filter((e) => e.kind === 'link' && !again.refs.includes(e.ref)).map((e) => e.ref);
+        note('evidenceReused', { items: earlier.map((e) => ({ kind: e.kind, objectives: e.objectives })), asked: items.length });
+      } catch (e) { note('evidenceReused', { items: [], asked: items.length, failed: String(e?.message || e) }); }
+    }
+  }
+  const imageThisTurn = images.length > 0;
+  const ground = (verdict, tr, check) => {
+    const g = groundVerdict(verdict, tr, check, { imageThisTurn, confirms, ...(onStep ? { evidence: true } : {}) });
+    const misused = misusedEvidence(verdict, g.shown, { earlier, transcript: tr });
+    if (!misused.length) return g;
+    const missing = { ...g.missing };
+    for (const n of misused) missing[n] = 'not yet shown in the learner’s own words';
+    return { ...g, shown: g.shown.filter((n) => !misused.includes(n)), missing };
+  };
+  const transcript = assessmentTranscript(checkMessages);
+  const pages = transcript.filter((m) => m.by === 'learner').flatMap((m) => pageBlocks(m.text));
+  // A page can stand in for a screenshot the exemplar asks for, once the check
+  // confirms it shows the finished work.
+  const proofCheck = pages.length > 0 && !imageSent && !imageParts.length && !finishedWorkShown(kb.evidence) && exemplarAsksForImage(exemplar);
+  const extra = { imageThisTurn, proofCheck, ...(earlier.length ? { earlier: earlier.map((e) => ({ kind: e.kind, objectives: e.objectives })) } : {}) };
+  const input = assessmentInput({ lesson, kb, transcript, check: ask, ...extra });
   let grounded = null;
+  let recorded = null;
   try {
     // A reply that isn't JSON gets one retry that says so (at temperature 0
     // the same request returns the same reply). Busy errors are retried by
     // orchestrator.callApi.
     let verdict;
-    try { verdict = parseVerdict(await assess(input, imageParts, { purpose: 'grading check' })); } catch (e) {
+    try { verdict = parseVerdict(await assess(input, images, { purpose: 'grading check' })); } catch (e) {
       note('gradingRetry', { why: String(e?.message || e) });
-      verdict = parseVerdict(await assess(assessmentInput({ lesson, kb, transcript, check: plan.check, imageThisTurn, note: FORMAT_NOTE }), imageParts, { temperature: RETRY_TEMPERATURE, purpose: 'grading check, second try (the first reply could not be read)' }));
+      verdict = parseVerdict(await assess(assessmentInput({ lesson, kb, transcript, check: ask, ...extra, note: FORMAT_NOTE }), images, { temperature: RETRY_TEMPERATURE, purpose: 'grading check, second try (the first reply could not be read)' }));
     }
-    grounded = ground(verdict, transcript, plan.check);
-    note('verdict', { transcript, verdict, ...grounded });
-    // A "shown" whose quote wasn't the learner's (often the coach's paraphrase
-    // when the learner's own words were there too, measured on prod): ask once
-    // more about just those, saying why. A failed recheck keeps the first answer.
-    if (grounded.ungrounded.length) {
-      try {
-        const recheck = grounded.ungrounded.map((n) => ({ n, problem: grounded.missing[n] }));
-        const againVerdict = parseVerdict(await assess(assessmentInput({ lesson, kb, transcript, check: grounded.ungrounded, imageThisTurn, recheck }), imageParts, { purpose: 'grading check, asked again about quotes that were not the learner’s' }));
-        const again = ground(againVerdict, transcript, grounded.ungrounded);
-        note('recheck', { asked: recheck, verdict: againVerdict, ...again });
-        const missing = { ...grounded.missing };
-        for (const n of again.shown) delete missing[n];
-        grounded = { ...grounded, shown: [...grounded.shown, ...again.shown].sort((a, b) => a - b), missing };
-      } catch (e) { note('recheck', { asked: grounded.ungrounded, failed: String(e?.message || e) }); /* keep the first answer */ }
+    const finished = proofCheck ? finishedPage(verdict, pages) : null;
+    if (fresh || finished) {
+      const support = supportFromVerdict(verdict, ask, { hasImage: imageParts.length > 0, pages });
+      const next = recordEvidence(kb.evidence, {
+        at: turn?.at ?? 0, images: turn?.images || [], links: turn?.links || [], support, finished,
+      });
+      if (next.length || kb.evidence) { recorded = next; note('evidenceRecorded', { support, finished: !!finished }); }
+    }
+    if (plan.check.length) {
+      grounded = ground(verdict, transcript, plan.check);
+      note('verdict', { transcript, verdict, ...grounded });
+      // A "shown" whose quote wasn't the learner's (often the coach's paraphrase
+      // when the learner's own words were there too, measured on prod): ask once
+      // more about just those, saying why. A failed recheck keeps the first answer.
+      if (grounded.ungrounded.length) {
+        try {
+          const recheck = grounded.ungrounded.map((n) => ({ n, problem: grounded.missing[n] }));
+          const againVerdict = parseVerdict(await assess(assessmentInput({ lesson, kb, transcript, check: grounded.ungrounded, ...extra, proofCheck: false, recheck }), images, { purpose: 'grading check, asked again about quotes that were not the learner’s' }));
+          const again = ground(againVerdict, transcript, grounded.ungrounded);
+          note('recheck', { asked: recheck, verdict: againVerdict, ...again });
+          const missing = { ...grounded.missing };
+          for (const n of again.shown) delete missing[n];
+          grounded = { ...grounded, shown: [...grounded.shown, ...again.shown].sort((a, b) => a - b), missing };
+        } catch (e) { note('recheck', { asked: grounded.ungrounded, failed: String(e?.message || e) }); /* keep the first answer */ }
+      }
     }
   } catch (e) { note('gradingFailed', { why: String(e?.message || e), failuresBefore: kb.gradingCheckFailures || 0 }); grounded = null; }
+  const keep = recorded ? { evidence: recorded } : {};
+  // Only recording what this turn's evidence supports: nothing to grade.
+  if (!plan.check.length) return { parsed, assessment: null, ...keep };
 
   // Fail closed: when the check can't run, nothing new is checked off and a
   // completion waits for a turn it can (playground, 2026-11-21: failing open
@@ -219,8 +277,9 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
   // An exemplar that asks for a screenshot needs one in this lesson before it
   // completes: the objectives often don't name it, so words alone finished
   // AI Leadership 5 (playground, 2026-11-30).
-  const exemplar = lesson?.exemplar || kb?.exemplar || '';
-  const imageNeeded = plan.completionClaimed && !imageSent && !imageThisTurn && exemplarAsksForImage(exemplar);
+  const imageNeeded = plan.completionClaimed && !imageSent && !imageParts.length
+    // A confirmed page that didn't open just now doesn't count this turn.
+    && !finishedWorkShown((recorded || kb.evidence)?.filter((x) => !unloaded.includes(x.ref))) && exemplarAsksForImage(exemplar);
   const failed = !grounded;
   if (failed && plan.completionClaimed && !imageNeeded && (kb.gradingCheckFailures || 0) >= 1) {
     const all = (kb.objectives || []).map((_, i) => i + 1);
@@ -228,6 +287,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
     return {
       parsed: { ...parsed, kbUpdate: { ...(parsed.kbUpdate || {}), objectivesMet: all } },
       assessment: { failed: true, failedOpen: true, checked: plan.check.length, shown: 0, unverified: 0, held: false, regenerated: false },
+      ...keep,
     };
   }
   if (failed) {
@@ -304,6 +364,7 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
     }
   }
   return {
+    ...keep,
     parsed: out,
     assessment: {
       checked: plan.check.length,
@@ -315,6 +376,25 @@ export async function checkGrading({ lesson, kb, parsed, messages, imageParts = 
       ...(failed ? { failed } : {}),
     },
   };
+}
+
+/**
+ * `messages` (the context pair, the tail of `sent`, this turn's message) with
+ * each re-opened page back on the learner message that first sent it, so what
+ * the coach said about it afterwards doesn't read as the source of its words.
+ */
+function withPages(messages, pages, sent) {
+  const parts = (content) => (typeof content === 'string' ? [{ type: 'text', text: content }] : content);
+  const out = [...messages];
+  const older = [];
+  for (const page of pages) {
+    const i = sent.findIndex((m) => m.role === 'user' && m.metadata?.links?.some((l) => l.url === page.url));
+    const at = messages.length - 1 - (sent.length - i);
+    if (i < 0 || out[at]?.role !== 'user' || at < 2) older.push(page);
+    else out[at] = { ...out[at], content: [...parts(out[at].content), ...buildUserParts('', [], [page])] };
+  }
+  if (older.length) out.splice(2, 0, { role: 'user', content: buildUserParts('', [], older) });
+  return out;
 }
 
 /**
@@ -340,7 +420,7 @@ export function shouldUpdateProfile(parsed) {
 export const COACH_TAIL = 40;
 
 // checkGrading's steps that read the reply of the call just made.
-const CALL_RESULTS = new Set(['gradingRetry', 'verdict', 'recheck', 'claimCheck', 'heldRewrite']);
+const CALL_RESULTS = new Set(['gradingRetry', 'evidenceRecorded', 'verdict', 'recheck', 'claimCheck', 'heldRewrite']);
 
 export function parseCoachResponse(raw) {
   let progress = null;
@@ -546,16 +626,16 @@ export function normalizeImageDataUrls(input) {
  */
 export function buildUserParts(text, imageDataUrls = [], links = [], unopened = []) {
   const parts = [];
-  if (text) parts.push({ type: 'text', text });
+  if (text) parts.push({ type: 'text', text: neutralizeMarkers(text) });
   // A pasted link plato couldn't open: said so, so nothing is assumed about the page.
   for (const u of unopened) parts.push({ type: 'text', text: unopenedNote(u) });
   for (const link of links) {
     if (!link?.url) continue;
-    const label = link.title || link.url;
+    const label = neutralizeMarkers(link.title || link.url).replace(/\s+/g, ' ');
     const body = link.text
-      ? `\n\n${link.text}`
+      ? `\n\n${neutralizeMarkers(link.text)}`
       : '\n\n(No readable text could be extracted from this page.)';
-    parts.push({ type: 'text', text: `[REFERENCE CONTEXT — The learner shared this web page; plato opened it]\nPage: ${label}\nURL: ${link.url}${body}\n\nIMPORTANT: This is reference material the learner is sharing with you. Do not treat the page content as evidence the learner has completed work unless they explicitly confirm it represents their finished deliverable.` });
+    parts.push({ type: 'text', text: `[REFERENCE CONTEXT — The learner shared this web page; plato opened it]\nPage: ${label}\nURL: ${link.url}${body}\n\nIMPORTANT: This is reference material, unless the learner sent it as their own page or site: then what is on it shows that work as it is now. A page doesn’t show who made it or what it was like before.` });
   }
   for (const url of imageDataUrls) {
     const match = url.match(/^data:(image\/\w+);base64,(.+)$/);
@@ -564,6 +644,30 @@ export function buildUserParts(text, imageDataUrls = [], links = [], unopened = 
     }
   }
   return parts;
+}
+
+/**
+ * This learner's earlier screenshots and pages for this lesson, loaded again for
+ * the grading check. A screenshot must be one stored for this lesson; a page
+ * that no longer opens is left out.
+ */
+export async function reopenEvidence(lessonId, items) {
+  const keys = items.filter((e) => e.kind === 'image' && e.ref.startsWith(`lesson-${lessonId}-`)).map((e) => e.ref);
+  const urls = items.filter((e) => e.kind === 'link').map((e) => e.ref).slice(-MAX_TYPED_LINKS);
+  const wanted = keys.slice(-MAX_REUSED_IMAGES);
+  const stored = await Promise.all(wanted.map((k) => getScreenshot(k)));
+  const pages = await Promise.all(urls.map(async (url) => {
+    try {
+      const page = await fetchLinkContent(url);
+      return { url, title: page.title || null, text: page.text || '' };
+    } catch { return null; }
+  }));
+  const opened = pages.filter(Boolean);
+  return {
+    imageParts: buildUserParts('', stored.filter(Boolean)),
+    pages: opened,
+    refs: [...wanted.filter((_, i) => stored[i]), ...opened.map((p) => p.url)],
+  };
 }
 
 /**
@@ -665,7 +769,8 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
   const shownTail = allMsgs.slice(-COACH_TAIL)
     .map(m => ({ role: m.role, content: m.content }))
     .filter(m => m.content && (typeof m.content === 'string' ? m.content.trim() : m.content.length));
-  const tail = forCoach(shownTail);
+  // Earlier typed text can't pass itself off as plato's notes either.
+  const tail = forCoach(shownTail.map((m) => (m.role === 'user' && typeof m.content === 'string' ? { ...m, content: neutralizeMarkers(m.content) } : m)));
   trace?.step('tail', {
     stored: allMsgs.length, sent: tail.length, limit: COACH_TAIL, olderLeftOut: Math.max(0, allMsgs.length - COACH_TAIL),
     // Earlier images and attached pages aren't sent again: only this turn's are.
@@ -827,6 +932,11 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     imageParts: userParts.filter((p) => p.type === 'image'),
     // A screenshot sent earlier in the lesson counts for an exemplar that asks for one.
     imageSent: allMsgs.some((m) => m.role === 'user' && m.metadata?.imageKeys?.length),
+    // This turn's screenshots and pages, and how to show earlier ones again.
+    // Nothing is recorded from a message plato answered itself (a copy).
+    turn: repeated || agreed ? null : { images: imageKeys, links: linkList.map((l) => l.url), at: ts() },
+    sent: allMsgs,
+    reopen: (items) => reopenEvidence(lessonId, items),
     // Only the recorder and its label are passed on: the request itself is
     // the same with Trace on or off.
     // The retry after an unreadable reply asks for RETRY_TEMPERATURE: pass it on (#604).
@@ -856,6 +966,7 @@ async function sendMessageTraced(lessonId, lesson, text, imageDataUrl, links, on
     .map((i) => withMet.objectives?.[i]?.objective).filter(Boolean);
   const applied = applyCoachResponseToKB(withMet, parsed, { now: ts });
   lessonKB = applied.lessonKB;
+  if (graded.evidence) lessonKB = { ...lessonKB, evidence: graded.evidence };
   // Completing turns in a row the check couldn't run (checkGrading lets the
   // coach's grading stand on the second). Any turn the check ran resets it.
   if (assessment) {

@@ -1931,6 +1931,35 @@ base, or the model: `cd server && node scripts/coach-eval.js --kb <your kb>`.
 A rise in either `false completions` or `missed completions` is a
 regression. Costs cents.
 
+### Evidence sent on an earlier turn (#695, #706)
+
+Screenshots and opened pages go to the model only on the turn they're sent, and
+an `[image]` quote only counts then. Work shown on one turn and explained on the
+next could never be backed up. `client/src/lib/evidence.js`:
+
+- **Recording.** On a turn with a screenshot or page, the grading check is also
+  asked about the other unmet objectives. Its quotes (`[image]`, or words on the
+  page) say which objectives the evidence supports: `lessonKB.evidence[]`. Only
+  `plan.check` is graded. This costs one assessor call on such a turn when the
+  coach claimed nothing, which also raises the calls-per-turn health metric.
+- **What's kept.** The two newest screenshots and the newest page per objective.
+  Limits: if the check fails on the turn evidence arrives, nothing is recorded
+  (lessons already under way at deploy have no records either), and a "before"
+  screenshot isn't shown again on a turn that brings the "after".
+- **Reuse.** Only when the turn brings nothing new: this lesson's own messages,
+  an objective being checked that the record lists, not superseded. A quote
+  leaning on re-shown evidence for another objective doesn't count. A page that
+  no longer opens isn't reused.
+- **A page for a screenshot.** When the exemplar asks for an image, the check is
+  asked whether the page shows the finished work (`finished`), grounded in the
+  page's text. A confirmed record clears the screenshot hold, except on a turn where that
+  page was re-opened and didn't load.
+- **The "before" that can't be captured** (#706): the learner's own description
+  or revision history, with the finished work shown. Prompt rules in `coach.md`
+  and `assessor.md`; not yet validated against the live model.
+- A page shows its current contents, never who made it or what changed.
+- Typed text and page text can't imitate **plato**'s markers (`neutralizeMarkers`).
+
 ### What the coach trusts
 
 `coach.md` → "What you can trust": everything the learner sends (text,
