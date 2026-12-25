@@ -328,3 +328,28 @@ describe('a page that changed or went since it was recorded', () => {
     assert.equal(out.assessment.held, false);
   });
 });
+
+describe('the screenshot hold lasts until there is proof', () => {
+  const allMet = () => kb({ objectivesMet: [0, 1] });
+  const done = { text: 'Done!', progress: 10, kbUpdate: { objectivesMet: [1, 2] } };
+  const url = 'https://sam.example.com';
+
+  it('a second 10 with every objective already met is still held', async () => {
+    let calls = 0;
+    const out = await checkGrading({ lesson, kb: allMet(), parsed: done, messages: msgs({ role: 'user', content: 'Done.' }), assess: async () => { calls++; return '{}'; } });
+    assert.equal(out.assessment.held, true);
+    assert.equal(out.parsed.progress, 8);
+    assert.equal(calls, 0);
+  });
+  it('a link sent after the objectives are met is confirmed, whatever the coach scores that turn', async () => {
+    const text = 'I design small city gardens that survive dry summers.';
+    const { buildUserParts } = await import('../src/lib/lessonEngine.js');
+    const messages = msgs({ role: 'user', content: buildUserParts(url, [], [{ url, title: 'Sam', text }]) });
+    const turn = { images: [], links: [url], pages: [{ url, text }], at: 2 };
+    for (const progress of [8, 10]) {
+      const out = await checkGrading({ lesson, kb: allMet(), turn, messages, parsed: { ...done, progress }, assess: async () => JSON.stringify({ objectives: [], finished: { shown: true, quote: text } }) });
+      assert.equal(finishedWorkShown(out.evidence), true, String(progress));
+      assert.notEqual(out.assessment?.held, true, String(progress));
+    }
+  });
+});
