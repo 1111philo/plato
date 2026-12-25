@@ -42,6 +42,14 @@ test('a post whose chat didn’t save stays waiting and isn’t added twice', as
   await send.click();
   await expect(page.getByRole('alert')).toContainText('already in this chat');
   await expect(page.getByRole('figure').filter({ hasText: 'grow food on a small balcony' })).toHaveCount(1);
+
+  // Leaving the lesson and coming back, without reloading the page.
+  await page.evaluate(() => { history.pushState({}, '', '/lessons'); dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(send).toHaveCount(0);
+  await page.goBack();
+  await send.click();
+  await expect(page.getByRole('alert')).toContainText('already in this chat');
+  await expect(page.getByRole('figure').filter({ hasText: 'grow food on a small balcony' })).toHaveCount(1);
 });
 
 test('an admin sees Submit to plato off, with what it needs', async ({ page }) => {

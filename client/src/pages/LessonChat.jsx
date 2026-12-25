@@ -8,7 +8,7 @@ import { LESSON_PHASES, MSG_TYPES } from '../lib/constants.js';
 import { launchConfetti } from '../lib/confetti.js';
 import {
   getLessonKB, deleteLessonProgress,
-  getUserLessonMarkdown, deleteUserLesson,
+  getUserLessonMarkdown, deleteUserLesson, getLessonMessages,
 } from '../../js/storage.js';
 import { invalidateLessonsCache, loadLessons } from '../../js/lessonOwner.js';
 import * as engine from '../lib/lessonEngine.js';
@@ -77,7 +77,6 @@ export default function LessonChat() {
 
   const [streamingText, setStreamingText] = useState(null);
   const pendingAfterStreamRef = useRef(null);
-  const unsavedEvidenceRef = useRef(new Set()); // in the chat, but not saved
   const [srAnnouncement, setSrAnnouncement] = useState('');
   const srClearTimeoutRef = useRef(null);
   const srRafRef = useRef(null);
@@ -274,8 +273,9 @@ export default function LessonChat() {
   }, [lessonGroupId, lessonLoaded, impersonating]);
 
   const handleSend = useCallback(async ({ text, imageDataUrls, links, evidence }) => {
-    if (evidence && unsavedEvidenceRef.current.has(evidence.ref)) {
-      setError('That post is already in this chat but wasn’t saved. Reload the lesson to send it again.');
+    // The cached chat keeps a turn that didn't save, also after leaving the lesson.
+    if (evidence && (await getLessonMessages(lessonGroupId)).some((m) => m.metadata?.evidence?.ref === evidence.ref)) {
+      setError('That post is already in this chat. If it wasn’t saved, reload the page to send it again.');
       return false;
     }
     const hasImages = Array.isArray(imageDataUrls) && imageDataUrls.length > 0;
@@ -318,7 +318,6 @@ export default function LessonChat() {
       const assistantMsg = result.messages.find(m => m.role === 'assistant');
       pendingAfterStreamRef.current = { msgs: assistantMsg ? [assistantMsg] : [], p: result.phase, confetti: result.achieved };
       saveFailed = !!result.saveFailed;
-      if (evidence && saveFailed) unsavedEvidenceRef.current.add(evidence.ref);
       if (result.saveFailed === 'too_long') setError('This conversation is too long to save any more of it. Your progress is still saved; copy anything you need from new replies.');
       else if (result.saveFailed) setError('This reply couldn’t be saved, so it may be missing after you reload. Copy anything you need from it.');
       setStreamingText(null);
