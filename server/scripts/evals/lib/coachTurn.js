@@ -140,6 +140,8 @@ export async function coachTurn({ app, model, lesson, kb: given, profile = 'No p
     graded = await engine.checkGrading({
       lesson, kb, parsed, messages,
       imageParts: (parts || []).filter((p) => p.type === 'image'),
+      turn: { images: images.length ? ['this-turn'] : [], links: links.map((l) => l.url), at: 1 },
+      sent: history,
       // A screenshot sent earlier in the lesson (the app reads it from the stored messages).
       imageSent: imageSent || history.some((m) => m.role === 'user' && m.content === '[image]'),
       assess: (input, imgs, o) => model.call({ system: app.system('assessor'), messages: [{ role: 'user', content: imgs?.length ? [{ type: 'text', text: input }, ...imgs] : input }], maxTokens: 2048, temperature: o?.temperature ?? 0 }),

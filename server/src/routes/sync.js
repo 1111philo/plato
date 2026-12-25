@@ -46,6 +46,10 @@ function validateDataKey(dataKey) {
 async function applyActivityEffects(userId, dataKey, oldStatus, data) {
   try {
     if (dataKey.startsWith('lessonKB:')) {
+      // When each lesson was started, by this server's clock (the record's own
+      // `startedAt` is the browser's). Not a learner key: see VALID_DATA_KEYS.
+      // No version: a restarted lesson's start replaces the old one, with no read.
+      if (oldStatus === LESSON_KB_ABSENT) await db.putSyncData(userId, `lessonStart:${dataKey.slice('lessonKB:'.length)}`, { at: Date.now() }, 0);
       // A public lesson's first record: a start, for the agent-health rates
       // (lib/agent-health.js). The completion below counts there too.
       // Only where counters are written, and through the _system cache, so a
@@ -195,7 +199,7 @@ sync.get('/v1/sync', async (c) => {
   const items = await db.getSyncDataExcept(resolved.userId, BULK_EXCLUDED);
   return c.json(items
     // notify:* is server-only bookkeeping (opt-outs come from /v1/me/notifications).
-    .filter((item) => !['userMeta:', 'notify:', ...BULK_EXCLUDED].some((p) => item.dataKey?.startsWith(p)))
+    .filter((item) => !['userMeta:', 'notify:', 'lessonStart:', 'pending:', ...BULK_EXCLUDED].some((p) => item.dataKey?.startsWith(p)))
     .map(shape));
 });
 

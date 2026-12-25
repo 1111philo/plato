@@ -6,7 +6,8 @@ Lets admins invite learners via Slack DM, and adds new accounts to a chosen chan
 - The bot token is `writeOnly` in `settingsSchema` — never echo it back in a `GET` response. The plugin's settings record holds it; the `/v1/plugins` endpoint strips writeOnly fields for non-admin callers.
 - Settings live at `_system:plugins:activation.slack.settings`. Don't write to the legacy `_system:settings.slack` location — `onActivate` migrates that on first boot, then leaves it alone.
 - The Bolt SDK (`@slack/web-api`) stays in `server/package.json` because the plugin folder gets bundled into the same Lambda and shares its node_modules.
-- All admin routes are mounted under `/v1/plugins/slack/admin/*`. Don't re-register Slack routes on the core `admin` router.
+- All admin routes are mounted under `/v1/plugins/slack/admin/*`, and only that prefix gets `requireAdmin`: an admin route anywhere else is open. Add each to the access test (`server/tests/routes/slack-proof.test.js`). Don't re-register Slack routes on the core `admin` router.
+- "Submit to **plato**" (`server/proof.js`): `/interactions` is signature-only and fails closed; identity is `user.slackUserId` alone (never email); ack within 3 s (no retries on `views.open`); nothing from the raw payload is logged or stored beyond what `docs/README.md` lists. No `*:history` scopes.
 - The settings panel saves with `{ ...settings, … }`. The client never sees `botToken`, and the host keeps a writeOnly value the body leaves out (send `null` to clear it, as Disconnect does).
 - Auto-invite never invites twice: check `userMeta:slack.autoInvite` for the current channel first, and treat `already_in_channel` as success.
 - A workspace member found by auto-invite is linked on the user record (`user.slackUserId`, the Admin → Users "Slack linked" column). Never overwrite an existing link.

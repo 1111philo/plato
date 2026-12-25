@@ -2,9 +2,9 @@
   "$schema": "../../docs/plugins/plugin.schema.json",
   "id": "slack",
   "name": "Slack",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "apiVersion": "1.x",
-  "description": "Invite users to plato via Slack DMs, and add new accounts to a Slack channel. Connects with a Bot User OAuth Token.",
+  "description": "Invite users to plato via Slack DMs, add new accounts to a Slack channel, and (experimental) let learners submit their own post to a lesson. Connects with a Bot User OAuth Token.",
   "author": "plato core",
   "license": "AGPL-3.0-or-later",
   "homepage": "https://github.com/1111philo/plato",
@@ -14,12 +14,14 @@
     "settings.read",
     "settings.write",
     "ui.slot.adminSettingsPanel",
+    "ui.slot.lessonEvidence",
     "hook.userCreated"
   ],
   "extensionPoints": {
     "serverRoutes": "server/index.js#default",
     "slots": {
-      "adminSettingsPanel": "client/SlackSettingsPanel.jsx"
+      "adminSettingsPanel": "client/SlackSettingsPanel.jsx",
+      "lessonEvidence": "client/LessonEvidence.jsx"
     },
     "hooks": [
       "userCreated"
@@ -36,6 +38,11 @@
       "workspaceName": {
         "type": "string",
         "description": "Display name of the connected Slack workspace."
+      },
+      "signingSecret": {
+        "type": "string",
+        "writeOnly": true,
+        "description": "The Slack app's signing secret, for \"Submit to plato\" (experimental)."
       },
       "connected": {
         "type": "boolean",

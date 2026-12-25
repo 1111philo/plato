@@ -1,8 +1,9 @@
 /**
  * Slack plugin — server side.
  *
- * Routes mounted at /v1/plugins/slack/. Auth + admin middleware applied per-route
- * (the host's plugin-mount middleware only gates on enabled state, not auth).
+ * Routes mounted at /v1/plugins/slack/. The host's plugin mount only gates on
+ * enabled state, so auth is here: `/admin/*` needs an admin, `/proof*` a signed-in
+ * learner (their own records only), and `/interactions` Slack's signature.
  *
  * onActivate migrates settings from the legacy `_system:settings.slack` location
  * (where they lived before plato had a plugin system) into the plugin's own
@@ -17,6 +18,7 @@ import {
   generateInviteToken,
   APP_URL,
   getUserMeta,
+  hostLogger,
 } from '../../../src/lib/plugins/sdk.js';
 import {
   testSlackConnection,
@@ -25,14 +27,61 @@ import {
   listChannelMembers,
   sendSlackDM,
   isSlackRateLimited,
+  openProofModal,
 } from './slack-client.js';
+import { createProof } from './proof.js';
 import { autoInvite, onUserCreated, needsRetry } from './auto-invite.js';
 import { linkAccounts } from './link-accounts.js';
 
 const routes = new Hono();
 
-// All Slack routes require auth + admin. The plugin host adds its own enabled-gate.
-routes.use('*', authenticate, requireAdmin);
+// Everything an admin does is under /admin. The plugin host adds its own enabled-gate.
+routes.use('/admin/*', authenticate, requireAdmin);
+
+// "Submit to plato" (proof.js). Off until an admin completes its setup.
+const proof = createProof({
+  db,
+  getSettings: () => getSlackSettings(),
+  openModal: openProofModal,
+  appUrl: APP_URL,
+  log: hostLogger,
+});
+
+// Slack calls this; only its signature lets a request in.
+routes.post('/interactions', async (c) => {
+  const { status, body } = await proof.interaction(await c.req.text(), {
+    timestamp: c.req.header('x-slack-request-timestamp'),
+    signature: c.req.header('x-slack-signature'),
+  });
+  return c.body(body || null, status);
+});
+
+// The signed-in learner's own waiting posts.
+routes.get('/proof', authenticate, async (c) => c.json(await proof.pending(c.get('userId'), c.req.query('lessonId') || '')));
+routes.delete('/proof/:id', authenticate, async (c) => {
+  await proof.remove(c.get('userId'), c.req.param('id'));
+  return c.json({ ok: true });
+});
+
+routes.get('/admin/proof', async (c) => c.json(await proof.getConfig()));
+routes.put('/admin/proof', async (c) => {
+  try { await proof.saveConfig(await c.req.json().catch(() => ({}))); } catch (e) {
+    if (e.status !== 400) throw e;
+    return c.json({ error: e.message }, 400);
+  }
+  return c.json(await proof.getConfig());
+});
+// The connected workspace's ID, for installs connected before it was needed.
+routes.get('/admin/proof/workspace', async (c) => {
+  const token = await getSlackToken();
+  if (!token) return c.json({ error: 'Slack integration not configured' }, 400);
+  try {
+    const { teamId } = await testSlackConnection(token);
+    return c.json({ teamId });
+  } catch (e) {
+    return slackFailure(c, e, 'Couldn’t read the Slack workspace');
+  }
+});
 
 // The bot token is in the activation record.
 async function getSlackToken() {
@@ -272,9 +321,12 @@ export default {
   async onActivate(ctx) {
     await migrateLegacySettings(ctx);
   },
-  // No `onUninstall` defined — Slack's only data is bot token/workspace name
-  // in its settings record, which the host clears automatically when the
-  // admin confirms "Delete plugin data". Plugins implement onUninstall only
-  // when they have data outside the activation record (e.g. teacher-comments
-  // wipes per-user `userMeta:teacher-comments` records).
+  // The bot token and settings are cleared by the host; "Submit to plato" also
+  // keeps waiting posts and its setup.
+  async onDeactivate() {
+    await proof.purge();
+  },
+  async onUninstall() {
+    await proof.uninstall();
+  },
 };

@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { authenticatedFetch } from '../../../client/js/auth.js';
+import SubmitToPlatoSettings from './SubmitToPlatoSettings.jsx';
 
 async function postSlackTest(botToken) {
   const res = await authenticatedFetch('/v1/plugins/slack/admin/test', {
@@ -75,7 +76,7 @@ export default function SlackSettingsPanel({ settings, onSave }) {
   async function handleDisconnect() {
     setSaving(true);
     try {
-      await onSave({ botToken: null, workspaceName: null, connected: false });
+      await onSave({ botToken: null, signingSecret: null, workspaceName: null, connected: false });
       setConnected(false);
       setWorkspaceName('');
       setToken('');
@@ -104,6 +105,7 @@ export default function SlackSettingsPanel({ settings, onSave }) {
             {saving ? 'Disconnecting…' : 'Disconnect'}
           </Button>
           <AutoInvite settings={settings} onSave={onSave} />
+          <SubmitToPlatoSettings settings={settings} onSave={onSave} />
         </>
       ) : (
         <>

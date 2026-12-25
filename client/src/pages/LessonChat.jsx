@@ -16,6 +16,8 @@ import * as engine from '../lib/lessonEngine.js';
 import ChatArea from '../components/chat/ChatArea.jsx';
 import ThinkingSpinner from '../components/chat/ThinkingSpinner.jsx';
 import UserMessage from '../components/chat/UserMessage.jsx';
+import { PluginSlot } from '../lib/plugins/Slot.jsx';
+import PluginErrorBoundary from '../components/PluginErrorBoundary.jsx';
 import AssistantMessage from '../components/chat/AssistantMessage.jsx';
 import ProgressBar from '../components/chat/ProgressBar.jsx';
 import ComposeBar from '../components/chat/ComposeBar.jsx';
@@ -30,6 +32,20 @@ import { nextLessonAfter } from '../lib/lessonOrder.js';
 import LessonLoadingView from '../components/chat/LessonLoadingView.jsx';
 import ConfirmModal from '../components/modals/ConfirmModal.jsx';
 import { Button } from '@/components/ui/button';
+
+// Submitted posts sent, or being sent, since the page loaded. Kept outside the
+// component: leaving the lesson or reloading its data mustn't forget them.
+const sentEvidence = new Set();
+
+/** A post submitted from outside the lesson, as the learner sent it. */
+function SubmittedPost({ evidence }) {
+  return (
+    <figure data-chat-message="user" tabIndex={-1} className="ml-auto mt-1 max-w-[85%] rounded-2xl rounded-br-sm border border-border bg-muted px-3 py-2 text-sm">
+      <figcaption className="text-xs text-muted-foreground"><span className="sr-only">You sent: </span>Your {evidence.source}</figcaption>
+      <blockquote className="whitespace-pre-wrap break-words">{evidence.text}</blockquote>
+    </figure>
+  );
+}
 
 export default function LessonChat() {
   const { lessonGroupId } = useParams();
@@ -260,20 +276,28 @@ export default function LessonChat() {
     return () => { cancelled = true; };
   }, [lessonGroupId, lessonLoaded, impersonating]);
 
-  const handleSend = useCallback(async ({ text, imageDataUrls, links }) => {
+  const handleSend = useCallback(async ({ text, imageDataUrls, links, evidence }) => {
+    const sentKey = evidence && `${lessonGroupId}|${evidence.ref}`;
+    if (sentKey && sentEvidence.has(sentKey)) {
+      setError('You’ve already sent that post. If it isn’t saved in the chat, reload the page to send it again.');
+      return false;
+    }
     const hasImages = Array.isArray(imageDataUrls) && imageDataUrls.length > 0;
     const hasLinks = Array.isArray(links) && links.length > 0;
-    if (!text && !hasImages && !hasLinks) return;
+    if (!text && !hasImages && !hasLinks && !evidence) return false;
+    if (sentKey) sentEvidence.add(sentKey);
     setError('');
     setLoading('qa');
     setStreamingText('');
 
-    const optimisticMeta = (hasImages || hasLinks)
+    const optimisticMeta = (hasImages || hasLinks || evidence)
       ? {
+          ...(evidence ? { evidence } : {}),
           ...(hasImages ? { imageDataUrls } : {}),
           ...(hasLinks ? { links: links.map(({ url, title }) => ({ url, title })) } : {}),
         }
       : null;
+    let saveFailed = false;
     setMessages(prev => [...prev, {
       role: 'user', content: text || '', msgType: MSG_TYPES.USER,
       phase: LESSON_PHASES.LEARNING,
@@ -284,7 +308,8 @@ export default function LessonChat() {
     try {
       const result = await engine.sendMessage(
         lessonGroupId, lesson, text, imageDataUrls, links,
-        (partial) => setStreamingText(partial)
+        (partial) => setStreamingText(partial),
+        evidence
       );
       // Links pasted into the message are opened by the engine: show a chip
       // for each page it opened on the message just sent.
@@ -297,6 +322,7 @@ export default function LessonChat() {
       }
       const assistantMsg = result.messages.find(m => m.role === 'assistant');
       pendingAfterStreamRef.current = { msgs: assistantMsg ? [assistantMsg] : [], p: result.phase, confetti: result.achieved };
+      saveFailed = !!result.saveFailed;
       if (result.saveFailed === 'too_long') setError('This conversation is too long to save any more of it. Your progress is still saved; copy anything you need from new replies.');
       else if (result.saveFailed) setError('This reply couldn’t be saved, so it may be missing after you reload. Copy anything you need from it.');
       setStreamingText(null);
@@ -309,6 +335,7 @@ export default function LessonChat() {
         const left = Math.ceil(ms / 1000);
         setCooldown({ until: Date.now() + ms, left, note: `plato is busy. You can send again in ${left} seconds.` });
       }
+      sentEvidence.delete(sentKey);
       // Nothing was saved (the user message is written with the reply), so
       // take the optimistic copy back out and return the message to the
       // composer to try again, ahead of anything typed meanwhile.
@@ -317,13 +344,15 @@ export default function LessonChat() {
       if (Array.isArray(imageDataUrls) && imageDataUrls.length) {
         setComposeImages((cur) => [...imageDataUrls.map((dataUrl, i) => ({ dataUrl, name: `image-${i + 1}.png` })), ...cur].slice(0, 4));
       }
-      return;
+      return false;
     }
     // Outside the try: the turn is saved, so a failed refresh must not hand
     // the message back (that would invite sending it twice).
     try {
       setLessonKB(await getLessonKB(lessonGroupId));
     } catch { /* the next turn refreshes it */ }
+    // Evidence that didn't save stays waiting with its plugin.
+    return !(evidence && saveFailed);
   }, [lessonGroupId, lesson, setComposeText, setComposeImages]);
 
   const isCustomLesson = lessonGroupId?.startsWith('custom-');
@@ -389,7 +418,8 @@ export default function LessonChat() {
       case MSG_TYPES.USER:
         return (
           <div key={idx}>
-            {msg.content && <UserMessage content={msg.content} />}
+            {msg.content && msg.content !== '[post]' && <UserMessage content={msg.content} />}
+            {msg.metadata?.evidence && <SubmittedPost evidence={msg.metadata.evidence} />}
             {(() => {
               const urls = Array.isArray(msg.metadata?.imageDataUrls)
                 ? msg.metadata.imageDataUrls
@@ -578,6 +608,13 @@ export default function LessonChat() {
         <p className="mx-auto max-w-5xl px-4 pb-1 text-xs text-muted-foreground" aria-hidden="true" data-testid="send-cooldown">
           You can send again in {cooldown.left} second{cooldown.left === 1 ? '' : 's'}.
         </p>
+      )}
+      {/* Proof a plugin has waiting for this lesson. Once, above the composer:
+          the composer itself is rendered twice (inline and pinned). */}
+      {phase && phase !== LESSON_PHASES.COMPLETED && !impersonating && (
+        <PluginErrorBoundary>
+          <PluginSlot name="lessonEvidence" context={{ lessonId: lessonGroupId, disabled: sendBlocked, onSend: (evidence) => handleSend({ text: '', evidence }) }} />
+        </PluginErrorBoundary>
       )}
       {/* Inline compose — always in document flow for layout; invisible when pinned */}
       {phase && (

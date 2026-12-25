@@ -625,6 +625,20 @@ describe('PUT /v1/sync completion needs a conversation (S5)', () => {
     assert.deepEqual(reads, [], 'no reads on the hot path for other keys');
   });
 
+  it('records when a lesson was started by the server’s clock, again after a restart, and keeps it from the client', async () => {
+    const before = Date.now();
+    await put('lessonKB:l1', { progress: 0, startedAt: 1 });
+    const first = store.get('lessonStart:l1').data.at;
+    assert.ok(first >= before);
+    await put('lessonKB:l1', { progress: 2 });
+    assert.equal(store.get('lessonStart:l1').data.at, first, 'a later write doesn’t move it');
+    store.delete('lessonKB:l1');
+    store.set('lessonStart:l1', { data: { at: 1 }, version: 4 });
+    await put('lessonKB:l1', { progress: 0 });
+    assert.ok(store.get('lessonStart:l1').data.at >= before);
+    assert.equal((await put('lessonStart:l1', { at: 1 })).status, 400);
+  });
+
   it('fails open when the conversation read fails', async () => {
     db.getSyncData = async (uid, key) => { if (key.startsWith('messages:')) throw new Error('throttled'); return null; };
     const res = await put('lessonKB:l1', { progress: 10, status: 'completed' });
